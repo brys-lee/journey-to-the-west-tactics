@@ -738,6 +738,208 @@ def skullstorm(c, i):
             c.line([(x - 2, y - 1), (x + 2, y + 1)], BONE[4 if j < 2 else 2], 2)
 
 
+def staff_at(c, x, y, a, half=22):
+    """Monkey King's staff on its own, turned by a."""
+    u = math.cos(a), math.sin(a)
+    at = lambda d: (x + u[0] * d, y + u[1] * d)
+    c.line([at(-half), at(half)], STEEL[1], 4, DARK)
+    c.line([at(-half), at(-half + 8)], GOLD[2], 4)
+    c.line([at(half - 8), at(half)], GOLD[2], 4)
+    c.line([at(-half + 9), at(half - 9)], STEEL[2], 1)
+
+
+def skythrow(c, i):
+    """The staff cracks into the demon, then spins up and away to its owner."""
+    star(c, i, GOLD, 40)
+    if i:
+        c.glow(c.ring(8 + 9 * i, 6) * FADE[i] * .9, GOLD)
+    for x, y, t, a in shards(101, 10, 40, i):
+        if i < 5:
+            c.line([(x * .85, -24 + (y + 24) * .85), (x, y)], GOLD[3 if i < 3 else 2], 2 if i < 3 else 1)
+    if i < 5:
+        staff_at(c, [-4, 0, 3, 5, 6][i], [-26, -34, -48, -62, -74][i], .4 + i * 1.1, [22, 22, 20, 18, 15][i])
+
+
+# The word "fixed", as strokes on a square from -10 to 10
+DING = [[(0, -11), (1, -8)], [(-9, -4), (-9, -7), (9, -7), (8, -3)], [(-5, -2), (5, -2)], [(0, -2), (0, 8)], [(0, 3), (5, 3)],
+        [(-4, 2), (-5, 6), (-9, 10)], [(-5, 6), (-1, 9), (10, 10)]]
+
+
+def fixing(c, i):
+    """One word stamps down over the demon, and the ground locks round its feet."""
+    size = [2.7, 2.0, 1.45, 1.45, 1.45, 1.45][i]
+    c.glow(c.ball(0, -34, 34) * [.4, .7, 1.3, .8, .5, .2][i], HOLY, 1.2, .2)
+    if i >= 2:
+        j = i - 2
+        for r in (17, 27):
+            c.glow(c.ring(r, 4) * [1, 1, .8, .5][j], HOLY)
+        for k in range(8):   # bars run in from the outer ring
+            a = k / 8 * math.tau + .39
+            u = math.cos(a), math.sin(a) * TILT
+            c.line([(u[0] * 38, u[1] * 38), (u[0] * [24, 18, 18, 22][j], u[1] * [24, 18, 18, 22][j])], HOLY[(4, 3, 2, 1)[j]], 2)
+    word = [[(x * size, -34 + y * size) for x, y in stroke] for stroke in DING]
+    if i < 5:
+        for stroke in word:
+            c.line(stroke, HOLY[0], 5)
+        for stroke in word:
+            c.line(stroke, HOLY[(1, 2, 4, 3, 2)[i]], 3 if i < 4 else 2)
+    else:
+        for x, y, t, a in shards(102, 12, 26, 3, -34, 6):
+            c.dots([(x, y)], HOLY[2], 2)
+
+
+PINK = ramp("5a1c3a a83c68 e47a9a ffc0cc fff2f0")
+
+
+def lotus_step(c, i):
+    """A great pink lotus opens under the hero, ready to carry them."""
+    c.glow(c.ring([14, 26, 36, 40, 44, 48][i], 6) * [.8, 1, 1, .8, .5, .25][i], HOLY)
+    c.glow(c.ball(0, 0, 44, 44 * TILT) * [.4, .8, 1, .9, .6, .3][i], PINK, 1.4, .16)
+    lotus(c, i, PINK, 27, -2)
+    lotus(c, i, HOLY, 12, -3)
+    for x, y, t in motes(103, 18, 36, 64, i):
+        s = 3 if t < .5 else 2
+        c.poly([(x - s, y), (x, y - s * .7), (x + s, y - 1), (x, y + s * .6)], PINK[3 if t < .6 else 2], None)
+
+
+def bell(c, i):
+    """A golden temple bell drops over the hero and rings, and what ailed them blows away."""
+    drop = [-34, -12, 0, 0, 0, 0][i]
+    sway = [0, 0, 0, .05, -.04, 0][i]
+    y = (c.y - drop + 78) / 82          # 0 at the crown, 1 at the lip
+    x = np.abs(c.x + sway * (c.y + 78))
+    wide = np.where(y < .16, 21 * np.sqrt(np.clip(y / .16, 0, 1)), 21 + 5 * np.clip(y, 0, 1) + 9 * np.clip(y - .72, 0, 1) ** 1.3 * 3)
+    inside = (y > 0) & (y < 1 + .1 * np.sqrt(np.clip(1 - (x / 36) ** 2, 0, 1))) & (x < wide)
+    rim = inside & ((wide - x < 2.4) | (y > .93) | (y < .05))
+    bands = inside & ((np.abs(y - .22) < .018) | (np.abs(y - .74) < .022) | ((y > .22) & (y < .74) & (np.abs(x - 11) < 1)))
+    knobs = inside & (y > .27) & (y < .46) & (np.hypot((x % 7) - 3.5, ((y * 82) % 8) - 4) < 1.7)
+    shine = inside & (np.abs(c.x + 13) < 2.5) & (y > .1) & (y < .7)
+    v = np.where(inside & (c.dither > .55), .36, 0)
+    v = np.maximum.reduce([v, rim * np.where(y > .93, .6, .8), bands * .62, knobs * .7, shine * .92])
+    c.glow(v * [.8, 1, 1.1, 1, .8, .5][i], GOLD, .4, .2 if i < 5 else .42)
+    if i < 5:
+        c.solid(lambda d: d.ellipse([*c.p(-4, -85 + drop), *c.p(4, -77 + drop)], outline=GOLD[3], width=2))
+    if i >= 2:   # the ringing, and the poison and chains going with it
+        for k in (0, 1):
+            c.glow(c.ring(30 + (i - 2) * 9 + k * 9, 4) * [0, 0, 1, .8, .55, .3][i] * (1 - k * .35), HOLY)
+        for n, (x, y, t, a) in enumerate(shards(104, 10, 52, i - 1, -26, 10)):
+            c.dots([(x, y)], (VENOM if n % 2 else SAND)[3 if i < 4 else 2], 2)
+
+
+def barge(c, i):
+    """A dull, heavy blow: a burst of air, and dust kicked up along the ground."""
+    star(c, i, BONE, 36, -26, 6)
+    for k in (0, 1):
+        r = [10, 22, 32, 40, 46, 50][i] - k * 9
+        d = np.hypot(c.x * 1.15, (c.y + 24))
+        c.glow(np.clip(1 - np.abs(d - r) / (6 - k * 2), 0, 1) * (r > 4) * [1, 1, .8, .5, .25, 0][i], WHITE)
+    puff(c, i, SAND, [(math.cos(a) * 24, math.sin(a) * 24 * TILT) for a in np.linspace(0, math.tau, 8)[:-1]], 11, 1)
+    for x, y, t, a in shards(105, 9, 48, i, -6, 6, TILT):
+        c.dots([(x, y - 40 * t * (1 - t))], STONE[3 if i < 4 else 2], 3 if i < 3 else 2)
+
+
+MUD = ramp("1c100c 3c2418 62402a 8c6242 b88e64")
+
+
+def stamp(c, i):
+    """The ground turns to mud in a wave two hexes wide."""
+    reach = [30, 64, 94, 112, 118, 118][i]
+    d = np.hypot(c.x, c.y / TILT)
+    edge = reach * (.93 + .1 * noise(c, 111, 17))
+    wet = noise(c, 112, 11, i * 2)
+    c.glow(np.clip((edge - d) / 10, 0, 1) * (.3 + .4 * wet + .16 * np.sin(d * .22 - i * 1.6)) * [1, 1, 1, .95, .8, .55][i], MUD, .8, .16 if i < 5 else .26)
+    c.glow(np.clip(1 - np.abs(d - edge) / 9, 0, 1) * [1, 1, .95, .75, .45, .2][i], MUD)
+    rng = np.random.default_rng(113)
+    for k in range(9):   # cracks
+        a, pts = k / 9 * math.tau + rng.random() * .4, [(0, 0)]
+        for r in range(12, int(reach * .85), 12):
+            a += (rng.random() - .5) * .5
+            pts.append((math.cos(a) * r, math.sin(a) * r * TILT))
+        if len(pts) > 1 and i < 5:
+            c.line(pts, MUD[0], 3 if i < 3 else 2)
+    for k in range(16):   # gobbets thrown up
+        a, r, far = rng.random() * math.tau, rng.random(), rng.random()
+        t = (i + .4) / 5 - far * .15
+        if 0 < t < 1:
+            q = reach * (.45 + .5 * r)
+            x, y = math.cos(a) * q, math.sin(a) * q * TILT - 130 * t * (1 - t) * (.6 + r * .5)
+            c.solid(lambda d_, x=x, y=y, s=2 + 2.4 * far: d_.ellipse([*c.p(x - s, y - s), *c.p(x + s, y + s)], fill=MUD[3]))
+
+
+def dragonleap(c, i):
+    """He comes down in a burst of scalding water, with steam over every hex beside him."""
+    c.glow(c.ring([20, 38, 54, 66, 74, 80][i], 10) * FADE[i], WATER)
+    for k in range(12):   # a crown of water thrown outwards
+        a = k / 12 * math.tau + .13
+        t = (i + .7) / 6
+        for lag, s in ((0, 7), (.07, 5.5), (.14, 4)):
+            q = t - lag
+            if q > 0:
+                x, y = math.cos(a) * 66 * q, math.sin(a) * 66 * q * TILT - 170 * q * (1 - q) * (.75 + .25 * (k % 2))
+                c.glow(c.ball(x, y, s * (1.2 - q * .6), s * 1.5 * (1.2 - q * .6)) * 1.6, WATER, .4, .4)
+    if i >= 1:
+        puff(c, i - 1 if i < 5 else 5, SMOKE, [(x * .95 + dx, y * .95 + dy) for x, y in HEXES[1:] for dx, dy in ((-9, 0), (9, -2), (0, -10))], 12, 4)
+    for x, y, t in motes(114, 20, 62, 60, i):
+        c.dots([(x, y)], WATER[4 if t < .5 else 3], 2 if t < .5 else 1)
+
+
+FOG = ramp("4a6474 7494a4 a4c4ce d2e6ea f6ffff")
+
+
+def mist(c, i):
+    """Sea mist rolls in from all sides and closes over the heroes."""
+    spots = [(0, 6)] + [(x * f, y * f + 6) for x, y in HEXES for f in (.5, .8, 1.15)]
+    near = [1.45, 1.2, 1.02, 1, 1, 1.05][i]
+    body = np.zeros(c.x.shape)
+    for k, (x, y) in enumerate(spots):
+        drift = math.sin(i * .8 + k) * 5
+        body = np.maximum(body, c.ball(x * near + drift, y * near - 6 - (k % 3) * 6, 38, 21) ** .6)
+    v = body * (.55 + .75 * noise(c, 115, 13, i * 7, i * 2)) * [.45, .75, 1, 1, .8, .5][i]
+    c.glow(v * np.where(c.dither > [.6, .4, .28, .28, .42, .6][i], 1, 0), FOG, .8, .3)
+    c.glow(c.ring(74, 5) * [0, .3, .6, .8, .5, .2][i] * (.4 + noise(c, 116, 9, i * 6)), FOG, 1, .3)
+    for x, y, t in motes(117, 16, 70, 40, i):
+        c.dots([(x, y)], FOG[4], 2 if t < .5 else 1)
+
+
+def whirlpool(c, i):
+    """The ground falls away into turning water that drags at everything on it."""
+    reach = [30, 56, 76, 82, 80, 72][i]
+    d = np.hypot(c.x, c.y / TILT)
+    c.glow(np.clip((reach - d) / 12, 0, 1) * (.18 + .3 * np.clip(d / reach, 0, 1)) * [.8, 1, 1, 1, .9, .6][i], WATER, 1, .12)
+    swirl(c, i, reach, WATER, 4, 2, [1, 1.15, 1.2, 1.15, 1, .6][i], 6.5, 118)
+    c.glow(np.clip(1 - d / 13, 0, 1) * [.4, 1, 1, 1, .8, .3][i], INK, .6, .3)
+    c.glow(c.ring(reach, 5) * (.6 + .6 * noise(c, 119, 8, i * 9)) * [1, 1, 1, .9, .7, .4][i], WATER, .7, .3)
+    for k in range(14):   # foam and flotsam, circling in
+        a = k * 2.4 + i * (.5 + .3 * (k % 3))
+        r = reach * (.92 - (k % 5) * .13) * (1 - i * .05)
+        x, y = math.cos(a) * r, math.sin(a) * r * TILT
+        c.line([(x, y), (x - math.sin(a) * 6, y + math.cos(a) * 6 * TILT)], WATER[4], 2)
+
+
+def chant(c, i):
+    """The song beats like a drum: rings climb the hero, and notes fly up."""
+    c.glow(c.ball(0, -26, 28, 42) * [.2, .5, .6, .65, .5, .2][i], FIRE, 1.6, .2)
+    for k in range(3):
+        t = i / 5 * 1.3 - k * .22
+        if 0 <= t < 1:
+            r, lift = 30 - 8 * t, -66 * t
+            rim = np.clip(1 - np.abs(np.hypot(c.x, (c.y - lift) / .5) - r) / 5, 0, 1)
+            c.glow(rim * (1.1 - t * .6), FIRE)
+    c.glow(c.ring(16 + i * 7, 6) * FADE[i], BLOOD)
+    for k in range(6):
+        t = (i + .5) / 6 * 1.2 - k * .09
+        if 0 < t < 1:
+            x = (-1) ** k * (14 + k * 4 + 5 * math.sin(t * 7 + k))
+            y = -14 - 68 * t
+            tone = FIRE[5 if t < .5 else 4]
+
+            def note(d, x=x, y=y, tone=tone):
+                d.ellipse([*c.p(x - 4, y - 2), *c.p(x + 1, y + 2)], fill=tone)
+                d.line([c.p(x + 1, y), c.p(x + 1, y - 10)], fill=tone, width=2)
+                d.line([c.p(x + 1, y - 10), c.p(x + 6, y - 6)], fill=tone, width=2)
+            c.solid(note)
+
+
 def rest(c, i):
     c.glow(c.ring(12 + i * 4, 5) * FADE[i] * .8, JADE)
     for k in range(3):
@@ -913,6 +1115,30 @@ def p_skullstorm(c, i):
         skull(c, 24 - n * 9, math.sin(n * 2.4 + k) * (6 + n * 1.1), k * (1 if n % 2 else -1) + n, .92 - n * .035)
 
 
+def p_skythrow(c, i):
+    """The staff, spinning end over end."""
+    a = i / FRAMES * math.pi
+    d, turned = np.hypot(c.x, c.y), np.arctan2(c.y, c.x)
+    for k in (0, math.pi):
+        lag = (a + k - turned) % math.tau
+        c.glow(np.clip(1 - lag / 1.5, 0, 1) * (d < 23) * (d > 12) * .9, GOLD, .8, .2)
+    staff_at(c, 0, 0, a, 22)
+
+
+def p_fixing(c, i):
+    fly(c, i, HOLY, 32, 4, 1)
+    c.poly([(1, -8), (17, -8), (17, 8), (1, 8)], PAPER[3], (*PAPER[0],))
+    for stroke in DING:
+        c.line([(9 + x * .62, .5 + y * .62) for x, y in stroke], RED[2], 1)
+
+
+def p_whirlpool(c, i):
+    """A spinning disc of water."""
+    d = np.hypot(c.x, c.y)
+    v = (.5 + .5 * np.cos((np.arctan2(c.y, c.x) - i / FRAMES * math.tau / 3 * 2 + d * .22) * 3)) * np.clip((21 - d) / 8, 0, 1)
+    c.glow(np.maximum(v, np.clip(1 - np.abs(d - 18) / 3, 0, 1) * .8), WATER, .7, .2)
+
+
 def p_spit(c, i):
     fly(c, i, VENOM, 24, 6, 2)
     c.dots([(-10 - (i * 4 + k * 6) % 12, (-4, 5)[k]) for k in range(2)], VENOM[3], 2)
@@ -961,16 +1187,21 @@ EFFECTS = {
     "fan": (fan, ((128, 112), (64, 84)), 14), "venom": (venom, ONE, 10), "spear": (spear, ((128, 128), (64, 92)), 15), "blackwind": (blackwind, WIDE, 11),
     "current": (current, ((112, 152), (56, 116)), 9), "sixarms": (sixarms, ((192, 176), (96, 96)), 13), "mantra": (mantra, ((288, 208), (144, 116)), 8),
     "feast": (feast, ((128, 144), (64, 108)), 8), "tidalwave": (tidalwave, ((288, 224), (144, 128)), 10), "skullstorm": (skullstorm, ((128, 144), (64, 96)), 11),
+    "skythrow": (skythrow, ((128, 160), (64, 116)), 13), "fixing": (fixing, ((112, 128), (56, 92)), 9), "lotus": (lotus_step, ((128, 144), (64, 104)), 9),
+    "bell": (bell, ((160, 192), (80, 142)), 9), "barge": (barge, ((144, 144), (72, 96)), 13), "stamp": (stamp, ((288, 208), (144, 116)), 10),
+    "dragonleap": (dragonleap, ((240, 192), (120, 118)), 11), "mist": (mist, ((240, 192), (120, 108)), 7), "whirlpool": (whirlpool, ((208, 160), (104, 80)), 9),
+    "chant": (chant, ((128, 144), (64, 104)), 9),
     "rest": (rest, ONE, 9), "fortify": (fortify, ONE, 11),
 }
-UNDER = {"boast", "quicksand", "blackwind", "mantra"}  # these lie on the ground, beneath the characters
+UNDER = {"boast", "quicksand", "blackwind", "mantra", "lotus", "stamp", "whirlpool"}  # these lie on the ground, beneath the characters
 PROJECTILES = {
     "sutra": p_sutra, "binding": p_binding, "water": p_water, "dragonfire": p_dragonfire, "quicksand": p_quicksand,
     "spit": p_spit, "cinder": p_cinder, "fan": p_fan, "venom": p_venom,
     "current": p_current, "tidalwave": p_tidalwave, "skullstorm": p_skullstorm,
+    "skythrow": p_skythrow, "fixing": p_fixing, "whirlpool": p_whirlpool,
 }
 STATUSES = {"bind": s_bind, "slow": s_slow, "taunt": s_taunt, "guard": s_guard, "frenzy": s_frenzy, "poison": s_poison, "shield": s_shield}
-BOLTS = {"skullstorm": ((128, 64), (84, 32))}  # any that need a bigger frame
+BOLTS = {"skullstorm": ((128, 64), (84, 32)), "skythrow": ((64, 64), (32, 32)), "whirlpool": ((64, 64), (32, 32))}  # any that need a bigger frame
 LOOP = ((96, 112), (48, 84))
 LOOP_RATE = 8
 BIG = 1.75  # the Black Wind Demon needs larger statuses
