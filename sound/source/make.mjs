@@ -14,7 +14,7 @@ function save(name, samples, quality) {
   if (r.status) throw new Error(`${name}: ${r.stderr}`);
   console.log(`${name}.mp3  ${(samples.length / RATE).toFixed(2)} s`);
 }
-for (const [name, make] of Object.entries(SHARED)) save(`sfx/${name}`, finish(make()), '96k');
-for (const [name, make] of Object.entries(ABILITIES)) save(`sfx/abilities/${name}`, finish(make()), '96k');
+for (const [name, make] of Object.entries(SHARED)) save(`sfx/${name}`, finish(make(), name), '96k');
+for (const [name, make] of Object.entries(ABILITIES)) save(`sfx/abilities/${name}`, finish(make(), name), '96k');
 save('music/battle', battle(), '128k');
 save('music/boss', boss(), '128k');
