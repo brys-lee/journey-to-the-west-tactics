@@ -1,6 +1,6 @@
 # Art, story and sound: what the game loads
 
-Add a file in the right place and the game uses it the next time the page loads. No code needs changing. Until a file exists, the game shows a simple stand-in (or stays silent), so files can arrive in any order.
+Add a file in the right place and the game uses it the next time the page loads. No code needs changing. Until a file exists, the game uses a simple stand-in picture or sound, so files can arrive in any order.
 
 The first battle is **Black Wind Mountain**. The boss is the **Black Wind Demon**, a huge black bear who stole Tripitaka's cassock.
 
