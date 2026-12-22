@@ -49,6 +49,7 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 
 `previews/items.png` shows them all. Each file is named after the item's id in `game/src/rules/gear.js`, such as `items/golden_staff.png`, and the finds after their ids in `game/src/rules/data.js`. The manifest lists them under `items` and `finds`.
 
+- The party page (`game/src/view/gear.js`) shows them, and falls back to a plain shape for an item with no picture.
 - The background is clear, with no frame, so the game can show how rare an item is with its own colours.
 - They fill most of the 48 x 48 square, so show them at 48 or 96 pixels.
 - A hero's own weapon has the same shape and colours as the one in their hand.
