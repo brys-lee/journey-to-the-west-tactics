@@ -1845,6 +1845,13 @@
         48
       ]
     },
+    "palm_wraps": {
+      "file": "items/palm_wraps.png",
+      "size": [
+        48,
+        48
+      ]
+    },
     "belly_sash": {
       "file": "items/belly_sash.png",
       "size": [
@@ -1882,6 +1889,13 @@
     },
     "jade_belt": {
       "file": "items/jade_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ferry_girdle": {
+      "file": "items/ferry_girdle.png",
       "size": [
         48,
         48
@@ -2034,6 +2048,13 @@
         48
       ]
     },
+    "road_boots": {
+      "file": "items/road_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
     "elixir_gourd": {
       "file": "items/elixir_gourd.png",
       "size": [
@@ -2085,6 +2106,27 @@
     },
     "thunder_flask": {
       "file": "items/thunder_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tortoise_wine": {
+      "file": "items/tortoise_wine.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dragonwell_flask": {
+      "file": "items/dragonwell_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "morning_dew": {
+      "file": "items/morning_dew.png",
       "size": [
         48,
         48
@@ -2192,6 +2234,83 @@
     },
     "merit": {
       "file": "finds/merit.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tea": {
+      "file": "finds/tea.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_wine": {
+      "file": "finds/tiger_wine.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "turtle_soup": {
+      "file": "finds/turtle_soup.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "incense": {
+      "file": "finds/incense.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "viper_jar": {
+      "file": "finds/viper_jar.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "mud_jar": {
+      "file": "finds/mud_jar.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "common_scroll": {
+      "file": "finds/common_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "uncommon_scroll": {
+      "file": "finds/uncommon_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rare_scroll": {
+      "file": "finds/rare_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "epic_scroll": {
+      "file": "finds/epic_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "heavenly_scroll": {
+      "file": "finds/heavenly_scroll.png",
       "size": [
         48,
         48
