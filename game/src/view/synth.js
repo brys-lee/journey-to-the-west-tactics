@@ -43,8 +43,8 @@ export function pluck(note, seconds = 1.8, bright = 0.6) {
   const out = blank(seconds);
   // A string can only be a whole number of samples long, so it is read back at
   // a slightly different speed to land exactly on the note.
-  const period = Math.max(2, Math.round(RATE / pitch(note) - 0.5));
-  const speed = (pitch(note) * (period + 0.5)) / RATE;
+  const period = Math.max(2, Math.round(RATE / pitch(note) + 0.5));
+  const speed = (pitch(note) * (period - 0.5)) / RATE;
   const rnd = noiseFrom(note * 7919 + 1);
   const string = new Float32Array(period);
   let soft = 0;
