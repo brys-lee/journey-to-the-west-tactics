@@ -18,6 +18,11 @@ function randomFrom(seed) {
   };
 }
 
+const asHex = (k) => {
+  const [c, r] = k.split(',').map(Number);
+  return { c, r };
+};
+
 export class Battle {
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
@@ -56,6 +61,11 @@ export class Battle {
   walkable(h) {
     return !!this.ground(h).walk && !this.barrier.has(key(h));
   }
+  // What stopping on this hex costs anyone, such as in lava.
+  burn(h) {
+    return this.ground(h).burn ?? 0;
+  }
+
   height(h) {
     return Number(this.place.heights[h.r][h.c]);
   }
@@ -442,7 +452,7 @@ export class Battle {
       queue.sort((a, b) => seen.get(key(a)).cost - seen.get(key(b)).cost);
       const h = queue.shift();
       if (same(h, to)) break;
-      for (const n of this.stepsFrom(h)) {
+      for (const n of this.stepsFrom(h).filter((x) => !this.burn(x))) {
         const total = seen.get(key(h)).cost + cost(n);
         if (total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
         if (!seen.has(key(n))) queue.push(n);
@@ -474,8 +484,8 @@ export class Battle {
     const party = this.alive('hero');
     lead.pos = { ...end };
     const taken = new Set([key(end)]);
-    const near = [...this.stepsTo([end])].filter(([, n]) => n > 0 && n < 9).map(([k, n]) => {
-      const [c, r] = k.split(',').map(Number);
+    const near = [...this.stepsTo([end])].filter(([k, n]) => n > 0 && n < 9 && !this.burn(asHex(k))).map(([k, n]) => {
+      const { c, r } = asHex(k);
       const closer = ahead && ahead.get(k) < ahead.get(key(end)) ? 6 : 0;
       return { hex: { c, r }, rank: n - (behind.has(k) ? 0.5 : 0) + closer + (this.ground({ c, r }).turn < 0 ? 9 : 0) };
     }).sort((a, b) => a.rank - b.rank);
@@ -510,7 +520,7 @@ export class Battle {
     return [...this.stepsTo(party)].filter(([, n]) => n <= PLACE_STEPS)
       .map(([k]) => k.split(',').map(Number))
       .map(([c, r]) => ({ c, r }))
-      .filter((h) => !this.unitAt(h) && !this.lootAt(h) && demons.every((d) => distance(d.pos, h) >= PLACE_GAP));
+      .filter((h) => !this.unitAt(h) && !this.lootAt(h) && !this.burn(h) && demons.every((d) => distance(d.pos, h) >= PLACE_GAP));
   }
 
   // Moves a hero before the fight. Swapping is two moves.
@@ -581,7 +591,8 @@ export class Battle {
       this.acted = false;
       for (const id of Object.keys(u.cooldowns)) if (u.cooldowns[id] > 0) u.cooldowns[id]--;
       events.push({ t: 'turn', uid: u.uid });
-      if (u.status.poison) {
+      if (this.burn(u.pos)) events.push(...this.scorch(u));
+      if (u.status.poison && u.hp > 0 && !this.result) {
         events.push(...this.hurt(u, 6, { poison: true }));
         events.push(...this.settle());
       }
@@ -607,7 +618,24 @@ export class Battle {
     const start = u.pos;
     u.pos = { ...to };
     this.moved = true;
-    return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path])];
+    return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u)];
+  }
+
+  // Hurts a unit that has just stopped somewhere hot, or is starting its turn there.
+  scorch(u) {
+    const burn = this.burn(u.pos);
+    return burn && u.hp > 0 ? [...this.hurt(u, burn, { burn: true }), ...this.settle()] : [];
+  }
+
+  // Where a unit held by an ability could be set down.
+  landings(u, id, target) {
+    const reach = target.boss ? 1 : this.ability(u, id).throw;
+    const out = [];
+    this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
+      const h = { c, r };
+      if (distance(h, target.pos) <= reach && this.walkable(h) && !this.unitAt(h) && !this.waitingAt(h)) out.push(h);
+    }));
+    return out;
   }
 
   // Why the unit can't do one of the basic actions now, or null when it can.
@@ -645,12 +673,14 @@ export class Battle {
     return [...events, { t: 'heal', uid: u.uid, amount, hp: u.hp }];
   }
 
-  act(id, hex) {
+  // `to` is where to set the target down, for an ability that moves it.
+  act(id, hex, to) {
     const u = this.active;
     const reason = this.acted || this.result ? 'Already acted' : this.blocked(u, id, hex);
     if (reason || !u.abilities.includes(id)) throw new Error(reason ?? 'Unknown ability');
     const a = this.ability(u, id);
     const hits = this.preview(u, id, hex);
+    if (a.throw && !this.landings(u, id, hits[0].target).some((h) => same(h, to))) throw new Error('It has to land on an empty hex in reach');
     this.acted = true;
     const again = a.cooldown > 0 && u.poured < this.perk(u, 'spiritflask');
     if (again) u.poured++;
@@ -680,6 +710,16 @@ export class Battle {
       }
       for (const e of h.effects) events.push(this.afflict(h.target, e, u));
     }
+    if (a.throw && hits[0].target.hp > 0) {
+      const [{ target }] = hits;
+      const before = target.hp;
+      target.pos = { ...to };
+      events.push({ t: 'throw', uid: target.uid, to: { ...to } });
+      if (this.burn(to)) events.push(...this.hurt(target, this.burn(to), { burn: true }));
+      if (target.hp <= 0) events.push(...this.aftermath(u, target, before));
+    }
+    // A leap that ends somewhere hot.
+    if (a.leap && this.burn(hex)) events.push(...this.hurt(u, this.burn(hex), { burn: true }));
     events.push(...this.settle());
     return events;
   }
@@ -727,7 +767,7 @@ export class Battle {
     const seen = new Set([key(pos)]);
     while (queue.length) {
       const h = queue.shift();
-      if (this.walkable(h) && !this.unitAt(h)) return h;
+      if (this.walkable(h) && !this.unitAt(h) && !this.burn(h)) return h;
       for (const n of neighbours(h)) {
         if (this.place.map[n.r]?.[n.c] && !seen.has(key(n))) {
           seen.add(key(n));
@@ -783,7 +823,7 @@ export class Battle {
       u.status = {};
       u.shield = 0;
       events.push({ t: 'defeat', uid: u.uid });
-      if (u.side === 'demon' && !u.boss && this.random() < DROP_CHANCE) events.push(...this.leave('pouch', u.pos));
+      if (u.side === 'demon' && !u.boss && this.random() < DROP_CHANCE) events.push(...this.leave('pouch', this.burn(u.pos) ? this.nearestFree(u.pos) : u.pos));
     } else if (!u.drunk && u.hp <= u.maxHp / 3 && this.perk(u, 'lifeflask')) {
       u.drunk = true;
       events.push({ t: 'flask', uid: u.uid }, this.mend(u, this.perk(u, 'lifeflask')));

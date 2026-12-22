@@ -1,5 +1,6 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
+import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
 import { key, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
@@ -70,7 +71,7 @@ export class Board extends Phaser.Scene {
         const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
         this.standing.push({ hex: h, at: prop });
         // The black wind comes and goes.
-        if (/wind$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        if (/(wind|glow)$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     }
     // What shows is the ground with the unexplored parts cut out of it.
@@ -451,7 +452,7 @@ export class Board extends Phaser.Scene {
 
   float(p, text, colour, big) {
     const t = this.add.text(p.box.x, p.box.y + p.top - 3, text, {
-      fontFamily: 'Palatino Linotype, Palatino, Georgia, serif', fontSize: big ? '24px' : '17px', fontStyle: 'bold',
+      fontFamily: 'Palatino Linotype, Palatino, Georgia, serif', fontSize: `${(big ? 24 : 17) * settings.text}px`, fontStyle: 'bold',
       color: colour, stroke: '#0b1112', strokeThickness: 4,
     }).setOrigin(0.5, 1).setDepth(5000).setResolution(4);
     t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
@@ -514,6 +515,21 @@ export class Board extends Phaser.Scene {
     p.at = { ...hex };
     this.settle(p);
     this.idle(p);
+    this.cameras.main.shake(140, 0.005);
+  }
+
+  // Lifts a unit by magic and sets it down somewhere else.
+  async carry(p, hex) {
+    const { x, y } = centre(hex);
+    p.box.setDepth(4000);
+    this.lookAt(hex, true);
+    const rise = Math.min(p.box.y, y) - 60;
+    await this.tween(p.box, { y: p.box.y - 60, duration: 260, ease: 'Sine.easeOut' });
+    await this.tween(p.box, { x, y: rise, duration: 380, ease: 'Sine.easeInOut' });
+    await this.tween(p.box, { y, duration: 170, ease: 'Quad.easeIn' });
+    p.box.setDepth(depthOf(hex) + 1);
+    p.at = { ...hex };
+    this.settle(p);
     this.cameras.main.shake(140, 0.005);
   }
 

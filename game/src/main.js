@@ -9,6 +9,7 @@ import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
+import { Settings, actionFor, settings } from './view/settings.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
@@ -23,7 +24,15 @@ class Game {
       arm: (id) => this.arm(id),
       basic: (id) => this.basic(id),
       end: () => this.pass(),
-      mute: () => this.hud.setMuted(this.sound.toggle()),
+      settings: () => this.settings.open(),
+    });
+    this.settings = new Settings({
+      changed: () => {
+        this.sound.update();
+        this.drawn = null; // the bars show which key does what
+        this.draw();
+      },
+      sample: () => this.sound.play('hit-light'),
     });
     this.party = new Party(board, {
       changed: () => {
@@ -37,6 +46,7 @@ class Game {
     this.map = new MiniMap(board);
     this.yours = false;
     this.armed = null;
+    this.held = null; // the hex of the demon being moved, while its landing is chosen
     this.hover = null;
     const under = (p) => board.hexUnder(p, ABILITIES[this.armed]?.target === 'hex');
     // A press that moves is a drag to look around; one that doesn't is a click.
@@ -115,7 +125,7 @@ class Game {
         await this.board.wait(350);
         const plan = chooseTurn(battle);
         if (plan.move) await this.play(battle.move(plan.move));
-        if (plan.ability) await this.play(battle.act(plan.ability, plan.hex));
+        if (plan.ability) await this.play(battle.act(plan.ability, plan.hex, plan.to));
       }
       if (!battle.result && !this.led) await this.play(battle.endTurn());
       this.led = false;
@@ -207,7 +217,9 @@ class Game {
       return;
     }
     this.sound.play('click');
-    this.armed = id === this.armed ? null : id;
+    // Esc puts a held demon back down before it puts the ability away.
+    this.armed = id === this.armed || (id === null && this.held) ? (id === null ? this.armed : null) : id;
+    this.held = null;
     this.draw();
   }
 
@@ -223,8 +235,9 @@ class Game {
     this.draw();
   }
 
-  use(id, hex) {
-    this.doing(this.battle.act(id, hex));
+  use(id, hex, to) {
+    this.held = null;
+    this.doing(this.battle.act(id, hex, to));
   }
 
   // The ability a click on this hex would use, and where it would land.
@@ -239,6 +252,11 @@ class Game {
     }
     if (battle.unitAt(hex)?.side === 'demon') return { id: u.abilities[0], hex, reason: battle.blocked(u, u.abilities[0], hex) };
     return null;
+  }
+
+  landings() {
+    const { battle } = this;
+    return battle.landings(battle.active, this.armed, battle.unitAt(this.held));
   }
 
   click() {
@@ -259,9 +277,19 @@ class Game {
       }
       return;
     }
+    if (this.held) {
+      if (this.landings().some((h) => same(h, hover))) this.use(this.armed, this.held, hover);
+      else this.hud.hint("It can't be put down there. Choose a marked hex.");
+      return;
+    }
     const aim = this.aim(hover);
     if (aim) {
       if (aim.reason) this.hud.hint(aim.reason);
+      else if (ABILITIES[aim.id].throw) {
+        this.held = aim.hex;
+        this.sound.play('click');
+        this.draw();
+      }
       else this.use(aim.id, aim.hex);
     } else if (this.armed === 'again') {
       if (battle.moves(battle.active).has(key(hover))) this.doing(battle.basic('again', hover));
@@ -270,25 +298,37 @@ class Game {
     }
   }
 
+  get dialogOpen() {
+    return this.hud.panelOpen || this.party.isOpen || this.settings.isOpen;
+  }
+
   press(e) {
     const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.code];
-    if (pan && this.battle && !this.hud.panelOpen && !this.party.isOpen) {
+    if (pan && this.battle && !this.dialogOpen) {
       this.board.drag(pan[0] * 70, pan[1] * 70);
       e.preventDefault();
       return;
     }
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.hud.panelOpen || this.party.isOpen) return;
-    if (e.code === 'KeyP') this.openParty();
-    if (e.code === 'KeyC' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
-    if (e.code === 'KeyN') this.map.toggle();
-    if (e.code === 'KeyM') this.hud.setMuted(this.sound.toggle());
-    if (e.code === 'KeyE' || (e.code === 'Enter' && this.placing)) this.pass();
-    if (e.code === 'Escape') this.arm(null);
-    const basic = Object.keys(BASICS).find((id) => e.code === `Key${BASICS[id].key}`);
-    if (basic) this.basic(basic);
-    const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
-    if (n && this.yours) {
-      const id = this.battle.active.abilities[n[1] - 1];
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.dialogOpen) return;
+    if (e.code === 'Escape') {
+      // Esc backs out of a choice first. With nothing to back out of, it opens the settings.
+      e.preventDefault(); // or the same press would close the page it opens
+      if (this.yours && this.armed) this.arm(null);
+      else this.settings.open();
+      return;
+    }
+    if (e.code === 'Enter' && this.placing) this.pass();
+    const action = actionFor(e.code);
+    if (action === 'party') this.openParty();
+    else if (action === 'centre' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
+    else if (action === 'map') this.map.toggle();
+    else if (action === 'mute') {
+      this.settings.set('muted', !settings.muted);
+      this.hud.hint(settings.muted ? 'Sound off' : 'Sound on');
+    } else if (action === 'end') this.pass();
+    else if (action in BASICS) this.basic(action);
+    else if (action?.startsWith('ability') && this.yours) {
+      const id = this.battle.active.abilities[action.at(-1) - 1];
       if (id) this.arm(id);
     }
   }
@@ -317,6 +357,12 @@ class Game {
       if (hover && battle.known.has(key(hover))) path = battle.route(u.pos, hover);
     } else if (this.placing) {
       marks.moves = battle.free;
+    } else if (yours && this.held) {
+      const spots = this.landings();
+      marks.active = this.held;
+      marks.moves = spots.filter((h) => !battle.burn(h));
+      marks.hits = spots.filter((h) => battle.burn(h));
+      if (hover && spots.some((h) => same(h, hover))) marks.range = [hover];
     } else if (yours) {
       if (armed && armed !== 'again') {
         const a = battle.ability(u, armed);
@@ -352,6 +398,11 @@ class Game {
     const { battle, armed, hover } = this;
     if (hover && !battle.known.has(key(hover))) return this.leading ? 'Dark. Walk closer to see what is there.' : '';
     if (hover && battle.waitingAt(hover)) return "It hasn't noticed you yet. Get closer to start the fight.";
+    if (this.held) {
+      const name = battle.unitAt(this.held).name;
+      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop the ${name} in the lava for ${battle.burn(hover)} damage.` : `Put the ${name} down here.`;
+      return `Now choose where the ${name} lands. Red hexes burn it. Esc to pick another demon.`;
+    }
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
     if (hover && battle.barrier.has(key(hover))) return 'A wall of black wind. Beat both seal keepers to bring it down.';
@@ -388,10 +439,14 @@ class Game {
     const { board, battle, sound, hud } = this;
     const piece = (uid) => board.pieces.get(uid);
     for (const e of events) {
+      await this.settings.closed;
       const p = piece(e.uid);
       const u = e.uid && battle.unit(e.uid);
       if (e.t === 'turn') {
         await board.lookAt(u.pos, u.side === 'demon');
+      } else if (e.t === 'throw') {
+        sound.play('leap');
+        await board.carry(p, e.to);
       } else if (e.t === 'move') {
         await board.walk(p, e.path, () => sound.play('step'));
       } else if (e.t === 'ability') {
@@ -406,9 +461,10 @@ class Game {
         } else {
           board.face(p, e.hex);
           await board.strike(p, a.anim, e.id);
-          if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour, e.id);
+          const art = a.art ?? e.id;
+          if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour, art);
         }
-        if (board.effects[e.id] || a.radius !== undefined || a.anim === 'ability') board.burst(e.hex, a.radius ?? 0, colour, e.id);
+        if (board.effects[e.id] || a.radius !== undefined || a.anim === 'ability') board.burst(e.hex, a.radius ?? 0, colour, a.art ?? e.id);
       } else if (e.t === 'damage') {
         p.hp = e.hp;
         p.shield = e.shield;
@@ -416,9 +472,9 @@ class Game {
         board.drawBar(p);
         sound.play(e.crit ? 'crit' : 'hurt');
         const label = e.soaked === e.amount ? 'Absorbed' : `${e.amount - e.soaked}${e.crit ? '!' : ''}`;
-        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : '#ffffff', e.crit);
+        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : e.burn ? '#ff9a3d' : '#ffffff', e.crit);
         if (e.crit) board.cameras.main.shake(120, 0.004);
-        await board.wait(e.poison || e.wind ? 500 : 170);
+        await board.wait(e.poison || e.wind || e.burn ? 500 : 170);
       } else if (e.t === 'heal' || e.t === 'shield') {
         if (e.t === 'heal') p.hp = e.hp;
         else p.shield = e.shield;

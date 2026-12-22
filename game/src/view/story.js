@@ -45,6 +45,7 @@ export class Story {
       };
       const click = () => finish(false);
       const press = (e) => {
+        if (document.querySelector('dialog[open]')) return;
         if (!['Space', 'Enter', 'Escape'].includes(e.code)) return;
         e.preventDefault();
         e.stopPropagation();
