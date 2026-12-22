@@ -50,6 +50,7 @@ const YARD = {
 function arena(...units) {
   const b = new Battle(1, YARD);
   b.units = [];
+  b.waiting = [];
   const made = units.map(([id, c, r]) => b.add(id, { c, r }));
   b.camps[0].state = 'awake';
   for (const u of made) if (u.side === 'demon') u.camp = 'here';
@@ -202,8 +203,8 @@ test('chests are hidden all over the cave until someone comes near', () => {
     const b = new Battle(seed);
     const events = b.start();
     assert.equal(b.loot.length, 9);
-    assert.ok(!events.some((e) => e.t === 'loot'));
-    const [chest] = b.loot;
+    for (const l of b.loot) assert.equal(l.hidden, !events.some((e) => e.t === 'loot' && e.id === l.id));
+    const chest = b.loot.find((l) => l.hidden);
     assert.ok(b.walkable(chest.pos) && b.stepsFrom(chest.pos).length > 0);
     assert.equal(b.lootAt(chest.pos), undefined);
     assert.ok(b.uncover([chest.pos]).some((e) => e.t === 'loot' && e.id === chest.id));
@@ -221,7 +222,14 @@ test('the party walks together until it finds a camp, and then a fight starts', 
   assert.deepEqual(b.active.pos, calm);
   for (const u of b.alive('hero')) assert.ok(distance(u.pos, calm) <= 3, u.id);
   assert.ok(b.exploring);
-  const events = b.travel(b.camps[0].units[0][1]);
+  // Demons are standing there all along. The party stops when it first sees them, and again when they notice it.
+  const goal = b.camps[0].units[0][1];
+  assert.equal(b.waiting.length, CAMPS.flatMap((c) => c.units).length);
+  assert.ok(!b.known.has(key(goal)));
+  const first = b.travel(goal);
+  assert.ok(first.some((e) => e.t === 'spotted' && e.id === 'gate'));
+  assert.ok(b.exploring && b.known.has(key(goal)) && b.waitingAt(goal));
+  const events = b.travel(goal);
   assert.ok(events.some((e) => e.t === 'camp' && e.id === 'gate'));
   assert.equal(b.alive('demon').length, CAMPS[0].units.length);
   assert.ok(!b.exploring);

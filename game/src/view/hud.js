@@ -62,6 +62,7 @@ export class Hud {
   show() {
     $('#top').hidden = false;
     $('#bottom').hidden = false;
+    $('#map').hidden = false;
   }
 
   // Where things stand, and what there is to do.
@@ -75,7 +76,7 @@ export class Hud {
     const goals = [
       [`Find and beat the seal keepers (${broken} of ${seals.length})`, !battle.sealsLeft],
       [battle.sealsLeft ? 'Break through the black wind to the throne' : 'Take the cassock back from the Black Wind Demon', battle.result === 'victory'],
-      ...battle.camps.filter((c) => c.optional && c.state !== 'hidden').map((c) => [`Extra: clear ${c.name[0].toLowerCase()}${c.name.slice(1)}`, c.state === 'beaten']),
+      ...battle.camps.filter((c) => c.optional && c.spotted).map((c) => [`Extra: clear ${c.name[0].toLowerCase()}${c.name.slice(1)}`, c.state === 'beaten']),
     ];
     $('#goals ul').replaceChildren(...goals.map(([text, done]) => el('li', { className: done ? 'done' : '', textContent: text })));
   }
@@ -239,7 +240,7 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'While no demons are about, click anywhere to walk the whole party there. Demons and chests stay hidden until you come near. When you find demons, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
+      'While no demons are about, click any ground you can see to walk the whole party there. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
@@ -248,7 +249,7 @@ export class Hud {
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and merit.',
-      'Drag the map or use the arrow keys to look around. Point at odd ground, such as mushrooms or black wind, to see what it does.',
+      'Drag the ground, use the arrow keys or click the small map to look around. N hides the small map. Point at odd ground, such as mushrooms or black wind, to see what it does.',
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
@@ -257,7 +258,7 @@ export class Hud {
       [
         first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Explore the cave, deal with its followers, then take it back." }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
-        el('p', {}, 'Keys: ', ...['1–5', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' centre the view, ', ' cancel, ', ' sound'][i]])),
+        el('p', {}, 'Keys: ', ...['1–5', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'N', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' centre the view, ', ' cancel, ', ' small map, ', ' sound'][i]])),
       ].filter(Boolean),
       first ? 'Enter the cave' : 'Back to the battle',
     );

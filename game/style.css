@@ -54,6 +54,7 @@ button:disabled kbd { color: inherit; }
   pointer-events: none;
 }
 #top > *, #bottom > * { pointer-events: auto; }
+#bottom > #active { pointer-events: none; }
 #top { top: 0; justify-content: space-between; }
 #goals { position: relative; min-width: 210px; }
 /* A soft shadow, so that the words read over the map. */
@@ -68,6 +69,9 @@ button:disabled kbd { color: inherit; }
 #top nav { display: flex; gap: 8px; }
 #top nav button { padding: 5px 10px; font-size: 15px; white-space: nowrap; }
 
+#map { position: absolute; top: 70px; right: 18px; width: 220px; background: rgb(7 6 13 / .78); border: 1px solid var(--stone-edge); }
+#map canvas { display: block; width: 100%; cursor: pointer; touch-action: none; }
+#map.off { display: none; }
 #order { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
 #order li {
   position: relative;
@@ -309,6 +313,7 @@ button:disabled kbd { color: inherit; }
   #party nav canvas { width: 40px; height: 40px; }
   #party .sheet { padding-inline: 12px; }
   #party .gear { gap: 4px; padding: 6px; }
+  #map { right: 10px; width: 170px; }
   #active { width: 150px; }
   #basics { grid-template-columns: 1fr; gap: 4px; }
   #basics button { padding: 3px 9px; font-size: 15px; }

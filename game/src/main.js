@@ -7,6 +7,7 @@ import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
+import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
@@ -33,6 +34,7 @@ class Game {
       },
       open: () => this.openParty(),
     });
+    this.map = new MiniMap(board);
     this.yours = false;
     this.armed = null;
     this.hover = null;
@@ -83,8 +85,11 @@ class Game {
     for (;;) {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
       this.battle = new Battle(seed);
-      for (const u of this.battle.units) this.board.addPiece(u, u.pos);
+      this.map.battle = this.battle;
+      for (const u of [...this.battle.units, ...this.battle.waiting]) this.board.addPiece(u, u.pos);
       this.board.raiseWall();
+      this.board.shade();
+      for (const u of this.battle.units) this.board.light(u.pos);
       this.board.look(centre(this.battle.units[0].pos));
       this.hud.show();
       await this.story.play('intro');
@@ -126,12 +131,17 @@ class Game {
 
   async lead() {
     this.sound.music('explore');
+    await this.board.lookAt(this.battle.active.pos, true);
     await this.playerTurn();
     this.led = true;
   }
 
   async walkTo(hex) {
     const { battle } = this;
+    if (!battle.known.has(key(hex))) {
+      this.hud.hint("It's too dark to see that far. Walk closer first.");
+      return;
+    }
     if (!battle.route(battle.active.pos, hex)) {
       this.hud.hint("The party can't get there.");
       return;
@@ -270,6 +280,7 @@ class Game {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.hud.panelOpen || this.party.isOpen) return;
     if (e.code === 'KeyP') this.openParty();
     if (e.code === 'KeyC' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
+    if (e.code === 'KeyN') this.map.toggle();
     if (e.code === 'KeyM') this.hud.setMuted(this.sound.toggle());
     if (e.code === 'KeyE' || (e.code === 'Enter' && this.placing)) this.pass();
     if (e.code === 'Escape') this.arm(null);
@@ -298,12 +309,12 @@ class Game {
     }
 
     const marks = { active: u.hp > 0 ? u.pos : null };
-    const over = hover && battle.unitAt(hover);
+    const over = hover && (battle.unitAt(hover) ?? (battle.known.has(key(hover)) ? battle.waitingAt(hover) : null));
     let hit = null;
     let reason = null;
     let path = null;
     if (this.leading) {
-      if (hover) path = battle.route(u.pos, hover);
+      if (hover && battle.known.has(key(hover))) path = battle.route(u.pos, hover);
     } else if (this.placing) {
       marks.moves = battle.free;
     } else if (yours) {
@@ -339,12 +350,14 @@ class Game {
   advice() {
     if (!this.yours) return '';
     const { battle, armed, hover } = this;
+    if (hover && !battle.known.has(key(hover))) return this.leading ? 'Dark. Walk closer to see what is there.' : '';
+    if (hover && battle.waitingAt(hover)) return "It hasn't noticed you yet. Get closer to start the fight.";
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
     if (hover && battle.barrier.has(key(hover))) return 'A wall of black wind. Beat both seal keepers to bring it down.';
     const ground = !armed && hover && !battle.unitAt(hover) && GROUND[battle.tile(hover)];
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
-    if (this.leading) return 'Click anywhere to lead the party there.';
+    if (this.leading) return 'Click any ground you can see to lead the party there.';
     if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Start the fight when you're set.`;
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
@@ -428,7 +441,8 @@ class Game {
       } else if (e.t === 'appear' || e.t === 'revive') {
         await board.arrive(u, e.pos);
       } else if (e.t === 'loot') {
-        await board.lookAt(e.pos, true);
+        // A chest coming into view shouldn't pull the camera away from the party.
+        if (e.kind === 'pouch') await board.lookAt(e.pos, true);
         await board.addLoot(e.id, e.kind, e.pos);
       } else if (e.t === 'found') {
         sound.play('chest');
@@ -472,6 +486,14 @@ class Game {
         await board.lookAt(camp.units[0][1]);
         await hud.banner(camp.name, camp.boss ? 'The last fight' : camp.seal ? 'Holds a seal' : 'You have been seen');
         if (camp.scene) await this.story.play(camp.scene);
+      } else if (e.t === 'spotted') {
+        const camp = CAMPS.find((c) => c.id === e.id);
+        const n = camp.units.length;
+        sound.play('wave');
+        hud.setGoals(battle);
+        await board.lookAt(camp.units[0][1], true);
+        hud.found(camp.name, `${n} demons ahead. They haven't noticed you yet.`);
+        await board.wait(500);
       } else if (e.t === 'open') {
         sound.play('wind');
         await board.dropWall();

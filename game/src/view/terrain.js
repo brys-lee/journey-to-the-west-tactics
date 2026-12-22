@@ -33,6 +33,22 @@ export function hexAt(x, y) {
   return null;
 }
 
+// How far each front face of a hex reaches down: to the hex it meets, or into the dark at the rim of the map.
+const faces = (h) => [[0, 1], [1, 1], [1, 0]].map(([c, r]) => {
+  const front = { c: h.c + c, r: h.r + r };
+  if (gone(front)) return LEVEL * heightOf(h) + SKIRT;
+  return LEVEL * (heightOf(h) - heightOf(front)) + (MAP[front.r][front.c] === '~' ? 5 : 0);
+});
+
+// Traces the whole of a hex column as it shows on screen, top and faces, for masking.
+export function trace(g, h, x, y) {
+  const [left, middle, right] = gone(h) ? [0, 0, 0] : faces(h).map((d) => Math.max(0, d));
+  const at = [[-32, 0], [-16, -20], [16, -20], [32, 0], [32, right], [16, 20 + right], [16, 20 + middle], [-16, 20 + middle], [-16, 20 + left], [-32, left]];
+  g.beginPath();
+  at.forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo'](x + dx, y + dy));
+  g.closePath();
+}
+
 // Paints one hex column on a canvas, with the centre of its top at (x, y).
 export function paint(g, h, art, x, y) {
   const wet = MAP[h.r][h.c] === '~';
@@ -40,13 +56,7 @@ export function paint(g, h, art, x, y) {
   // A chasm is the dark, with the rock of the hexes behind falling away into it.
   if (gone(h)) return;
   {
-    // Each front face reaches down to the hex it meets, or into the dark at the rim of the map.
-    const drop = (c, r) => {
-      const front = { c: h.c + c, r: h.r + r };
-      if (gone(front)) return LEVEL * heightOf(h) + SKIRT;
-      return LEVEL * (heightOf(h) - heightOf(front)) + (MAP[front.r][front.c] === '~' ? 5 : 0);
-    };
-    const drops = [drop(0, 1), drop(1, 1), drop(1, 0)];
+    const drops = faces(h);
     for (let dx = -32; dx < 32; dx++) {
       const depth = drops[dx < -16 ? 0 : dx < 16 ? 1 : 2];
       // Light from the upper left: the left face is brightest and the right face darkest.

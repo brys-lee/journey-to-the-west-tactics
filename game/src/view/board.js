@@ -1,9 +1,9 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
-import { BARRIER, CAMPS } from '../rules/data.js';
-import { key, distance } from '../rules/hex.js';
+import { BARRIER, CAMPS, SEE } from '../rules/data.js';
+import { key, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint } from './terrain.js';
+import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a };
 
@@ -33,6 +33,7 @@ export class Board extends Phaser.Scene {
     this.pieces = new Map();
     this.loot = new Map();
     this.wall = [];
+    this.known = new Set();
   }
 
   preload() {
@@ -48,6 +49,7 @@ export class Board extends Phaser.Scene {
     ground.height = BOTTOM - TOP;
     const g = ground.getContext('2d');
     this.raised = new Map();
+    this.standing = []; // everything that stands up from the ground, with its hex, to hide in the dark
     for (const h of HEXES) {
       const { x, y } = centre(h);
       const art = hexArt(this, h, h.c === throne.c && h.r === throne.r);
@@ -60,23 +62,77 @@ export class Board extends Phaser.Scene {
         paint(c.getContext('2d'), h, art.ground, 32, 20);
         const name = `ground-${key(h)}`;
         this.textures.addCanvas(name, c);
-        this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2);
+        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
         this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
       }
       if (art.prop) {
         const { image, anchor } = art.prop;
         const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
+        this.standing.push({ hex: h, at: prop });
         // The black wind comes and goes.
         if (/wind$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     }
-    this.textures.addCanvas('ground', ground);
+    // What shows is the ground with the unexplored parts cut out of it.
+    this.ground = ground;
+    this.mask = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    const shown = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    this.lit = this.textures.addCanvas('ground', shown);
     this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
+  }
+
+  // ---- the dark ----
+
+  // Lights the cave around a hex.
+  light(hex) {
+    const fresh = HEXES.filter((h) => !this.known.has(key(h)) && distance(h, hex) <= SEE);
+    if (!fresh.length) return;
+    for (const h of fresh) this.known.add(key(h));
+    this.shade();
+  }
+
+  // Draws only what has been explored, dimmer along the edge of the dark.
+  shade() {
+    const { known } = this;
+    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && HEXES.some((x) => x.c === n.c && x.r === n.r));
+    const rim = new Set(HEXES.filter((h) => known.has(key(h)) && edge(h)).map(key));
+    const m = this.mask.getContext('2d');
+    m.clearRect(0, 0, this.mask.width, this.mask.height);
+    m.lineWidth = 1.5;
+    // Back to front, so that near hexes cover far ones just as the ground does.
+    for (const h of HEXES) {
+      const { x, y } = centre(h);
+      trace(m, h, x - LEFT, y - TOP);
+      const seen = known.has(key(h));
+      if (!seen || rim.has(key(h))) {
+        m.globalCompositeOperation = 'destination-out';
+        m.fillStyle = '#000';
+        m.fill();
+        m.globalCompositeOperation = 'source-over';
+      }
+      if (!seen) continue;
+      m.fillStyle = m.strokeStyle = rim.has(key(h)) ? 'rgba(0, 0, 0, .45)' : '#000';
+      m.fill();
+      if (!rim.has(key(h))) m.stroke();
+    }
+    const g = this.lit.getContext('2d');
+    g.globalCompositeOperation = 'copy';
+    g.drawImage(this.ground, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(this.mask, 0, 0);
+    this.lit.refresh();
+    for (const { hex, at, solid } of this.standing) {
+      at.setVisible(known.has(key(hex)));
+      if (solid) at.setAlpha(rim.has(key(hex)) ? 0.45 : 1);
+    }
+    for (const w of this.wall) w.setVisible(known.has(key(w.hex)));
+    for (const p of this.pieces.values()) p.box.setVisible(known.has(key(p.at)));
+    this.changed?.();
   }
 
   // Picks a zoom that suits the window, and keeps looking at the same place.
@@ -101,6 +157,7 @@ export class Board extends Phaser.Scene {
     const keep = (v, a, b, size) => (b - a <= size ? (a + b) / 2 : Math.min(b - size / 2, Math.max(a + size / 2, v)));
     this.eye = { x: keep(x, LEFT - 60, RIGHT + 60, this.seen.width), y: keep(y, TOP - 70, BOTTOM + 20, this.seen.height) };
     this.cameras.main.centerOn(this.eye.x, this.eye.y + this.seen.shift);
+    this.changed?.();
   }
 
   // Glides to a hex. With `loosely` it stays put when the hex is already comfortably in view.
@@ -118,6 +175,12 @@ export class Board extends Phaser.Scene {
       });
     });
     await this.gliding;
+  }
+
+  // Points the camera at a place at once, for the small map.
+  jump(spot) {
+    this.glide?.stop();
+    this.look(spot);
   }
 
   // Moves the camera by a distance on the screen, for dragging and the arrow keys.
@@ -202,6 +265,7 @@ export class Board extends Phaser.Scene {
     for (const l of this.loot.values()) l.destroy();
     this.pieces.clear();
     this.loot.clear();
+    this.known.clear();
   }
 
   // The wall of black wind across the way to the throne.
@@ -212,6 +276,7 @@ export class Board extends Phaser.Scene {
       const { key: name, image, anchor } = picture(this, 'cave_wind', 'wind');
       return [-18, 0, 18].map((dx, i) => {
         const wisp = this.add.image(x + dx, y + (i === 1 ? 6 : -4), name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setScale(1, 1.5).setDepth(depthOf(h) + 2);
+        wisp.hex = h;
         this.tweens.add({ targets: wisp, x: wisp.x + 6, alpha: 0.55, duration: 700 + i * 160, delay: n * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         return wisp;
       });
@@ -240,6 +305,7 @@ export class Board extends Phaser.Scene {
     this.turn(piece, u.side === 'demon', false);
     if (u.summoned) sprite.setTint(0xb8d8ff);
     this.pieces.set(u.uid, piece);
+    box.setVisible(this.known.has(key(pos)));
     this.idle(piece);
     this.drawBar(piece);
     return piece;
@@ -398,6 +464,13 @@ export class Board extends Phaser.Scene {
   }
 
   // The whole party on the move, with the camera on whoever leads.
+  // A unit has come to a new hex: heroes light it up, and demons can walk out of the dark.
+  settle(p) {
+    if (p.u.side === 'hero') this.light(p.at);
+    p.box.setVisible(p.u.side === 'hero' || this.known.has(key(p.at)));
+    this.changed?.();
+  }
+
   async march(walks, onStep) {
     await Promise.all(walks.filter((w) => w.path.length).map(async ({ p, path }, i) => {
       await this.wait(i * 90);
@@ -418,6 +491,7 @@ export class Board extends Phaser.Scene {
       await this.tween(p.box, { x, y, duration: pace });
       p.box.setDepth(depthOf(h) + 1);
       p.at = { ...h };
+      this.settle(p);
     }
     this.idle(p);
   }
@@ -438,6 +512,7 @@ export class Board extends Phaser.Scene {
     await this.tween(p.box, { x, y, duration: 200, ease: 'Quad.easeIn' });
     p.box.setDepth(depthOf(hex) + 1);
     p.at = { ...hex };
+    this.settle(p);
     this.idle(p);
     this.cameras.main.shake(140, 0.005);
   }

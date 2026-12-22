@@ -244,7 +244,10 @@ export const HERO_START = {
   tripitaka: spot(4, 28),
 };
 
-// Where the demons wait. A camp stays hidden until a hero comes within SIGHT steps of anyone in it.
+// The cave is dark until a hero has been within SEE hexes.
+export const SEE = 8;
+
+// Where the demons wait. They notice the party when a hero comes within SIGHT steps of anyone in the camp.
 // found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
 // the way to the throne. scene: the dialogue that plays when the camp is found.
 export const SIGHT = 6;

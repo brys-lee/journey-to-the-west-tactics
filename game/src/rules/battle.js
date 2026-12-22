@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -37,6 +37,9 @@ export class Battle {
     this.loot = [];
     this.unfound = [...FINDABLE];
     for (const id of HEROES) this.add(id, place.start[id]);
+    // Demons stand in their camps from the start, but take no part until they notice the heroes.
+    this.waiting = this.camps.flatMap((c) => c.units.map(([id, pos]) => ({ ...this.make(id, pos), camp: c.id })));
+    this.known = new Set(); // hexes that a hero has seen
   }
 
   // ---- looking things up ----
@@ -68,6 +71,24 @@ export class Battle {
   }
   unitAt(h) {
     return this.units.find((u) => u.hp > 0 && same(u.pos, h));
+  }
+
+  // A demon in a camp that hasn't noticed the heroes yet.
+  waitingAt(h) {
+    return this.waiting.find((u) => same(u.pos, h));
+  }
+
+  // Lights up the cave around these places. Camps in view are spotted from then on.
+  see(places) {
+    this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
+      if (places.some((h) => distance(h, { c, r }) <= SEE)) this.known.add(key({ c, r }));
+    }));
+    const events = [];
+    for (const camp of this.camps.filter((c) => !c.spotted && this.waiting.some((u) => u.camp === c.id && this.known.has(key(u.pos))))) {
+      camp.spotted = true;
+      events.push({ t: 'spotted', id: camp.id });
+    }
+    return events;
   }
   stat(u, name) {
     let v = u[name];
@@ -148,7 +169,7 @@ export class Battle {
         const total = cost + (slip ? 1 : this.ground(n).cost ?? 1);
         if (total > u.move || total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
         const other = this.unitAt(n);
-        if (other && other.side !== u.side) continue;
+        if ((other && other.side !== u.side) || this.waitingAt(n)) continue;
         if (!seen.has(key(n))) queue.push(n);
         seen.set(key(n), { hex: n, cost: total, from: key(h) });
       }
@@ -187,7 +208,7 @@ export class Battle {
     if (at === u) at = same(from, hex) ? u : undefined;
     if (!at && same(from, hex)) at = u;
     if (a.target === 'hex') {
-      return !at && this.walkable(hex) ? null : 'Needs an empty hex';
+      return !at && !this.waitingAt(hex) && this.walkable(hex) ? null : 'Needs an empty hex';
     }
     if (!at) return 'Nobody there';
     if (a.target === 'enemy' && at.side === u.side) return 'Needs an enemy';
@@ -403,7 +424,7 @@ export class Battle {
 
   start() {
     this.hideChests();
-    return this.nextTurn();
+    return [...this.uncover(), ...this.nextTurn()];
   }
 
   // With no demons about, the party walks together instead of taking turns.
@@ -440,12 +461,16 @@ export class Battle {
     if (!way) throw new Error("The party can't walk there");
     const camps = this.camps.filter((c) => c.state === 'hidden').map((c) => this.stepsTo(c.units.map(([, pos]) => pos)));
     const seen = way.findIndex((h) => camps.some((steps) => steps.get(key(h)) <= SIGHT));
-    const path = seen < 0 ? way : way.slice(0, seen + 1);
+    // The party also stops when it first sees a camp, so that the player can choose how to go in.
+    const fresh = this.waiting.filter((u) => !this.camps.find((c) => c.id === u.camp).spotted);
+    const sight = way.findIndex((h) => fresh.some((u) => distance(u.pos, h) <= SEE));
+    const stop = Math.min(...[seen, sight].filter((i) => i >= 0), way.length - 1);
+    const path = way.slice(0, stop + 1);
     const end = path.at(-1);
     const walks = [{ u: lead, path: [lead.pos, ...path] }];
     // The others gather behind the leader, on the hexes just walked if there's room.
     const behind = new Set([key(lead.pos), ...path.map(key)]);
-    const ahead = seen < 0 ? null : camps.find((steps) => steps.get(key(end)) <= SIGHT);
+    const ahead = seen < 0 || seen > stop ? null : camps.find((steps) => steps.get(key(end)) <= SIGHT);
     const party = this.alive('hero');
     lead.pos = { ...end };
     const taken = new Set([key(end)]);
@@ -507,8 +532,8 @@ export class Battle {
 
   // Finds the camps and chests near where heroes have been.
   uncover(places = this.alive('hero').map((u) => u.pos)) {
-    const events = [];
-    for (const l of this.loot.filter((x) => x.hidden && places.some((h) => distance(h, x.pos) <= SIGHT))) {
+    const events = this.see(places);
+    for (const l of this.loot.filter((x) => x.hidden && this.known.has(key(x.pos)))) {
       l.hidden = false;
       events.push({ t: 'loot', id: l.id, kind: l.kind, pos: { ...l.pos } });
     }
@@ -529,17 +554,11 @@ export class Battle {
         u.shield = Math.max(u.shield, screen);
         events.push({ t: 'shield', uid: u.uid, shield: u.shield });
       }
-      for (const [id, pos] of camp.units) {
-        const u = this.add(id, pos);
-        u.camp = camp.id;
-        // Demons that are found later are tougher, to keep up with what the heroes have learned.
-        const beaten = this.camps.filter((c) => c.state === 'beaten').length;
-        u.maxHp = Math.round(u.maxHp * (1 + CAMP_GROWTH.hp * beaten));
-        u.hp = u.maxHp;
-        u.str += CAMP_GROWTH.power * beaten;
-        u.mag += CAMP_GROWTH.power * beaten;
-        events.push(this.appear(u));
+      for (const u of this.waiting.filter((x) => x.camp === camp.id)) {
+        u.next = this.now + 1000 / u.spd;
+        this.units.push(u);
       }
+      this.waiting = this.waiting.filter((x) => x.camp !== camp.id);
     }
     return events;
   }
@@ -683,9 +702,15 @@ export class Battle {
   // ---- results of actions ----
 
   add(id, pos) {
+    const u = this.make(id, this.nearestFree(pos));
+    this.units.push(u);
+    return u;
+  }
+
+  make(id, pos) {
     const d = UNITS[id];
     const u = {
-      ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...this.nearestFree(pos) },
+      ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
       shield: 0, status: {}, cooldowns: {}, skills: new Set(), gear: {}, poured: 0, forged: 0, peaches: 0,
     };
     if (STARTING_ITEMS[id]) {
@@ -694,7 +719,6 @@ export class Battle {
       u.hp = u.maxHp;
     }
     u.next = this.now + 1000 / u.spd;
-    this.units.push(u);
     return u;
   }
 
@@ -793,6 +817,14 @@ export class Battle {
 
   beat(camp) {
     camp.state = 'beaten';
+    // The demons still waiting grow tougher, to keep up with what the heroes learn.
+    const beaten = this.camps.filter((c) => c.state === 'beaten').length;
+    for (const u of this.waiting) {
+      const d = UNITS[u.id];
+      u.maxHp = u.hp = Math.round(d.hp * (1 + CAMP_GROWTH.hp * beaten));
+      u.str = d.str + CAMP_GROWTH.power * beaten;
+      u.mag = d.mag + CAMP_GROWTH.power * beaten;
+    }
     this.merit += MERIT_PER_CAMP;
     const items = camp.found ? [camp.found] : [];
     this.bag.push(...items);
