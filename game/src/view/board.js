@@ -74,7 +74,7 @@ export class Board extends Phaser.Scene {
   fit() {
     const dpr = window.devicePixelRatio || 1;
     const top = 70 * dpr;
-    const bottom = 140 * dpr;
+    const bottom = (window.innerWidth <= 900 ? 200 : 140) * dpr;
     const { width, height } = this.scale;
     const room = Math.min(width / (RIGHT - LEFT), (height - top - bottom) / (BOTTOM - TOP));
     // Pixel art is crispest at whole sizes, so use one when it is close to filling the space.

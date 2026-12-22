@@ -20,6 +20,37 @@ function healthBar(u) {
 
 const healthText = (u) => `${u.hp} / ${u.maxHp} health${u.shield ? `, ${u.shield} shield` : ''}`;
 
+const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+
+// The three things that tell abilities apart: how much, to whom, and how far.
+function headline(battle, u, id) {
+  const a = ABILITIES[id];
+  if (a.heal) return `Heals ${battle.healing(u, id)}`;
+  if (a.shield) return `Blocks ${a.shield} damage`;
+  if (a.summon) return 'Summons an ally';
+  if (a.power === undefined) return 'Draws attacks';
+  // Against the demons on the board right now, since each has its own defences.
+  const amounts = battle.alive('demon').map((d) => battle.baseDamage(u, id, d));
+  const low = Math.min(...amounts);
+  const high = Math.max(...amounts);
+  if (!amounts.length) return 'Damage';
+  return `${low === high ? low : `${low} to ${high}`} damage${a.effect ? ` + ${STATUS[a.effect.type].name}` : ''}`;
+}
+
+function whom(a) {
+  if (a.summon) return 'On an empty hex';
+  if (a.leap) return 'All demons where you land';
+  if (a.target === 'self') return 'All demons';
+  if (a.target === 'ally') return '1 hero';
+  return a.radius === undefined ? '1 demon' : '1 demon and all beside it';
+}
+
+function reach(a) {
+  if (a.target === 'self') return a.radius === 1 ? 'next to you' : `within ${a.radius} hexes`;
+  if (a.leap) return `up to ${a.range} hexes away`;
+  return a.range === 1 ? 'next to you' : `up to ${a.range} hexes away`;
+}
+
 export class Hud {
   constructor(board, on) {
     this.board = board;
@@ -60,24 +91,50 @@ export class Hud {
   setActive(battle, { armed, yours }) {
     const u = battle.active;
     const statuses = statusLine(u);
-    const left = [!battle.moved && !u.status.bind && 'move', !battle.acted && 'act'].filter(Boolean).join(' and ');
+    const left = battle.moved || u.status.bind ? 'attack or use an ability' : 'move, then attack';
     $('#active').replaceChildren(
       el('h2', {}, u.name, el('small', { textContent: u.role })),
       healthBar(u),
       el('p', { textContent: healthText(u) }),
-      el('p', { textContent: yours ? (left ? `Can still ${left}` : 'Turn finished') : 'Taking its turn' }),
+      el('p', { textContent: yours ? `Can ${left}` : 'Taking its turn' }),
       el('p', { textContent: statuses }),
     );
     $('#end').disabled = !yours;
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : u.abilities.map((id, i) => {
       const a = ABILITIES[id];
       const wait = u.cooldowns[id];
-      const b = el('button', { type: 'button', disabled: !yours || battle.acted || wait > 0, onclick: () => this.on.arm(id) },
-        el('b', {}, a.name, wait > 0 ? el('small', { textContent: `${wait} ${wait === 1 ? 'turn' : 'turns'}` }) : el('kbd', { textContent: i + 1 })),
-        el('span', { textContent: a.desc }));
+      const b = el('button', { type: 'button', onclick: () => this.on.arm(id) },
+        el('b', {}, a.name, el('kbd', { textContent: i + 1 })),
+        el('strong', { textContent: headline(battle, u, id) }),
+        el('span', { textContent: `${whom(a)}, ${reach(a)}` }),
+        el('span', { className: 'wait', textContent: wait > 0 ? `Ready in ${turns(wait)}` : '' }));
+      // Not truly disabled, so that it can still be pointed at and read.
+      b.setAttribute('aria-disabled', !yours || battle.acted || wait > 0);
       b.setAttribute('aria-pressed', armed === id);
+      b.onmouseenter = b.onfocus = () => this.detail(battle, u, id);
+      b.onmouseleave = b.onblur = () => this.detail();
       return b;
     })));
+    this.detail();
+  }
+
+  // The full explanation of one ability, above the cards, while it is pointed at.
+  detail(battle, u, id) {
+    const box = $('#detail');
+    box.hidden = !id;
+    if (!id) return;
+    const a = ABILITIES[id];
+    const effects = [...(a.effects ?? (a.effect ? [a.effect] : [])), ...(a.selfEffect ? [a.selfEffect] : [])];
+    box.replaceChildren(
+      el('p', {}, el('strong', { textContent: `${a.name}. ` }), a.desc),
+      el('p', {}, el('strong', { textContent: 'Use it when: ' }), a.use),
+      ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
+      el('p', { className: 'quiet', textContent: [
+        a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
+        a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
+        a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
+      ].filter(Boolean).join('. ') + '.' }),
+    );
   }
 
   hint(text = '') {
@@ -145,8 +202,8 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'Each hero can move once and act once on their turn, in either order. Fast units get turns more often. The row of faces shows who is next.',
-      'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Hover over a target to see the result before you commit, because there is no undo.',
+      'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Fast units get turns more often. The row of faces shows who is next.',
+      'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',

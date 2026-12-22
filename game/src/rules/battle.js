@@ -167,6 +167,16 @@ export class Battle {
     return best;
   }
 
+  healing(u, id) {
+    return ABILITIES[id].heal + Math.round(this.stat(u, 'mag') / 2);
+  }
+
+  // Damage before flanking, high ground and critical hits.
+  baseDamage(u, id, target) {
+    const a = ABILITIES[id];
+    return Math.max(1, this.stat(u, a.stat) + a.power - this.stat(target, a.stat === 'str' ? 'def' : 'spi'));
+  }
+
   // What would happen, before any critical hit. This is what the player is shown,
   // and use() applies the same numbers.
   preview(u, id, hex, from = u.pos) {
@@ -174,8 +184,7 @@ export class Battle {
     return this.affected(u, id, hex, from).map((target) => {
       const out = { target, effects: a.effects ?? (a.effect ? [a.effect] : []) };
       if (a.power !== undefined) {
-        const resist = this.stat(target, a.stat === 'str' ? 'def' : 'spi');
-        const base = Math.max(1, this.stat(u, a.stat) + a.power - resist);
+        const base = this.baseDamage(u, id, target);
         out.flank = a.radius === undefined ? this.flank(u, target, from) : 'none';
         out.high = this.height(from) > this.height(target.pos);
         const mult = { none: 1, flank: FLANK_MULTIPLIER, behind: BEHIND_MULTIPLIER }[out.flank] * (out.high ? HIGH_GROUND_MULTIPLIER : 1);
@@ -184,7 +193,7 @@ export class Battle {
         out.critChance = u.crit;
         out.kills = out.damage >= target.hp + target.shield;
       }
-      if (a.heal) out.heal = Math.min(target.maxHp - target.hp, a.heal + Math.round(this.stat(u, 'mag') / 2));
+      if (a.heal) out.heal = Math.min(target.maxHp - target.hp, this.healing(u, id));
       if (a.shield) out.shield = a.shield;
       return out;
     });
@@ -218,7 +227,8 @@ export class Battle {
 
   move(to) {
     const u = this.active;
-    const path = !this.moved && !this.result && this.path(u, to);
+    // Moving comes before acting, never after.
+    const path = !this.moved && !this.acted && !this.result && this.path(u, to);
     if (!path) throw new Error('That hex is out of reach');
     u.pos = { ...to };
     this.moved = true;

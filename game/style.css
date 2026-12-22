@@ -84,23 +84,23 @@ button:disabled kbd { color: inherit; }
 .bar i { display: block; height: 100%; background: var(--hero); }
 .bar.demon i { background: var(--cassock); }
 
-#abilities { flex: 1; display: flex; justify-content: center; gap: 8px; }
-#abilities button { flex: 0 1 215px; text-align: left; padding: 8px 12px; display: flex; flex-direction: column; }
-#abilities button b { font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
-#abilities button span { font-size: 14px; line-height: 1.3; color: var(--ash); margin-top: 3px; }
+#abilities { flex: 1; display: flex; justify-content: center; gap: 8px; min-height: 108px; }
+#abilities button { flex: 0 1 230px; min-width: 0; text-align: left; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
+#abilities b { font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+#abilities strong { font-size: 17px; font-weight: 600; color: var(--gold); }
+#abilities span { font-size: 14px; color: var(--ash); }
+#abilities .wait { color: #f08672; }
 #abilities button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
+#abilities button[aria-disabled="true"] { cursor: default; border-color: var(--stone-edge); }
+#abilities button[aria-disabled="true"] :is(b, strong, kbd) { color: #77738a; }
 #end { flex: none; align-self: center; white-space: nowrap; }
 
-#hint {
-  position: absolute;
-  left: 50%;
-  bottom: 142px;
-  transform: translateX(-50%);
-  color: var(--bone);
-  text-shadow: 0 1px 3px #000, 0 0 8px #000;
-  pointer-events: none;
-  text-align: center;
-}
+#over { position: absolute; left: 0; right: 0; bottom: 140px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 12px; pointer-events: none; text-align: center; }
+#hint { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#detail { max-width: 620px; padding: 10px 16px; text-align: left; font-size: 16px; background: rgb(11 10 18 / .95); border: 1px solid var(--stone-edge); }
+#detail p { margin: 0 0 3px; }
+#detail strong { color: var(--gold); font-weight: 600; }
+#detail .quiet { color: var(--ash); font-size: 14px; margin: 0; }
 #tip {
   position: absolute;
   z-index: 2;
@@ -165,9 +165,24 @@ button:disabled kbd { color: inherit; }
 #panel button { background: var(--cassock); border-color: var(--cassock); font-size: 18px; }
 
 @media (max-width: 1150px) {
-  #abilities button span { display: none; }
-  #active { width: 200px; }
+  #active { width: 180px; }
+  #over { bottom: 158px; }
+  #bottom { gap: 12px; padding-inline: 10px; }
   #order li:nth-child(n + 8) { display: none; }
+}
+/* Narrow windows: whose turn it is goes above the cards, in one line. */
+@media (max-width: 900px) {
+  #bottom { flex-wrap: wrap; gap: 8px; }
+  #active { width: auto; flex: 1; }
+  #active p:nth-of-type(n + 2) { display: none; }
+  #active p, #active .bar { display: inline-block; margin: 0 8px 0 0; }
+  #active .bar { width: 120px; }
+  #abilities { order: 3; flex: 1 0 100%; }
+  #abilities button { padding: 6px 8px; }
+  #abilities kbd { display: none; }
+  #over { bottom: 200px; }
+  #wave { min-width: 0; }
+  #order li:nth-child(n + 5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #banner { animation: rise .35s ease-out; }

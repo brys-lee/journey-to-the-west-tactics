@@ -115,6 +115,21 @@ test('units cannot climb two levels at once, and hit harder from above', () => {
   assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, Math.round(level.damage * 1.15));
 });
 
+test('a unit can move and then attack, but not attack and then move', () => {
+  const [b, , wolf] = arena(['monkey_king', 6, 9], ['wolf_demon', 8, 9], ['snake_demon', 11, 5]);
+  b.move({ c: 7, r: 9 });
+  b.act('staff', wolf.pos);
+  const [b2, , wolf2] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9], ['snake_demon', 11, 5]);
+  b2.act('staff', wolf2.pos);
+  assert.throws(() => b2.move({ c: 6, r: 9 }));
+});
+
+test('every hero ability says what it does and when to use it', () => {
+  for (const u of Object.values(UNITS).filter((x) => x.side === 'hero')) {
+    for (const a of u.abilities) assert.ok(ABILITIES[a].desc && ABILITIES[a].use, a);
+  }
+});
+
 test('a shield soaks damage before health', () => {
   const [b, hero] = arena(['sandy', 3, 5], ['wolf_demon', 9, 5]);
   hero.shield = 10;

@@ -103,8 +103,8 @@ class Game {
     await this.play(events);
     this.yours = true;
     const { battle } = this;
-    const stuck = battle.moved || !battle.moves(battle.active).size;
-    if (battle.result || (battle.acted && stuck)) this.endTurn();
+    // Acting ends the turn, so there is no moving afterwards.
+    if (battle.result || battle.acted) this.endTurn();
     else this.draw();
   }
 
@@ -217,12 +217,11 @@ class Game {
     if (!this.yours) return '';
     const { battle, armed } = this;
     if (armed) {
-      const t = ABILITIES[armed].target;
-      if (t === 'self') return 'Click the marked area to use it, or Esc to cancel';
-      return `Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel`;
+      const { target: t, desc } = ABILITIES[armed];
+      if (t === 'self') return `${desc} Click the marked area to use it, or Esc to cancel.`;
+      return `${desc} Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel.`;
     }
-    if (battle.acted) return 'Move, or end your turn';
-    return battle.moved ? 'Attack a demon, choose an ability, or end your turn' : 'Move, attack, or choose an ability';
+    return battle.moved ? 'Attack, use an ability, or end your turn.' : 'Move first if you want to. Attacking or using an ability ends your turn.';
   }
 
   // ---- playing events back ----
