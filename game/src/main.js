@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, MERIT_FIND, POTIONS, SCROLLS, STATUS } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, MERIT_FIND, POTIONS, SCROLLS, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -10,6 +10,7 @@ import { Hud } from './view/hud.js';
 import { Items } from './view/items.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
+import { forget, keep, saved } from './view/save.js';
 import { Settings, actionFor, keyName, settings } from './view/settings.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
@@ -43,6 +44,7 @@ class Game {
         this.drawn = null;
         board.refresh();
         this.draw();
+        this.keep();
         this.sound.play('heal');
       },
       open: () => this.openParty(),
@@ -100,22 +102,35 @@ class Game {
 
   async run() {
     await this.story.load();
-    await this.story.at('opening');
-    await this.hud.showHelp(true);
+    const old = saved();
+    let back = old && await this.hud.showSaved(old) ? old.battle : null;
+    if (!back) {
+      await this.story.at('opening');
+      await this.hud.showHelp(true);
+    }
     for (;;) {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
-      this.battle = new Battle(seed);
+      this.battle = back ?? new Battle(seed);
       this.map.battle = this.battle;
       this.bounds = null;
-      for (const u of [...this.battle.units, ...this.battle.waiting]) this.board.addPiece(u, u.pos);
-      this.board.raiseWall();
+      this.board.recall(this.battle.known);
+      for (const u of [...this.battle.alive(), ...this.battle.waiting]) this.board.addPiece(u, u.pos);
+      this.board.raiseWall(BARRIER.filter((h) => this.battle.barrier.has(key(h))));
       this.board.shade();
-      for (const u of this.battle.units) this.board.light(u.pos);
-      this.board.look(centre(this.battle.units[0].pos));
+      for (const u of this.battle.alive('hero')) this.board.light(u.pos);
+      this.board.look(centre((back?.active ?? this.battle.units[0]).pos));
       this.hud.show();
-      await this.story.at('start');
-      await this.play(this.battle.start());
+      if (back) {
+        for (const l of this.battle.loot.filter((x) => !x.hidden)) this.board.addLoot(l.id, l.kind, l.pos);
+        const awake = this.battle.camps.filter((c) => c.state === 'awake');
+        if (awake.length) this.sound.music(awake.some((c) => c.boss) ? 'boss' : 'battle');
+        back = null;
+      } else {
+        await this.story.at('start');
+        await this.play(this.battle.start());
+      }
       await this.loop();
+      forget();
       this.sound.music(this.battle.result);
       await this.story.at(this.battle.result);
       await this.hud.showEnd(this.battle.result);
@@ -126,8 +141,8 @@ class Game {
   async loop() {
     const { battle } = this;
     while (!battle.result) {
-      if (battle.exploring) {
-        await this.lead();
+      if (battle.exploring || battle.placing) {
+        if (battle.exploring) await this.lead();
         if (battle.placing) await this.setUp();
       } else if (battle.active.side === 'hero') {
         await this.playerTurn();
@@ -179,6 +194,7 @@ class Game {
   }
 
   async setUp() {
+    this.led = true;
     await this.board.lookAt(this.battle.active.pos, true);
     await this.playerTurn();
     await this.play(this.battle.begin());
@@ -191,9 +207,15 @@ class Game {
     this.armed = null;
     this.packed = false;
     this.draw();
+    this.keep();
     return new Promise((done) => {
       this.finishTurn = done;
     });
+  }
+
+  // Saves the game. Only while the player is choosing, so that a saved game always opens on a choice.
+  keep() {
+    if (this.yours && !this.battle.result) keep(this.battle);
   }
 
   // The player's own way to end a turn. There are no turns while exploring.
@@ -218,7 +240,10 @@ class Game {
     const { battle } = this;
     // Acting ends the turn, so there is no moving afterwards.
     if (battle.result || battle.acted) this.endTurn();
-    else this.draw();
+    else {
+      this.draw();
+      this.keep();
+    }
   }
 
   arm(id) {

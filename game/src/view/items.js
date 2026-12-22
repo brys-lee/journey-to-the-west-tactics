@@ -1,4 +1,4 @@
-// Every item in the game with what it does, whether or not the party has found it yet.
+// Every item in the game. What one does is a secret until the party has found it: before that there is a name, a rarity and a shadow.
 import { ABILITIES, HEROES, POTIONS, SCROLLS, UNITS } from '../rules/data.js';
 import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
 import { drawing, picture } from './gear.js';
@@ -58,16 +58,23 @@ export class Items {
     return this.battle?.bag.includes(id) ? 'In the bag' : null;
   }
 
+  // Whether the party has ever had it. A potion or scroll that is used up stays known.
+  met(id) {
+    return GEAR[id] ? !!this.holder(id) : !!this.battle && id in this.battle.pack;
+  }
+
   list() {
     const { slot, role, rarity, where, words } = this.want;
     const text = words.trim().toLowerCase();
     const shown = Object.keys(ITEMS).filter((id) => {
       const i = ITEMS[id];
-      return (!slot || i.slot === slot) && (!role || i.role === role) && (!rarity || i.rarity === rarity)
-        && (!where || (where === 'found') === !!this.holder(id))
-        && (!text || [i.name, i.does, i.bonus, i.desc].join(' ').toLowerCase().includes(text));
+      const met = this.met(id);
+      // Searching mustn't give away what a hidden item does, or who it is for.
+      return (!slot || i.slot === slot) && (!role || (met && i.role === role)) && (!rarity || i.rarity === rarity)
+        && (!where || (where === 'found') === met)
+        && (!text || (met ? [i.name, i.does, i.bonus, i.desc] : [i.name]).join(' ').toLowerCase().includes(text));
     });
-    this.count.textContent = `${shown.length} of ${Object.keys(ITEMS).length} items`;
+    this.count.textContent = `${shown.length} of ${Object.keys(ITEMS).length} items shown. You have found ${Object.keys(ITEMS).filter((id) => this.met(id)).length}.`;
     const groups = Object.entries(KINDS).map(([kind, name]) => {
       const ids = shown.filter((id) => ITEMS[id].slot === kind).sort((a, b) => RANK.indexOf(ITEMS[b].rarity) - RANK.indexOf(ITEMS[a].rarity) || ITEMS[a].name.localeCompare(ITEMS[b].name));
       return ids.length ? el('section', {}, el('h2', {}, name, el('small', { textContent: ids.length })), el('ul', {}, ...ids.map((id) => this.card(id)))) : null;
@@ -78,11 +85,15 @@ export class Items {
   card(id) {
     const i = ITEMS[id];
     const holder = this.holder(id);
-    return el('li', { className: i.rarity ?? 'common' }, GEAR[id] ? drawing(null, id) : picture(id), el('div', {},
-      el('b', { textContent: i.name }), i.rarity ? el('small', { textContent: RARITY[i.rarity].name }) : null,
+    const met = this.met(id);
+    const title = [el('b', { textContent: i.name }), i.rarity ? el('small', { textContent: RARITY[i.rarity].name }) : null];
+    const art = GEAR[id] ? drawing(null, id) : picture(id);
+    if (!met) return el('li', { className: `${i.rarity ?? 'common'} hidden` }, art, el('div', {}, ...title, el('p', { className: 'lost', textContent: 'Not found yet' })));
+    return el('li', { className: i.rarity ?? 'common' }, art, el('div', {},
+      ...title,
       el('p', { textContent: i.does }),
       i.bonus ? el('p', { className: 'bonus', textContent: `${i.role} bonus: ${i.bonus}` }) : null,
       i.slot === 'potion' ? el('p', { textContent: `Use it when: ${i.desc}` }) : el('q', { textContent: i.desc }),
-      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? (GEAR[id] ? 'Not found yet' : 'None in the bag') })));
+      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? 'None in the bag' })));
   }
 }

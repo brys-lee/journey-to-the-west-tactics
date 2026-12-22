@@ -1,5 +1,6 @@
 // The settings page, and what is chosen there: volume, text size and keys. Kept in the browser between visits.
 import { $, el } from './hud.js';
+import { saving, when } from './save.js';
 
 const STORE = 'jttw-settings';
 const SIZES = [['Normal', 1], ['Large', 1.15], ['Largest', 1.3]];
@@ -166,6 +167,10 @@ export class Settings {
       el('h2', { textContent: 'Keys' }),
       el('p', { role: 'status', textContent: this.note || 'Click a key to change it. Arrow keys look around, and Esc cancels or opens this page.' }),
       el('ul', {}, ...keys),
+      el('h2', { textContent: 'Saved game' }),
+      el('p', { textContent: saving.blocked ? "This browser isn't letting the game save, so closing the page loses your progress."
+        : saving.at ? `Saved ${when(saving.at)}. The game saves itself every time you move and at the start of every hero's turn.`
+          : "The game saves itself as you play. Nothing is saved yet." }),
       el('footer', {},
         button('defaults', 'Restore defaults', () => {
           Object.assign(settings, defaults());

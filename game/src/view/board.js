@@ -294,10 +294,16 @@ export class Board extends Phaser.Scene {
     this.known.clear();
   }
 
+  // Shows a cave that has already been partly explored.
+  recall(known) {
+    this.known = new Set(HEXES.map(key).filter((k) => known.has(k)));
+    this.shade();
+  }
+
   // The wall of black wind across the way to the throne.
-  raiseWall() {
+  raiseWall(hexes = BARRIER) {
     for (const w of this.wall) w.destroy();
-    this.wall = BARRIER.flatMap((h, n) => {
+    this.wall = hexes.flatMap((h, n) => {
       const { x, y } = centre(h);
       const { key: name, image, anchor } = picture(this, 'cave_wind', 'wind');
       return [-18, 0, 18].map((dx, i) => {
