@@ -26,7 +26,8 @@ FRAMES = 6
 ROWS = ["idle", "move", "attack", "ability", "hurt", "defeat"]
 RATES = {"idle": 6, "move": 10, "attack": 12, "ability": 10, "hurt": 12, "defeat": 8, "sweep": 12, "somersault": 12, "charge": 11,
          "current": 10, "sixarms": 9, "mantra": 7, "feast": 7, "tidalwave": 10, "skullstorm": 11,
-         "skythrow": 12, "fixing": 9, "bell": 9, "barge": 12, "stamp": 10, "dragonleap": 13, "mist": 8, "whirlpool": 10, "chant": 8}
+         "skythrow": 12, "fixing": 9, "bell": 9, "barge": 12, "stamp": 10, "dragonleap": 13, "mist": 8, "whirlpool": 10, "chant": 8,
+         "thunder": 7, "mercy": 7, "march": 7, "flood": 7, "curtain": 7}
 LANDS = 4  # the frame, counting from 1, on which blows and spells land
 FRAME, ANCHOR = (192, 144), (96, 108)
 BIG_FRAME, BIG_ANCHOR = (352, 256), (176, 200)
@@ -557,13 +558,27 @@ def soar(name, v, near):
     ]
 
 
+def invoke(name, v, near):
+    """A heavenly favour: the hero gathers, lifts off, and holds the weapon up to Heaven until it answers."""
+    far = near == (v == "f")
+    palm = (4, -22) if far else (-5, -20)
+    return [
+        dict(up=(0, 3, 5), hand=(0, 2), head=(0, 1, 7), free=(1, 2), hem=1, cape=-2, tail=-5),
+        dict(go=(0, -2, 0), up=(0, 0, 0), hand=(0, -6), head=(0, 0, 0), free=(palm[0] * .4, palm[1] * .4), hem=3, cape=5, tail=6),
+        dict(go=(0, -4, 0), up=(0, -2, -4), hand=(1, -10), head=(0, -1, -9), free=palm, over=True, hem=5, cape=10, tail=14),
+        dict(go=(0, -6, 0), up=(0, -2, -6), hand=(1, -12), head=(0, -2, -13), free=palm, over=True, hem=7, cape=15, tail=20, big=(1.02, 1.01)),
+        dict(go=(0, -5, 0), up=(0, -2, -6), hand=(1, -11), head=(0, -2, -13), free=palm, over=True, hem=6, cape=13, tail=17),
+        dict(go=(0, -3, 0), up=(0, 0, -2), hand=(0, -6), head=(0, 0, -5), free=(palm[0] * .4, palm[1] * .4), hem=3, cape=6, tail=8),
+    ]
+
+
 # Which motion each character uses for the attack and ability rows, and any extra moves of their own.
 MOTION = {
-    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck, sixarms=six_arms, skythrow=hurl, fixing=point_out),
-    "tripitaka": dict(attack=point, ability=raise_up, mantra=pray, bell=knock),
-    "pigsy": dict(attack=chop, ability=boast, charge=furrow, feast=eat, barge=ram, stamp=stomp),
-    "white_dragon_horse": dict(attack=point, ability=raise_up, current=coil, tidalwave=heave, dragonleap=soar, mist=pray),
-    "sandy": dict(attack=chop, ability=raise_up, skullstorm=throw, whirlpool=heave, chant=boast),
+    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck, sixarms=six_arms, skythrow=hurl, fixing=point_out, thunder=invoke),
+    "tripitaka": dict(attack=point, ability=raise_up, mantra=pray, bell=knock, mercy=invoke),
+    "pigsy": dict(attack=chop, ability=boast, charge=furrow, feast=eat, barge=ram, stamp=stomp, march=invoke),
+    "white_dragon_horse": dict(attack=point, ability=raise_up, current=coil, tidalwave=heave, dragonleap=soar, mist=pray, flood=invoke),
+    "sandy": dict(attack=chop, ability=raise_up, skullstorm=throw, whirlpool=heave, chant=boast, curtain=invoke),
     "wolf_demon": dict(attack=bite, ability=raise_up),
     "snake_demon": dict(attack=spit, ability=raise_up),
     "grey_wolf_taoist": dict(attack=throw, ability=raise_up),

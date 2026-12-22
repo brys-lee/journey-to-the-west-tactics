@@ -940,6 +940,240 @@ def chant(c, i):
             c.solid(note)
 
 
+# ---- heavenly favours: one strip for each hex that Heaven answers on ---------------------------------
+STORM = ramp("12101e 2a2644 4c4678 807cb4 c4c2ea")
+BOLTLIGHT = ramp("4a3a9a 8a7af0 ffe27a fff6c8 ffffff")
+SKY = -236  # how far above the hex these begin
+
+
+def fork(c, seed, x0, power=1.0, thick=7.0):
+    """A bolt of lightning from the sky to the middle of the hex, with branches."""
+    rng = np.random.default_rng(seed)
+    pts, n = [(x0, SKY + 14)], 11
+    for k in range(1, n):
+        t = k / n
+        pts.append((x0 * (1 - t) + (rng.random() - .5) * 40 * (1 - t * .6), (SKY + 14) * (1 - t)))
+    pts.append((0, 0))
+    runs = [(pts, thick, 1)]
+    for k in (3, 5, 7, 8):
+        x, y = pts[k]
+        side, twig = rng.choice((-1, 1)), [(x, y)]
+        for _ in range(3):
+            x, y = x + side * (6 + rng.random() * 9), y + 8 + rng.random() * 12
+            twig.append((x, y))
+        runs.append((twig, thick * .5, .75))
+    v = np.zeros(c.x.shape)
+    for run, wide, bright in runs:
+        for (ax, ay), (bx, by) in zip(run, run[1:]):
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((c.x - ax) * dx + (c.y - ay) * dy) / (dx * dx + dy * dy + 1e-6), 0, 1)
+            v = np.maximum(v, np.clip(1 - np.hypot(c.x - ax - dx * t, c.y - ay - dy * t) / wide, 0, 1) * bright)
+    c.glow(v ** .7 * 1.15 * power, BOLTLIGHT, .5, .3)
+
+
+def storm(c, i, strength, y=SKY + 14):
+    """A shelf of thundercloud."""
+    v = np.zeros(c.x.shape)
+    for k in range(7):
+        v = np.maximum(v, c.ball((k - 3) * 15 + math.sin(i + k) * 3, y - (k % 2) * 7, 23, 15) ** .6)
+    c.glow(v * (.45 + .7 * noise(c, 121, 11, i * 4)) * strength, STORM, .8, .28)
+
+
+def thunder(c, i):
+    """The clouds close, and three bolts come down on the same spot."""
+    lit = [.75, 1.3, 1.5, 1.35, .9, .5][i]
+    if 1 <= i <= 4:
+        seed, x0 = [(0, 0), (122, -24), (123, 6), (124, 26), (124, 26)][i]
+        fork(c, seed, x0, [0, .95, 1.1, 1.05, .5][i], [0, 6, 10, 8, 4][i])
+    storm(c, i, lit)
+    if i >= 1:
+        star(c, min(5, i - 1), BOLTLIGHT, 44, -8)
+        c.glow(c.ring(8 + i * 10, 7) * FADE[i], BOLTLIGHT)
+        rng = np.random.default_rng(125 + i)
+        if i < 5:   # sparks crawling along the ground
+            for k in range(7):
+                a, r = k / 7 * math.tau + rng.random(), 8
+                pts = [(0, 0)]
+                for _ in range(4):
+                    r += 5 + rng.random() * 6
+                    a += (rng.random() - .5) * .9
+                    pts.append((math.cos(a) * r, math.sin(a) * r * TILT))
+                c.line(pts, BOLTLIGHT[4 if i < 3 else 2], 2 if i < 3 else 1)
+    if i >= 3:
+        puff(c, i - 1, SMOKE, [(-14, -4), (12, -6), (0, -16)], 11, 4)
+    for x, y, t, a in shards(126, 12, 48, i, -8, 30):
+        if i:
+            c.dots([(x, y)], FIRE[4 if i < 4 else 2], 2)
+
+
+def mercy(c, i):
+    """Guanyin's halo opens overhead. Light, dew and willow leaves fall on the hero, who stands on a lotus."""
+    open_ = [.35, .8, 1, 1, .95, .8][i]
+    fade = [.6, 1, 1.1, 1, .75, .4][i]
+    hy = -132
+    c.glow(np.clip(1 - np.abs(c.x) / (20 + 18 * np.clip((c.y - hy) / 130, 0, 1)), 0, 1) * (c.y > hy) * (c.y < 8) * .45 * fade, HOLY, 1.2, .16)
+    lotus(c, i, PINK, 22, -1)
+    d = np.hypot(c.x, c.y - hy)
+    r = 34 * open_
+    turned = np.arctan2(c.y - hy, c.x)
+    rays = (.5 + .5 * np.cos(turned * 16 + i * .3)) ** 3 * np.clip(1 - (d - r) / 22, 0, 1) * (d > r)
+    c.glow(rays * fade, HOLY, .8, .25)
+    c.glow((d < r) * (.35 + .35 * np.clip(d / max(r, 1), 0, 1)) * fade, GOLD, 1, .2)
+    c.glow(np.clip(1 - np.abs(d - r) / 4, 0, 1) * 1.1 * fade, HOLY, .6, .3)
+    c.glow(np.clip(1 - np.abs(d - r * .72) / 2, 0, 1) * fade, HOLY, .6, .3)
+    # the vase of dew, tipped over them
+    if i:
+        tip = [0, .5, 1.7, 2.1, 2.1, 1.6][i]
+        u, w = (math.cos(tip), math.sin(tip)), (-math.sin(tip), math.cos(tip))
+        at = lambda p, q: (u[0] * p + w[0] * q, hy + u[1] * p + w[1] * q)
+        shape = [(-3, -13), (3, -13), (2, -8), (7, -2), (6, 6), (3, 11), (-3, 11), (-6, 6), (-7, -2), (-2, -8)]
+        c.poly([at(*q) for q in shape], WHITE[3 if i < 5 else 2])
+        c.line([at(-2, -6), at(-4, -1), at(-3, 6)], WHITE[1], 1)
+        c.line([at(0, -13), at(4, -22), at(11, -25)], JADE[2], 2)
+        c.dots([at(7, -26), at(12, -23), at(5, -20)], JADE[3], 3)
+    rng = np.random.default_rng(131)
+    for k in range(26):
+        t = (i + .3) / 5 * 1.25 - rng.random() * .55 - .2
+        x, sway = (rng.random() - .5) * 60, rng.random() * 6
+        if 0 < t < 1:
+            y = hy + 14 + (118 + rng.random() * 14) * t
+            x = x * (.35 + .65 * t) + math.sin(t * 6 + sway) * 4
+            if k % 3:
+                c.dots([(x, y), (x, y - 3)], HOLY[4], 2)
+            else:
+                c.poly([(x - 5, y + 2), (x, y - 1), (x + 5, y - 2), (x, y + 2)], JADE[3], None)
+    c.glow(c.ring(18 + i * 7, 5) * FADE[i], HOLY)
+
+
+def spear_down(c, x, y, tone=1.0):
+    """A heavenly spear, point down, with a red tassel. (x, y) is its point."""
+    lean = .13
+    at = lambda p, q: (x + p + (y - (y - q)) * lean, y - q)
+    c.line([at(0, 16), at(0, 92)], GOLD[1], 3, DARK)
+    c.line([at(-1, 18), at(-1, 90)], GOLD[3 if tone > .5 else 2], 1)
+    c.poly([at(-7, 26), at(0, 19), at(7, 26), at(3, 34), at(-3, 34)], RED[2])
+    c.poly([at(0, 0), at(5, 13), at(0, 21), at(-5, 13)], STEEL[3])
+    c.line([at(0, 2), at(0, 19)], STEEL[4], 1)
+
+
+def march(c, i):
+    """The army of the Heavenly River lets fly: seven spears, one after another."""
+    c.glow(c.ball(0, 0, 46, 46 * TILT) * [.3, .6, .9, 1, .7, .35][i], GOLD, 1.3, .18)
+    falls = [(-26, -8, 0), (22, -12, .5), (2, -16, 1), (-13, 7, 1.4), (30, 5, 1.8), (9, 12, 2.2), (-32, 9, 2.6)]
+    for x, y, when in sorted(falls, key=lambda q: q[1]):
+        t = (i + .55 - when) / 1.15
+        if t <= 0:
+            continue
+        if t < 1:
+            high = (1 - t) * 112
+            sx = x + high * .13
+            c.glow(np.clip(1 - np.abs(c.x - sx - (y - high - c.y) * .13) / 7, 0, 1) * (c.y < y - high - 40) * np.clip((c.y - (y - high - 180)) / 140, 0, 1) * .8, GOLD, .8, .2)
+            spear_down(c, sx, y - high)
+        else:
+            since = i + .55 - when - 1.15
+            if since < 1.2:
+                d = np.hypot(c.x - x, (c.y - y) / TILT)
+                c.glow(np.clip(1 - np.abs(d - 6 - since * 14) / 5, 0, 1) * (1 - since * .6), GOLD)
+                c.glow(c.ball(x, y - 4, 12 * (1.2 - since * .7)) * 1.6, HOLY)
+            if i < 5:
+                spear_down(c, x, y + 3, 1 if i < 4 else .3)
+            else:   # they go back to light
+                for k in range(12):
+                    c.dots([(x + (k * 7 % 5) - 2 + (6 + k * 8) * .13, y - 6 - k * 8)], GOLD[4 if k % 2 else 3], 2)
+    for x, y, t in motes(141, 14, 44, 60, i, start=.1):
+        c.dots([(x, y)], GOLD[4], 2 if t < .5 else 1)
+
+
+def sea_dragon(c, tail, head, i):
+    """A dragon made of sea water, diving. tail and head are heights above the ground."""
+    v, path = np.zeros(c.x.shape), []
+    for h in np.arange(head, tail, 3.0):
+        x = math.sin(h * .042 + i * 1.2) * 20
+        size = 15 * min(1, .55 + (h - head) / 60) * min(1, (tail - h) / 60 + .25)
+        path.append((x, h))
+        v = np.maximum(v, c.ball(x, -h, size, size * .9) ** .55 * (.86 + .14 * math.sin(h * .5)))
+    c.glow(v * (.72 + .45 * noise(c, 151, 7, 0, -i * 14)), WATER, .8, .26)
+    for n, (x, h) in enumerate(path[6::5]):   # fins along the back
+        s = 1 if n % 2 else -1
+        c.poly([(x + s * 10, -h - 5), (x + s * 21, -h - 15), (x + s * 10, -h + 5)], WATER[3], None)
+    x, h = path[0]
+    y = -h
+    turn_ = max(-.5, min(.5, (path[0][0] - path[5][0]) / 26))
+    ca, sa = math.cos(turn_), math.sin(turn_)
+    at = lambda p, q: (x + p * ca + q * sa, y - p * sa + q * ca)
+    for s in (-1, 1):
+        c.poly([at(s * 7, -10), at(s * 20, -30), at(s * 25, -29), at(s * 13, -5)], WATER[4], WATER[0])      # horns
+        c.poly([at(s * 11, -3), at(s * 26, -8), at(s * 20, 3), at(s * 27, 9), at(s * 11, 9)], WATER[2], WATER[0])   # mane
+        c.line([at(s * 6, 20), at(s * 19, 14), at(s * 24, 0)], WATER[4], 1)                                  # whiskers
+    c.poly([at(-13, -8), at(0, -15), at(13, -8), at(14, 4), at(8, 12), at(9, 24), at(4, 29), at(-4, 29), at(-9, 24), at(-8, 12), at(-14, 4)], WATER[3], WATER[0])
+    c.poly([at(-4, -10), at(4, -10), at(5, 20), at(-5, 20)], WATER[4], None)
+    for s in (-1, 1):
+        c.poly([at(s * 5, 1), at(s * 12, -4), at(s * 11, 3)], WATER[0], None)
+        c.dots([at(s * 8, 0)], GOLD[4], 2)
+        c.dots([at(s * 4, 23)], WATER[0], 2)
+
+
+def flood(c, i):
+    """The Dragon King dives out of the sky as water, and the sea breaks over the hex."""
+    if i < 3:
+        sea_dragon(c, [232, 236, 190][i], [150, 66, 22][i], i)
+        c.glow(c.ring([26, 20, 16][i], 6) * [.3, .6, 1][i], WATER)
+    if i >= 2:
+        j = i - 2
+        reach = [20, 34, 46, 52][j]
+        c.glow(np.clip((reach - np.hypot(c.x, c.y / TILT)) / 8, 0, 1) * (.45 + .4 * noise(c, 152, 8, i * 6)) * [1, 1, .85, .5][j], WATER, 1, .16)
+        c.glow(np.clip(1 - np.abs(c.x + np.sin(c.y * .1 + i) * 4) / [0, 24, 11, 0.1][j], 0, 1) * (c.y < 2) * np.clip((c.y + [1, 130, 84, 1][j]) / 40, 0, 1), WATER, .8, .2) if j in (1, 2) else None
+        for k in range(16):   # the crown of spray
+            a = k / 16 * math.tau + .1
+            t = (j + .7) / 4.4
+            for lag, s in ((0, 8), (.06, 6.5), (.12, 5)):
+                q = t - lag
+                if q > 0:
+                    x, y = math.cos(a) * 56 * q, math.sin(a) * 56 * q * TILT - (300 + 60 * (k % 2)) * q * (.92 - q)
+                    c.glow(c.ball(x, y, s * (1.2 - q * .7), s * 1.4 * (1.2 - q * .7)) * 1.7, WATER, .4, .36)
+        c.glow(c.ring(reach, 7) * (.7 + .5 * noise(c, 153, 6, i * 8)) * [1, 1, .85, .5][j], WATER, .7, .25)
+    for x, y, t in motes(154, 18, 40, 70, i, start=.25):
+        c.dots([(x, y)], WATER[4], 2 if t < .6 else 1)
+
+
+def curtain(c, i):
+    """The Jade Emperor's crown hangs over the hero, and its strings of jade beads fall like a curtain."""
+    down = [.12, .5, 1, 1, 1, 1][i]
+    fade = [.8, 1, 1, 1, .8, .45][i]
+    ty, r = -112, 33
+    c.glow(np.clip(1 - np.abs(c.x) / 38, 0, 1) ** .4 * (c.y > ty) * (c.y < ty + 120 * down) * .5 * fade * (c.dither > .5), JADE, .8, .16)
+    c.glow(c.ring(34 + max(0, i - 2) * 5, 6) * [.2, .5, 1, 1, .7, .4][i], JADE)
+    strings = sorted(((math.sin(k / 18 * math.tau), math.cos(k / 18 * math.tau), k) for k in range(18)))
+    for s, x, k in strings:
+        front = s > 0
+        x0, y0 = x * r, ty + 4 + s * r * .38
+        long = (110 + (4 if front else 0)) * down
+        shine = (i * 3 + k) % 9
+        n = int(long / 7)
+        sway = math.sin(i * 1.1 + k * .6) * 1.6
+        if i == 5 and k % 2:
+            continue
+        for b in range(n):
+            q = b / 16
+            bx, by = x0 + sway * q, y0 + 5 + b * 7
+            if front:
+                tone = GOLD[3] if b % 5 == 4 else JADE[4 if (b + shine) % 9 < 2 else 3 if fade > .5 else 2]
+                c.dots([(bx - 1, by - 1)], JADE[0], 5)
+                c.dots([(bx, by)], tone, 3)
+            else:
+                c.dots([(bx, by)], JADE[2 if fade > .5 else 1], 2)
+    # the board of the crown, seen from above
+    board = [(-40, ty), (-24, ty - 15), (24, ty - 15), (40, ty), (24, ty + 15), (-24, ty + 15)]
+    c.poly([(x, y + 5) for x, y in board], GOLD[1])
+    c.poly(board, INK[2])
+    c.poly([(x * .82, ty + (y - ty) * .78) for x, y in board], JADE[1], GOLD[3])
+    c.glow(np.clip(1 - np.hypot(c.x / 13, (c.y - ty) / 6), 0, 1) * 1.4 * fade, JADE, .6, .2)
+    if i in (2, 3):
+        star(c, i - 1, JADE, 30, ty)
+    for x, y, t in motes(161, 16, 38, 80, i):
+        c.dots([(x, y)], JADE[4 if t < .5 else 3], 2 if t < .5 else 1)
+
+
 def rest(c, i):
     c.glow(c.ring(12 + i * 4, 5) * FADE[i] * .8, JADE)
     for k in range(3):
@@ -1175,6 +1409,7 @@ def p_venom(c, i):
 
 # ---- what gets drawn --------------------------------------------------------------------------------
 ONE, NEXT, WIDE, ROAR = ((112, 128), (56, 92)), ((208, 176), (104, 104)), ((288, 224), (144, 136)), ((368, 240), (184, 120))
+HEAVEN = ((144, 320), (72, 264))
 BOLT = ((64, 48), (36, 24))
 # name: (how to draw it, (frame size, anchor), frames per second)
 EFFECTS = {
@@ -1191,6 +1426,8 @@ EFFECTS = {
     "bell": (bell, ((160, 192), (80, 142)), 9), "barge": (barge, ((144, 144), (72, 96)), 13), "stamp": (stamp, ((288, 208), (144, 116)), 10),
     "dragonleap": (dragonleap, ((240, 192), (120, 118)), 11), "mist": (mist, ((240, 192), (120, 108)), 7), "whirlpool": (whirlpool, ((208, 160), (104, 80)), 9),
     "chant": (chant, ((128, 144), (64, 104)), 9),
+    "thunder": (thunder, HEAVEN, 8), "mercy": (mercy, ((144, 232), (72, 188)), 7), "march": (march, HEAVEN, 8), "flood": (flood, HEAVEN, 8),
+    "curtain": (curtain, ((144, 192), (72, 154)), 7),
     "rest": (rest, ONE, 9), "fortify": (fortify, ONE, 11),
 }
 UNDER = {"boast", "quicksand", "blackwind", "mantra", "lotus", "stamp", "whirlpool"}  # these lie on the ground, beneath the characters
