@@ -1,7 +1,7 @@
 {
   "units": {
     "monkey_king": {
-      "file": "characters/heroes/monkey_king.png",
+      "file": "characters/heroes/monkey_king/down_right.png",
       "size": [
         96,
         96
@@ -9,18 +9,166 @@
       "anchor": [
         48,
         80
-      ]
+      ],
+      "views": {
+        "down_left": "characters/heroes/monkey_king/down_left.png",
+        "down_right": "characters/heroes/monkey_king/down_right.png",
+        "up_left": "characters/heroes/monkey_king/up_left.png",
+        "up_right": "characters/heroes/monkey_king/up_right.png"
+      }
     },
-    "black_wind_demon": {
-      "file": "characters/enemies/black_wind_demon.png",
+    "tripitaka": {
+      "file": "characters/heroes/tripitaka/down_right.png",
       "size": [
-        144,
-        144
+        96,
+        96
       ],
       "anchor": [
-        72,
-        122
-      ]
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/tripitaka/down_left.png",
+        "down_right": "characters/heroes/tripitaka/down_right.png",
+        "up_left": "characters/heroes/tripitaka/up_left.png",
+        "up_right": "characters/heroes/tripitaka/up_right.png"
+      }
+    },
+    "pigsy": {
+      "file": "characters/heroes/pigsy/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/pigsy/down_left.png",
+        "down_right": "characters/heroes/pigsy/down_right.png",
+        "up_left": "characters/heroes/pigsy/up_left.png",
+        "up_right": "characters/heroes/pigsy/up_right.png"
+      }
+    },
+    "white_dragon_horse": {
+      "file": "characters/heroes/white_dragon_horse/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/white_dragon_horse/down_left.png",
+        "down_right": "characters/heroes/white_dragon_horse/down_right.png",
+        "up_left": "characters/heroes/white_dragon_horse/up_left.png",
+        "up_right": "characters/heroes/white_dragon_horse/up_right.png"
+      }
+    },
+    "sandy": {
+      "file": "characters/heroes/sandy/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/sandy/down_left.png",
+        "down_right": "characters/heroes/sandy/down_right.png",
+        "up_left": "characters/heroes/sandy/up_left.png",
+        "up_right": "characters/heroes/sandy/up_right.png"
+      }
+    },
+    "wolf_demon": {
+      "file": "characters/enemies/wolf_demon/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/wolf_demon/down_left.png",
+        "down_right": "characters/enemies/wolf_demon/down_right.png",
+        "up_left": "characters/enemies/wolf_demon/up_left.png",
+        "up_right": "characters/enemies/wolf_demon/up_right.png"
+      }
+    },
+    "snake_demon": {
+      "file": "characters/enemies/snake_demon/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/snake_demon/down_left.png",
+        "down_right": "characters/enemies/snake_demon/down_right.png",
+        "up_left": "characters/enemies/snake_demon/up_left.png",
+        "up_right": "characters/enemies/snake_demon/up_right.png"
+      }
+    },
+    "grey_wolf_taoist": {
+      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
+        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
+        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
+        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
+      }
+    },
+    "white_snake_scholar": {
+      "file": "characters/enemies/white_snake_scholar/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
+        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
+        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
+        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
+      }
+    },
+    "black_wind_demon": {
+      "file": "characters/enemies/black_wind_demon/down_right.png",
+      "size": [
+        192,
+        176
+      ],
+      "anchor": [
+        96,
+        150
+      ],
+      "views": {
+        "down_left": "characters/enemies/black_wind_demon/down_left.png",
+        "down_right": "characters/enemies/black_wind_demon/down_right.png",
+        "up_left": "characters/enemies/black_wind_demon/up_left.png",
+        "up_right": "characters/enemies/black_wind_demon/up_right.png"
+      }
     }
   },
   "tiles": {

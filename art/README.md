@@ -4,22 +4,24 @@ Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_s
 
 | Folder | What is in it |
 | --- | --- |
-| `characters/heroes/`, `characters/enemies/` | One standing picture per character |
+| `characters/heroes/`, `characters/enemies/` | A folder per character, with one standing picture for each of four directions |
 | `tiles/` | Flat ground hexes |
 | `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
 | `source/` | The Python code that draws everything |
 
 ## Names and sizes
 
-File names are lower case with underscores, such as `monkey_king.png`. `manifest.json` lists every file with its size and anchor.
+File names are lower case with underscores, such as `characters/heroes/monkey_king/down_left.png`. `manifest.json` lists every file with its size and anchor.
 
 | Picture | Frame | Anchor (the point that goes on the centre of the hex) |
 | --- | --- | --- |
 | Heroes and most enemies | 96 x 96 | 48, 80 |
-| Black Wind Demon | 144 x 144 | 72, 122 |
+| Black Wind Demon | 192 x 176 | 96, 150 |
 | Tiles and props | 64 x 96 | 32, 64 |
 
-- Every character faces right. Mirror the picture to face left (the anchor mirrors too).
+- Every character has four pictures, named for the way they face on screen: `down_left`, `down_right`, `up_left` and `up_right`. In the manifest they are under `views`, and all four share one size and anchor.
+- Don't mirror them. Each direction is drawn separately, so the weapon stays in the same hand and the light always comes from the upper left.
+- `file` in the manifest is the `down_right` picture, for code that only loads one.
 - Scale by whole numbers only, with smoothing off (`pixelArt: true` in Phaser).
 
 ## Building the map
