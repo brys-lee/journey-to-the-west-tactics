@@ -60,7 +60,7 @@ The older single `sheet`, which the game mirrors, still works for a character wi
 
 It plays once when the blow lands, with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them. `under` draws it beneath the characters. Without one, the game draws a ring and sparks.
 
-Still needed, for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The names are in `game/src/rules/data.js`.
+Still needed: `current`, water coiling round a demon and lifting it (it borrows `water` for now). And for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The names are in `game/src/rules/data.js`.
 
 ### Things that fly
 
@@ -90,6 +90,7 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 - Needed, under `props` in the manifest: `chest` (a treasure chest) and `pouch` (a small bag that a demon drops). Same 64 x 96 size and `[32, 64]` anchor as the other props.
 - Not used yet: `cave_chasm`, `cave_ledge`, `cave_wall_1` and `2`.
 
+- Needed, under `tiles`: `cave_lava`, a pool of molten rock. Optional, under `props`: `cave_lava_glow`, sparks that drift above it. The game draws stand-ins.
 - Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
 
 ## Dialogue: `story/black-wind-mountain.json`

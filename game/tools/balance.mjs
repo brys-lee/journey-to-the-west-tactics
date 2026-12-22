@@ -8,6 +8,7 @@ let wins = 0;
 let turns = 0;
 let heroTurns = 0;
 let falls = 0;
+let throws = 0;
 const lostAt = {};
 for (let seed = 1; seed <= games; seed++) {
   const b = new Battle(seed);
@@ -24,7 +25,8 @@ for (let seed = 1; seed <= games; seed++) {
     const plan = chooseTurn(b);
     const events = [];
     if (plan.move) events.push(...b.move(plan.move));
-    if (plan.ability) events.push(...b.act(plan.ability, plan.hex));
+    if (plan.to) throws++;
+    if (plan.ability) events.push(...b.act(plan.ability, plan.hex, plan.to));
     events.push(...b.endTurn());
     falls += events.filter((e) => e.t === 'defeat' && b.unit(e.uid).side === 'hero' && !b.unit(e.uid).summoned).length;
   }
@@ -32,5 +34,5 @@ for (let seed = 1; seed <= games; seed++) {
   if (b.result === 'victory') wins++;
   else for (const c of b.camps) if (c.state === 'awake') lostAt[c.name] = (lostAt[c.name] ?? 0) + 1;
 }
-console.log(`${wins}/${games} won, ${(turns / games).toFixed(0)} turns a battle (${(heroTurns / games).toFixed(0)} by heroes), ${(falls / games).toFixed(1)} heroes fall a battle`);
+console.log(`${wins}/${games} won, ${(turns / games).toFixed(0)} turns a battle (${(heroTurns / games).toFixed(0)} by heroes), ${(falls / games).toFixed(1)} heroes fall a battle, ${(throws / games).toFixed(1)} demons dropped in lava`);
 console.log('lost to:', lostAt);

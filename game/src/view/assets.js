@@ -11,9 +11,10 @@ const RATES = { idle: 6, move: 12, attack: 12, ability: 10, hurt: 14, defeat: 8 
 // The ground, and what stands on it.
 const PLAIN = ['cave_floor_1', 'cave_floor_2', 'cave_floor_3', 'cave_floor_4'];
 const DECORATED = ['cave_floor_cracked', 'cave_bones'];
-const SPECIAL = { ',': ['cave_rubble', 'rubble'], m: ['cave_moss', 'moss'], v: ['cave_wind_vent', 'vent'], '=': ['cave_bridge', 'bridge'] };
+const SPECIAL = { ',': ['cave_rubble', 'rubble'], m: ['cave_moss', 'moss'], v: ['cave_wind_vent', 'vent'], '=': ['cave_bridge', 'bridge'], l: ['cave_lava', 'lava'] };
 const PROPS = {
   v: ['cave_wind'],
+  l: ['cave_lava_glow'],
   '^': ['cave_stalagmite_1', 'cave_stalagmite_2'],
   I: ['cave_pillar'],
   b: ['cave_brazier'],
@@ -144,7 +145,7 @@ export function prepare(scene) {
     }
   }
   for (const kind of ['chest', 'pouch']) textures.addCanvas(`standin-${kind}`, loot(kind));
-  for (const kind of ['floor', 'water', 'rock', 'rubble', 'moss', 'vent', 'wind', 'bridge']) textures.addCanvas(`standin-${kind}`, tile(kind));
+  for (const kind of ['floor', 'water', 'rock', 'rubble', 'moss', 'vent', 'wind', 'bridge', 'lava', 'glow']) textures.addCanvas(`standin-${kind}`, tile(kind));
 }
 
 // A tile or prop by name, or its stand-in: { key, image, anchor }.
@@ -163,7 +164,7 @@ export function hexArt(scene, { c, r }, throne) {
   const pick = (names, standin) => picture(scene, names[roll % names.length], standin);
   if (ch === '~') return { ground: pick(WATER, 'water') };
   if (ch === 'o') return {};
-  if (SPECIAL[ch]) return { ground: picture(scene, ...SPECIAL[ch]), prop: PROPS[ch] && pick(PROPS[ch], 'wind') };
+  if (SPECIAL[ch]) return { ground: picture(scene, ...SPECIAL[ch]), prop: PROPS[ch] && pick(PROPS[ch], ch === 'l' ? 'glow' : 'wind') };
   const names = throne ? ['cave_dais'] : ch === '.' && roll >= 22 ? DECORATED : PLAIN;
   return { ground: pick(names, 'floor'), prop: PROPS[ch] && pick(PROPS[ch], 'rock') };
 }

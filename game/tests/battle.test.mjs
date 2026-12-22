@@ -480,7 +480,7 @@ test('a hundred computer-played battles all finish, with no two units on one hex
       }
       const plan = chooseTurn(b);
       if (plan.move) b.move(plan.move);
-      if (plan.ability) b.act(plan.ability, plan.hex);
+      if (plan.ability) b.act(plan.ability, plan.hex, plan.to);
       const spots = b.alive().map((u) => key(u.pos));
       assert.equal(new Set(spots).size, spots.length);
       assert.ok(b.alive().every((u) => b.walkable(u.pos)));
@@ -543,4 +543,44 @@ test('a life flask is drunk once when health runs low, and a spirit flask readie
   b.acted = false;
   b.act('sweep', monk.pos);
   assert.ok(!b.ready(monk, 'sweep'));
+});
+
+test("the Dragon Current moves a demon to a chosen hex, and lava burns whoever lands in it", () => {
+  const b = new Battle(1, { ...YARD, map: YARD.map.map((l, r) => (r === 9 ? `${l.slice(0, 8)}l${l.slice(9)}` : l)) });
+  b.units = [];
+  b.waiting = [];
+  const horse = b.add('white_dragon_horse', { c: 7, r: 7 });
+  const wolf = b.add('wolf_demon', { c: 8, r: 8 });
+  b.camps[0].state = 'awake';
+  wolf.camp = 'here';
+  b.active = horse;
+  wolf.hp = wolf.maxHp = 200;
+  const lava = { c: 8, r: 9 };
+  assert.ok(b.landings(horse, 'current', wolf).some((h) => same(h, lava)));
+  assert.throws(() => b.act('current', wolf.pos, { c: 0, r: 0 }));
+  assert.throws(() => b.act('current', wolf.pos, horse.pos));
+  const events = b.act('current', wolf.pos, lava);
+  assert.deepEqual(wolf.pos, lava);
+  const left = wolf.hp;
+  assert.ok(left < wolf.maxHp - 20); // the water does a little of its own
+  assert.ok(events.some((e) => e.t === 'throw') && events.some((e) => e.t === 'damage' && e.burn));
+  assert.ok(!b.ready(horse, 'current'));
+  // It burns again if a turn starts there.
+  wolf.next = b.now;
+  horse.next = b.now + 500;
+  b.nextTurn();
+  assert.equal(wolf.hp, left - 20);
+  // The boss is too heavy to go far.
+  const boss = b.add('black_wind_demon', { c: 9, r: 9 });
+  assert.ok(b.landings(horse, 'current', boss).every((h) => distance(h, boss.pos) === 1));
+});
+
+test('the party never walks through lava while exploring, and can still reach every camp', () => {
+  const b = new Battle(1);
+  b.barrier.clear();
+  assert.ok(MAP.join('').includes('l'));
+  for (const c of CAMPS) {
+    const way = b.route(HERO_START.monkey_king, c.units[0][1]);
+    assert.ok(way && way.every((h) => !b.burn(h)), c.id);
+  }
 });
