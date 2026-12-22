@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -204,13 +204,13 @@ export class Battle {
   // ---- abilities ----
 
   ready(u, id) {
-    return !u.cooldowns[id];
+    return id === u.blessing ? u.favour >= FAVOUR.full : !u.cooldowns[id];
   }
 
   // Why this ability can't be used on this hex, or null when it can.
   blocked(u, id, hex, from = u.pos) {
     const a = this.ability(u, id);
-    if (!this.ready(u, id)) return 'Still recovering';
+    if (!this.ready(u, id)) return id === u.blessing ? 'The favour bar is not full yet' : 'Still recovering';
     if (a.target === 'self') return same(hex, from) ? null : 'Use it on yourself';
     if (distance(from, hex) > a.range) return 'Out of range';
     let at = this.unitAt(hex);
@@ -380,11 +380,28 @@ export class Battle {
   refit(u) {
     const total = (k) => UNITS[u.id][k] + this.fromItems(u, k) + this.fromSkills(u, k);
     for (const k of ['str', 'mag', 'def', 'spi', 'spd', 'move', 'crit']) u[k] = total(k);
-    u.abilities = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
+    // Anything new goes in an empty slot if there is one. The slots are never left empty while something could fill them.
+    u.known = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
+    const kept = u.abilities.filter((id) => u.known.includes(id));
+    u.abilities = [...kept, ...u.known.filter((id) => !kept.includes(id))].slice(0, ABILITY_SLOTS);
     const gained = total('hp') + u.peaches * FINDS.peach.amount - u.maxHp;
     u.maxHp += gained;
     u.hp = Math.min(u.maxHp, u.hp);
     return gained;
+  }
+
+  // Abilities can be changed at any time except in the middle of a fight.
+  get canSwap() {
+    return this.exploring || this.placing;
+  }
+
+  // Puts a known ability in one of a hero's slots. One that already has a slot trades places.
+  prepare(u, slot, id) {
+    if (!this.canSwap) throw new Error("Abilities can't be changed during a fight");
+    if (!u.known.includes(id) || slot < 1 || slot >= u.abilities.length || id === u.abilities[0]) throw new Error("That can't go there");
+    const at = u.abilities.indexOf(id);
+    if (at > 0) u.abilities[at] = u.abilities[slot];
+    u.abilities[slot] = id;
   }
 
   // ---- loot ----
@@ -699,16 +716,19 @@ export class Battle {
   act(id, hex, to) {
     const u = this.active;
     const reason = this.acted || this.result ? 'Already acted' : this.blocked(u, id, hex);
-    if (reason || !u.abilities.includes(id)) throw new Error(reason ?? 'Unknown ability');
+    if (reason || !(u.abilities.includes(id) || id === u.blessing)) throw new Error(reason ?? 'Unknown ability');
     const a = this.ability(u, id);
     const hits = this.preview(u, id, hex);
     if (a.throw && !this.landings(u, id, hits[0].target).some((h) => same(h, to))) throw new Error('It has to land on an empty hex in reach');
     this.acted = true;
+    const called = id === u.blessing;
+    if (called) u.favour = 0;
     const again = a.cooldown > 0 && u.poured < this.perk(u, 'spiritflask');
     if (again) u.poured++;
     u.cooldowns[id] = a.cooldown && !again ? a.cooldown + 1 : 0;
     const events = [{ t: 'ability', uid: u.uid, id, hex: { ...hex }, leap: !!a.leap, targets: hits.map((h) => h.target.uid) }];
     if (again) events.push({ t: 'flask', uid: u.uid });
+    if (a.revive) events.push(...this.raise(u, a.revive));
     if (a.leap) {
       u.pos = { ...hex };
       events.push(...this.uncover(), ...this.collect(u, [hex]));
@@ -722,6 +742,10 @@ export class Battle {
         events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank }), ...this.aftermath(u, h.target, before - h.target.hp));
       }
       if (h.target.hp <= 0) continue;
+      if (a.cure) {
+        for (const type of ['poison', 'slow', 'bind']) delete h.target.status[type];
+        events.push({ t: 'cured', uid: h.target.uid });
+      }
       if (h.heal !== undefined) {
         h.target.hp += h.heal;
         events.push({ t: 'heal', uid: h.target.uid, amount: h.heal, hp: h.target.hp });
@@ -736,10 +760,11 @@ export class Battle {
       const [{ target }] = hits;
       const before = target.hp;
       target.pos = { ...to };
-      events.push({ t: 'throw', uid: target.uid, to: { ...to } });
+      events.push({ t: 'throw', uid: target.uid, to: { ...to } }, ...this.uncover(), ...this.collect(target, [to]));
       if (this.burn(to)) events.push(...this.hurt(target, this.burn(to), { burn: true }));
       if (target.hp <= 0) events.push(...this.aftermath(u, target, before));
     }
+    if (!called) events.push(...this.please(u, hits));
     // A leap that ends somewhere hot.
     if (a.leap && this.burn(hex)) events.push(...this.hurt(u, this.burn(hex), { burn: true }));
     events.push(...this.settle());
@@ -773,7 +798,7 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, gear: {}, poured: 0, forged: 0, peaches: 0,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, favour: 0, gear: {}, poured: 0, forged: 0, peaches: 0,
     };
     if (STARTING_ITEMS[id]) {
       // Each starting item goes in the first slot it fits, and no other.
@@ -904,6 +929,38 @@ export class Battle {
       events.push({ t: 'open' });
     }
     return events;
+  }
+
+  // Brings fallen heroes back in the middle of a fight, beside whoever asked.
+  raise(by, share) {
+    return this.units.filter((u) => u.side === 'hero' && !u.summoned && u.hp <= 0).map((u) => {
+      u.hp = Math.round(u.maxHp * share);
+      u.pos = { ...this.nearestFree(by.pos) };
+      u.next = this.now + 1000 / this.stat(u, 'spd');
+      return { t: 'revive', uid: u.uid, pos: { ...u.pos }, hp: u.hp };
+    });
+  }
+
+  // Heaven notices a hero who fights, helps or suffers.
+  notice(u, amount) {
+    if (!u.blessing || u.hp <= 0 || u.favour >= FAVOUR.full) return [];
+    u.favour = Math.min(FAVOUR.full, u.favour + amount);
+    return u.favour >= FAVOUR.full ? [{ t: 'favour', uid: u.uid }] : [];
+  }
+
+  // What everyone gains from an action that has just happened.
+  please(u, hits) {
+    const events = [];
+    let gain = 0;
+    for (const { target, damage, heal } of hits) {
+      if (target.side === u.side) {
+        if (heal !== 0) gain += FAVOUR.help;
+      } else {
+        gain += FAVOUR.hit + (target.hp <= 0 ? FAVOUR.defeat : 0);
+        if (damage !== undefined) events.push(...this.notice(target, FAVOUR.hurt));
+      }
+    }
+    return gain ? [...this.notice(u, gain), ...events] : events;
   }
 
   // Once the fighting stops: the fallen get up, everyone catches their breath, and hair clones blow away.

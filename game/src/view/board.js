@@ -553,6 +553,63 @@ export class Board extends Phaser.Scene {
     }
   }
 
+  // A god answers: the cave darkens, and something comes down on each hex. kind is the favour's id.
+  async heaven(kind, hexes, colour) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const view = this.cameras.main.worldView;
+    const night = this.add.rectangle(view.centerX, view.centerY, view.width * 2, view.height * 2, 0x05040c).setAlpha(0).setDepth(4400);
+    await this.tween(night, { alpha: 0.62, duration: 350 });
+    const add = (o) => o.setBlendMode(Phaser.BlendModes.ADD).setDepth(4450);
+    const fade = (o, more) => this.tweens.add({ targets: o, alpha: 0, ...more, onComplete: () => o.destroy() });
+    const top = view.y - 40;
+    hexes.forEach((h, i) => {
+      const { x, y } = centre(h);
+      const delay = Math.min(i * 70, 420);
+      this.time.delayedCall(delay, () => {
+        // The ground lights up under every kind.
+        const ring = add(this.add.ellipse(x, y, 90, 56, colour, 0.45)).setScale(0.3);
+        fade(ring, { scale: 1.3, duration: 900, ease: 'Quad.easeOut' });
+        if (kind === 'thunder') {
+          for (let n = 0; n < (calm ? 1 : 3); n++) {
+            this.time.delayedCall(n * 120, () => {
+              const g = add(this.add.graphics());
+              const points = [{ x: x + (Math.random() - 0.5) * 120, y: top }];
+              for (let t = 1; t < 9; t++) points.push({ x: x + (1 - t / 9) * (Math.random() - 0.5) * 150, y: top + ((y - top) * t) / 9 });
+              points.push({ x, y });
+              for (const [w, c, a] of [[16, colour, 0.25], [7, colour, 0.7], [2.5, 0xffffff, 1]]) g.lineStyle(w, c, a).strokePoints(points);
+              fade(g, { duration: 340 });
+            });
+          }
+        } else if (kind === 'march') {
+          // Spears of light, one after another.
+          for (let n = 0; n < 6; n++) {
+            const dx = (Math.random() - 0.5) * 50;
+            const dy = (Math.random() - 0.5) * 24;
+            const spear = add(this.add.rectangle(x + dx + 60, top - n * 40, 5, 74, n % 2 ? 0xffffff : colour)).setRotation(0.14);
+            this.tweens.add({ targets: spear, x: x + dx, y: y + dy - 34, delay: n * 70, duration: 230, ease: 'Quad.easeIn', onComplete: () => fade(spear, { delay: 160, duration: 260 }) });
+          }
+        } else {
+          // Light from above for the healer and the shield, and a falling sea for the dragon.
+          const wide = kind === 'flood' ? 62 : 46;
+          for (const [w, a] of [[wide, 0.28], [wide * 0.6, 0.4], [wide * 0.2, 0.7]]) {
+            const beam = add(this.add.rectangle(x, top, w, y - top, w < 15 ? 0xffffff : colour, a)).setOrigin(0.5, 0).setScale(1, 0);
+            this.tweens.add({ targets: beam, scaleY: 1, duration: 260, ease: 'Quad.easeIn', onComplete: () => fade(beam, { scaleX: kind === 'flood' ? 2.2 : 0.2, delay: 260, duration: 520 }) });
+          }
+          for (let n = 0; n < 16; n++) {
+            const a = Math.random() * Math.PI * 2;
+            const far = 12 + Math.random() * 40;
+            const mote = add(this.add.rectangle(x + (kind === 'flood' ? 0 : Math.cos(a) * far), y, 4, 4, n % 3 ? colour : 0xffffff)).setAlpha(0);
+            const to = kind === 'flood' ? { x: x + Math.cos(a) * far * 2, y: y + Math.sin(a) * far - 14 } : { y: y - 50 - Math.random() * 60 };
+            this.tweens.add({ targets: mote, ...to, alpha: { from: 1, to: 0 }, delay: 260 + Math.random() * 260, duration: 700, onComplete: () => mote.destroy() });
+          }
+        }
+      });
+    });
+    if (!calm && ['thunder', 'march', 'flood'].includes(kind)) this.time.delayedCall(240, () => this.cameras.main.shake(520, 0.009));
+    await this.wait(1000 + Math.min(hexes.length * 70, 420));
+    fade(night, { duration: 450 });
+  }
+
   async bolt(from, to, colour, id) {
     const a = centre(from);
     const b = centre(to);

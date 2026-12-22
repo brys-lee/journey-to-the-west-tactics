@@ -60,7 +60,7 @@ The older single `sheet`, which the game mirrors, still works for a character wi
 
 It plays once when the blow lands, with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them. `under` draws it beneath the characters. Without one, the game draws a ring and sparks.
 
-Still needed: `current`, water coiling round a demon and lifting it (it borrows `water` for now). And for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The names are in `game/src/rules/data.js`.
+Still needed: `current`, water coiling round a demon and lifting it (it borrows `water` for now). And for the abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave`, `skullstorm`, `skythrow`, `fixing`, `lotus`, `bell`, `barge`, `stamp`, `dragonleap`, `mist`, `whirlpool` and `chant`. The five heavenly favours (`thunder`, `mercy`, `march`, `flood`, `curtain`) are drawn in code, and don't need a strip. The names are in `game/src/rules/data.js`.
 
 ### Things that fly
 
@@ -138,6 +138,22 @@ A scene can also be an object, to add more than lines. All of these but `lines` 
 
 `title` and `above` make a title page. Without a `backdrop`, the scene plays over the darkened map. `goal` is a last page that tells the player what to do next.
 
+### How each character talks
+
+You should be able to tell who is speaking with the names covered up.
+
+| Who | Voice |
+| --- | --- |
+| Monkey King | Playful, disruptive and vain. Teases everyone, brags about wrecking Heaven, shouts, and can't resist a prank. Obeys Tripitaka, eventually |
+| Tripitaka | Gentle and devout. Worries, scolds Monkey King, prays for enemies, and looks for the good in them |
+| Pigsy | Hungry, lazy and put upon. Complains, and is often right |
+| Sandy | Calm and loyal, in short plain sentences. Looks after Tripitaka and the bags, and says little |
+| White Dragon Horse | A proud exiled prince. Dry, formal, and stung by being used as a horse |
+| Black Wind Demon | Vain and cultured, a host with a grand manner. Underneath, he wants to be admired |
+| Grey Wolf Taoist | Polite and exact, obsessed with his recipe |
+| White Snake Scholar | Silky and witty, with an elegant excuse for anything |
+| Guanyin | Serene and kind, in few words |
+
 ### Where scenes appear
 
 `moments` in the same file says which scenes play when. Any moment you list replaces the sample's. A moment can have several scenes, or `[]` for none.
@@ -174,6 +190,8 @@ Everything is MP3. Only use sound that is free to share, and keep a list of wher
 | --- | --- |
 | `hit-light`, `hit-heavy` | A weapon swings |
 | `magic`, `fire`, `heal`, `wind`, `roar`, `leap` | An ability of that kind is used |
+| `thunder` | Lightning, for the Monkey King's heavenly favour |
+| `heaven` | The other heavenly favours |
 | `hurt`, `crit` | A blow lands, normal or critical |
 | `defeat` | Someone falls |
 | `step` | Each hex walked |

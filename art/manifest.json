@@ -1362,5 +1362,681 @@
       "move"
     ],
     "lands": 4
+  },
+  "items": {
+    "golden_staff": {
+      "file": "items/golden_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "nine_ring_staff": {
+      "file": "items/nine_ring_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "nine_tooth_rake": {
+      "file": "items/nine_tooth_rake.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dragon_pearl": {
+      "file": "items/dragon_pearl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "crescent_spade": {
+      "file": "items/crescent_spade.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scholars_fan": {
+      "file": "items/scholars_fan.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_dagger": {
+      "file": "items/tiger_dagger.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_bell": {
+      "file": "items/prayer_bell.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_buckler": {
+      "file": "items/iron_buckler.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_shield": {
+      "file": "items/river_shield.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_drum": {
+      "file": "items/thunder_drum.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "banana_fan": {
+      "file": "items/banana_fan.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "twin_staff": {
+      "file": "items/twin_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "golden_fillet": {
+      "file": "items/golden_fillet.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_cap": {
+      "file": "items/bronze_cap.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scholar_hat": {
+      "file": "items/scholar_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "boatman_hat": {
+      "file": "items/boatman_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wolf_hood": {
+      "file": "items/wolf_hood.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "vairocana_hat": {
+      "file": "items/vairocana_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "phoenix_crown": {
+      "file": "items/phoenix_crown.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rosary": {
+      "file": "items/rosary.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "skull_necklace": {
+      "file": "items/skull_necklace.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_amulet": {
+      "file": "items/jade_amulet.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tooth_string": {
+      "file": "items/tooth_string.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "moon_locket": {
+      "file": "items/moon_locket.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_pearl": {
+      "file": "items/river_pearl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dragon_torc": {
+      "file": "items/dragon_torc.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "straw_cape": {
+      "file": "items/straw_cape.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_pauldrons": {
+      "file": "items/iron_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_shawl": {
+      "file": "items/prayer_shawl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "crane_mantle": {
+      "file": "items/crane_mantle.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "spiked_pauldrons": {
+      "file": "items/spiked_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "lion_pauldrons": {
+      "file": "items/lion_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "padded_coat": {
+      "file": "items/padded_coat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "patch_robe": {
+      "file": "items/patch_robe.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scale_vest": {
+      "file": "items/scale_vest.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_kilt": {
+      "file": "items/tiger_kilt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "trigram_robe": {
+      "file": "items/trigram_robe.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "brocade_cassock": {
+      "file": "items/brocade_cassock.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "marshal_plate": {
+      "file": "items/marshal_plate.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cloth_wraps": {
+      "file": "items/cloth_wraps.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "silk_gloves": {
+      "file": "items/silk_gloves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_gauntlets": {
+      "file": "items/iron_gauntlets.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "fisher_gloves": {
+      "file": "items/fisher_gloves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_claws": {
+      "file": "items/tiger_claws.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_gauntlets": {
+      "file": "items/thunder_gauntlets.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "belly_sash": {
+      "file": "items/belly_sash.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rope_belt": {
+      "file": "items/rope_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bandit_belt": {
+      "file": "items/bandit_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scroll_belt": {
+      "file": "items/scroll_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "gourd_belt": {
+      "file": "items/gourd_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_belt": {
+      "file": "items/jade_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "copper_ring": {
+      "file": "items/copper_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bone_ring": {
+      "file": "items/bone_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_ring": {
+      "file": "items/prayer_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ink_ring": {
+      "file": "items/ink_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "coin_ring": {
+      "file": "items/coin_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "blood_ring": {
+      "file": "items/blood_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "hunter_ring": {
+      "file": "items/hunter_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "mercy_ring": {
+      "file": "items/mercy_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "diamond_snare": {
+      "file": "items/diamond_snare.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "hemp_trousers": {
+      "file": "items/hemp_trousers.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_greaves": {
+      "file": "items/bronze_greaves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "pilgrim_skirt": {
+      "file": "items/pilgrim_skirt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rider_leggings": {
+      "file": "items/rider_leggings.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_leggings": {
+      "file": "items/river_leggings.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "general_greaves": {
+      "file": "items/general_greaves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "snakeskin_boots": {
+      "file": "items/snakeskin_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "straw_sandals": {
+      "file": "items/straw_sandals.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_boots": {
+      "file": "items/iron_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "court_shoes": {
+      "file": "items/court_shoes.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cloud_boots": {
+      "file": "items/cloud_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wind_fire_wheels": {
+      "file": "items/wind_fire_wheels.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "elixir_gourd": {
+      "file": "items/elixir_gourd.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "clay_flask": {
+      "file": "items/clay_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "peach_wine": {
+      "file": "items/peach_wine.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ginseng_flask": {
+      "file": "items/ginseng_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dew_vase": {
+      "file": "items/dew_vase.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tea_flask": {
+      "file": "items/tea_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "star_flask": {
+      "file": "items/star_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_flask": {
+      "file": "items/thunder_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_bridle": {
+      "file": "items/jade_bridle.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wolf_fang": {
+      "file": "items/wolf_fang.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "paper_talisman": {
+      "file": "items/paper_talisman.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cinnabar_brush": {
+      "file": "items/cinnabar_brush.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "boar_tusk": {
+      "file": "items/boar_tusk.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_stone": {
+      "file": "items/river_stone.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "monkey_hair": {
+      "file": "items/monkey_hair.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_mirror": {
+      "file": "items/bronze_mirror.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "storm_seal": {
+      "file": "items/storm_seal.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "pig_bell": {
+      "file": "items/pig_bell.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "heart_sutra": {
+      "file": "items/heart_sutra.png",
+      "size": [
+        48,
+        48
+      ]
+    }
+  },
+  "finds": {
+    "iron": {
+      "file": "finds/iron.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "peach": {
+      "file": "finds/peach.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "elixir": {
+      "file": "finds/elixir.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "merit": {
+      "file": "finds/merit.png",
+      "size": [
+        48,
+        48
+      ]
+    }
   }
 }

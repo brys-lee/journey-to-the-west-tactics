@@ -4,7 +4,7 @@ import { Battle } from '../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
-import { GROUND } from '../src/rules/data.js';
+import { GROUND, FAVOUR, HEROES } from '../src/rules/data.js';
 import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
@@ -340,7 +340,7 @@ test('skills cost merit, grow from a known neighbour, and only one of two master
   assert.equal(b.notYet(hero, web(hero, 'Pillar of Heaven')), 'rival');
   assert.throws(() => b.learn(hero, web(hero, 'Pillar of Heaven')));
   hero.merit = 0;
-  assert.equal(b.notYet(hero, web(hero, 'Mountain Grip')), 'merit');
+  assert.equal(b.notYet(hero, web(hero, 'Thrown Staff')), 'merit');
 });
 
 test('every web hangs together, and every skill does something the game knows', () => {
@@ -612,4 +612,80 @@ test('heroes start with one of each of their items', () => {
     const worn = Object.values(u.gear).filter(Boolean);
     assert.deepEqual([...worn].sort(), [...STARTING_ITEMS[u.id]].sort(), u.id);
   }
+});
+
+test('fighting fills the favour bar, and a full bar calls on Heaven once', () => {
+  const [b, hero, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+  wolf.hp = wolf.maxHp = 400;
+  assert.throws(() => b.act('thunder', wolf.pos));
+  b.act('staff', wolf.pos);
+  assert.equal(hero.favour, FAVOUR.hit);
+  hero.favour = FAVOUR.full - 1;
+  b.acted = false;
+  assert.ok(b.act('staff', wolf.pos).some((e) => e.t === 'favour' && e.uid === hero.uid));
+  b.acted = false;
+  const before = wolf.hp;
+  b.act('thunder', wolf.pos);
+  assert.ok(before - wolf.hp > 40);
+  assert.equal(hero.favour, 0);
+});
+
+test("Guanyin's Mercy raises the fallen, heals everyone and cures them", () => {
+  const [b, monk] = arena(['tripitaka', 7, 9], ['wolf_demon', 1, 5]);
+  const pigsy = b.add('pigsy', { c: 3, r: 7 });
+  const sandy = b.add('sandy', { c: 9, r: 9 });
+  pigsy.hp = 0;
+  sandy.hp = 10;
+  sandy.status.poison = { turns: 2 };
+  monk.favour = FAVOUR.full;
+  const events = b.act('mercy', monk.pos);
+  assert.ok(events.some((e) => e.t === 'revive' && e.uid === pigsy.uid));
+  assert.ok(pigsy.hp >= pigsy.maxHp / 2 && sandy.hp > 40);
+  assert.ok(!sandy.status.poison);
+});
+
+test('every hero has a favour of their own that explains itself', () => {
+  const gifts = HEROES.map((id) => UNITS[id].blessing);
+  assert.equal(new Set(gifts).size, 5);
+  for (const id of gifts) assert.ok(ABILITIES[id].from && ABILITIES[id].desc && ABILITIES[id].use);
+});
+
+test('a hero takes four abilities into a fight, chosen from all they know', () => {
+  const b = new Battle(1);
+  b.start();
+  const monkey = b.units.find((u) => u.id === 'monkey_king');
+  teach(b, monkey, 'Fixing Spell', 'Thrown Staff');
+  assert.equal(monkey.known.length, 6);
+  assert.equal(monkey.abilities.length, 4);
+  assert.ok(!monkey.abilities.includes('fixing'));
+  b.prepare(monkey, 3, 'fixing');
+  assert.deepEqual(monkey.abilities, ['staff', 'sweep', 'somersault', 'fixing']);
+  b.prepare(monkey, 1, 'fixing');
+  assert.deepEqual(monkey.abilities, ['staff', 'fixing', 'somersault', 'sweep']);
+  assert.throws(() => b.prepare(monkey, 0, 'clone'));
+  // Gear changes and new skills leave the choice alone. Losing one fills the gap.
+  b.refit(monkey);
+  assert.deepEqual(monkey.abilities, ['staff', 'fixing', 'somersault', 'sweep']);
+  monkey.skills.delete(web(monkey, 'Fixing Spell'));
+  b.refit(monkey);
+  assert.equal(monkey.abilities.length, 4);
+  // Not in the middle of a fight.
+  b.camps[0].state = 'awake';
+  b.units.push({ ...b.waiting[0] });
+  assert.ok(!b.exploring);
+  assert.throws(() => b.prepare(monkey, 1, 'skythrow'));
+});
+
+test('Lotus Step carries a friend, and Golden Bell cures them', () => {
+  const [b, monk] = arena(['tripitaka', 7, 9], ['wolf_demon', 1, 5]);
+  teach(b, monk, 'Lotus Step', 'Golden Bell');
+  monk.abilities = ['sutra', 'heal', 'lotus', 'bell'];
+  const pigsy = b.add('pigsy', { c: 8, r: 9 });
+  pigsy.status.poison = { turns: 2 };
+  b.act('bell', pigsy.pos);
+  assert.ok(pigsy.shield === 16 && !pigsy.status.poison);
+  b.acted = false;
+  const to = b.landings(monk, 'lotus', pigsy)[0];
+  b.act('lotus', pigsy.pos, to);
+  assert.deepEqual(pigsy.pos, to);
 });

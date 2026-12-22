@@ -1,5 +1,5 @@
 // The party page: each hero's gear, stats, abilities and skill web.
-import { FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
+import { ABILITY_SLOTS, FAVOUR, FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { drawGear, firstSlot } from './gear.js';
@@ -73,8 +73,8 @@ export class Party {
       el('div', { className: 'sheet' },
         el('h2', {}, u.name, el('small', { textContent: u.role })), ...this.gear(u),
         editable ? null : el('p', { className: 'quiet', textContent: 'You can change gear and skills on your turn or while exploring.' }),
-        el('h3', { textContent: 'Stats' }), this.stats(u),
-        el('h3', { textContent: 'Abilities' }), this.abilities(u)),
+        el('h3', { textContent: 'Abilities' }), ...this.abilities(u),
+        el('h3', { textContent: 'Stats' }), this.stats(u)),
       this.web(u),
     );
     this.root.querySelector('.sheet').scrollTop = scroll;
@@ -141,11 +141,38 @@ export class Party {
     return el('div', { className: 'webbox' }, purse, svg, info);
   }
 
+  // The four abilities taken into a fight, what else the hero knows, and their heavenly favour.
   abilities(u) {
-    return el('ul', {}, ...u.abilities.map((id) => {
-      const a = this.battle.ability(u, id);
-      return el('li', {}, el('b', { textContent: a.name }), ` ${headline(this.battle, u, id)}, ${whom(a)}, ${reach(a)}. `.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`),
-        el('span', { textContent: `${a.desc} ${a.cooldown ? `Recovers in ${turns(a.cooldown)}.` : 'Every turn.'}` }));
-    }));
+    const { battle } = this;
+    const line = (id) => {
+      const a = battle.ability(u, id);
+      return [
+        el('b', { textContent: a.name }), ` ${headline(battle, u, id)}, ${whom(a)}, ${reach(a)}. `.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`),
+        el('span', { textContent: `${a.desc} ${id === u.blessing ? `The favour bar is at ${u.favour} of ${FAVOUR.full}.` : a.cooldown ? `Recovers in ${turns(a.cooldown)}.` : 'Every turn.'}` }),
+      ];
+    };
+    const can = this.editable && battle.canSwap;
+    const spare = u.known.filter((id) => !u.abilities.includes(id));
+    const picked = Math.min(this.place ?? 1, u.abilities.length - 1);
+    const slots = u.abilities.map((id, i) => {
+      const b = el('button', { type: 'button', disabled: i === 0, onclick: () => { this.place = i; this.render(); } }, el('kbd', { textContent: i + 1 }), el('span', {}, ...line(id)));
+      b.dataset.key = `ability-${i}`;
+      if (i) b.setAttribute('aria-pressed', can && spare.length > 0 && i === picked);
+      return el('li', {}, b);
+    });
+    const others = spare.map((id) => {
+      const b = el('button', { type: 'button', disabled: !can, textContent: `Use in slot ${picked + 1}`, onclick: () => this.change(() => battle.prepare(u, picked, id)) });
+      b.dataset.key = `prepare-${id}`;
+      return el('li', { className: 'spare' }, el('span', {}, ...line(id)), b);
+    });
+    const note = !spare.length ? `A hero takes ${ABILITY_SLOTS} abilities into a fight. Learn more on the skill tree, and choose which to bring.`
+      : can ? 'Click a slot from 2 to 4, then choose what goes in it. Slot 1 is always the main attack.'
+        : "Abilities can't be changed during a fight. Change them while exploring, or while placing heroes.";
+    return [
+      el('p', { className: 'quiet', textContent: note }),
+      el('ol', { className: 'slots' }, ...slots),
+      ...(others.length ? [el('h4', { textContent: 'Also known' }), el('ul', {}, ...others)] : []),
+      el('h4', { textContent: 'Heavenly favour' }), el('ul', {}, el('li', {}, ...line(u.blessing))),
+    ];
   }
 }
