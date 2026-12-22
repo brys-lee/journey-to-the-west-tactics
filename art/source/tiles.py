@@ -4,6 +4,10 @@ Every frame is 64x96. The walkable top face is 64x32 with its centre at
 (32, 64); 16 pixels of rock show below it. Neighbouring tiles sit 48 across
 and 16 down, or 32 straight down, and fit without gaps or overlaps.
 
+The ground, lava, lanterns and pillars of the Burning Temple are in temple.py.
+Their file names (cave_moss, cave_water, cave_brazier) are the ones the game
+already loads: moss is the healing lotus, water is lava, brazier is a lantern.
+
 TILES are flat ground and are drawn first. PROPS are taller things that stand
 on a tile; they use the same frame and are sorted together with the units.
 """
@@ -11,6 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
+import temple
 from pixel import SS, Sprite, ramp
 
 W, H = 64, 96
@@ -114,69 +119,6 @@ def stand(prop, cx, cy, rx, ry, ground=None):
     return im
 
 
-def floor(seed):
-    return base(seed).image(outline=None)
-
-
-def floor_cracked():
-    s = base(21)
-    for pts in ([(14, 58), (24, 62), (30, 60), (38, 66), (50, 69)], [(30, 60), (34, 55), (43, 52)], [(24, 62), (22, 69), (27, 75)]):
-        m = s.stroke(pts, ROCK, 0, clip=top_mask())
-        low = np.roll(m, 1, 0) & ~m & top_mask()
-        s.tone[low] = 5
-    return s.image(outline=None)
-
-
-def moss():
-    s = base(22, level=2.4)
-    rng = np.random.default_rng(5)
-    n = reduce(noise(rng, H, W, 4))
-    m = top_mask() & (n > 0.25)
-    put(s, m, MOSS, 1.9 + light(noise(rng, H, W, 1.2), 0.6) + (n > 0.9) * 0.8, lo=1)
-    p = Sprite(W, H)
-    for x, y, k in ((16, 63, 4), (21, 66, 6), (26, 64, 3), (43, 57, 4), (47, 59, 3), (38, 73, 4)):
-        p.limb([(x, y, 0.9), (x, y - k, 0.8)], BONE, bias=-1)
-        p.blob([(x - 3, y - k), (x, y - k - 3), (x + 3.4, y - k)], MOSS, 2, bias=1)
-        p.px([(x - 1, y - k - 1)], MOSS, 5)
-    return add(s, p)
-
-
-def bones():
-    s = base(23)
-    p = Sprite(W, H)
-    p.limb([(16, 68, 1.2), (27, 72, 1.2)], BONE)
-    p.px([(15, 67), (15, 69), (28, 71), (28, 73)], BONE, 3)
-    for i, x in enumerate((36, 40, 44, 48)):
-        p.limb([(x, 68 - i, 0.9), (x + 1, 60 - i, 1), (x + 5, 58 - i, 0.8)], BONE, bias=-i % 2)
-    p.limb([(33, 69, 1.1), (51, 64, 1.1)], BONE)
-    p.blob([(20, 55), (25, 52), (30, 55), (30, 60), (27, 63), (23, 62), (20, 59)], BONE, 4)
-    p.px([(22, 57), (23, 57), (22, 58), (23, 58), (27, 57), (28, 57), (27, 58), (28, 58), (25, 60), (24, 62), (26, 62)], ROCK, 0)
-    return add(s, p)
-
-
-def rubble():
-    s = base(24, rough=0.7)
-    p = Sprite(W, H)
-    for x, y, r in ((24, 56, 5), (42, 58, 6), (33, 61, 4), (17, 65, 4.5), (49, 66, 4), (29, 70, 6.5), (41, 73, 4)):
-        p.blob([(x - r, y), (x - r * .6, y - r * .8), (x + r * .2, y - r), (x + r, y - r * .3), (x + r * .8, y + r * .5), (x - r * .5, y + r * .6)],
-               STONE, 3, smooth=False, bias=0)
-    return add(s, p)
-
-
-def water(seed):
-    s = base(seed)
-    top = top_mask()
-    rng = np.random.default_rng(seed)
-    n = reduce(noise(rng, H, W, 5))
-    put(s, top, WATER, 1.7 + n * 0.45, lo=0)
-    for _ in range(7):
-        x, y, k = int(rng.integers(8, 48)), int(rng.integers(51, 77)), int(rng.integers(4, 11))
-        s.stroke([(x, y), (x + k, y)], WATER, 3, clip=top)
-        s.stroke([(x + 2, y), (x + k // 2 + 1, y)], WATER, 4, clip=top)
-    s.px([(int(rng.integers(20, 44)), int(rng.integers(54, 72)))], WATER, 5)
-    return s.image(outline=None)
-
-
 def chasm():
     s = base(31)
     top = top_mask()
@@ -199,16 +141,6 @@ def chasm():
     return s.image(outline=None)
 
 
-def wind_vent():
-    s = base(33, level=2.2)
-    top = top_mask()
-    s.blob([(13, 64), (22, 59), (30, 60), (38, 56), (50, 61), (44, 67), (36, 67), (28, 72), (22, 67)], WIND, 4, flat=0, smooth=False)
-    m = s.last
-    lip = np.roll(m, 1, 0) & ~m & top
-    s.rid[lip], s.tone[lip] = s._rid(WIND), 3
-    return s.image(outline=None)
-
-
 def wind():
     w = Sprite(W, H)
     for pts in ([(24, 66, 1.6), (18, 56, 2), (26, 46, 1.8), (22, 37, 1.3), (27, 31, 0.5)],
@@ -217,23 +149,6 @@ def wind():
         w.limb(pts, WIND, line=False)
     w.px([(15, 47), (29, 34), (42, 34), (51, 45), (38, 20), (20, 28)], WIND, 4)
     return w.image(outline=None)
-
-
-def dais():
-    s = base(35, r=STONE, count=6, rough=0.12, level=2.7, face=STONE)
-    top = top_mask()
-    yy, xx = np.mgrid[0:H, 0:W]
-    d = np.hypot((xx - 31), (yy - 63.5) * 2)
-    for a, b, t in ((24, 26, 2), (13, 14.6, 2)):
-        ring = (d >= a) & (d < b) & top
-        put(s, ring, GOLD, np.where(xx + yy * 2 < 158, 3, t))
-    for k in range(8):  # eight trigram marks between the rings
-        a = k * np.pi / 4 + np.pi / 8
-        x, y = 31 + 19 * np.cos(a), 63.5 + 9.5 * np.sin(a)
-        s.stroke([(x - 2, y), (x + 2, y)], GOLD, 3, clip=top)
-        s.stroke([(x - 2, y + 2), (x + (2 if k % 2 else -1), y + 2)], GOLD, 2, clip=top)
-    s.stroke([(27, 62), (31, 60), (35, 63), (32, 67), (28, 66)], WIND, 4, clip=top)
-    return s.image(outline=None)
 
 
 def ledge():
@@ -251,49 +166,6 @@ def wall(seed):
         s.shift([(a, b + 1) for a, b in pts], -1, clip=side)
         s.shift([(x + 2, y + 2), (x + 1, y + 8), (x + 3, y + 14)], -1, clip=side)
     return s.image(outline=None)
-
-
-def spikes(items):
-    p = Sprite(W, H)
-    for x, y, w, h, lean in items:
-        p.blob([(x - w, y), (x - w * .55, y - h * .45), (x + lean, y - h), (x + w * .5, y - h * .5), (x + w, y), (x, y + w * .5)],
-               STONE, w * 0.9, smooth=False, folds=[([(x - w * .2, y), (x + lean, y - h)], 1.2, 1.2)])
-        for k in (0.25, 0.5, 0.7):
-            p.shift([(x - w, y - h * k), (x, y - h * k + 2), (x + w, y - h * k)], -1)
-    return stand(p, 34, 67, 23, 11)
-
-
-def pillar():
-    p = Sprite(W, H)
-    p.blob([(16, 66), (31, 60), (47, 66), (47, 71), (31, 78), (16, 71)], STONE, 3, smooth=False)
-    p.blob([(21, 20), (42, 20), (42, 66), (31, 71), (21, 66)], STONE, 10, smooth=False)
-    for y in (30, 44, 57):  # a dragon coils up the column
-        p.limb([(20, y + 5, 2), (31, y + 5, 2.4), (43, y - 2, 2)], BRONZE)
-        for x in range(23, 42, 4):
-            p.px([(x, y + 4)], BRONZE, 5)
-    p.blob([(16, 14), (31, 8), (47, 14), (47, 19), (31, 26), (16, 19)], STONE, 3, smooth=False, bias=1)
-    p.stroke([(17, 18), (31, 24), (46, 18)], GOLD, 2, clip=True)
-    p.stroke([(37, 60), (34, 64), (37, 68)], STONE, 0)
-    return stand(p, 35, 68, 21, 10)
-
-
-def brazier():
-    yy, xx = np.mgrid[0:H, 0:W]
-    glow = (np.hypot(xx - 31, (yy - 64) * 2) < 25) & top_mask()  # firelight on the floor
-    firelight = np.zeros((H, W, 4), np.uint8)
-    firelight[glow] = (214, 104, 44, 70)
-    p = Sprite(W, H)
-    for a, b in ((22, 20), (40, 42), (31, 31)):
-        p.limb([(a, 54, 1.6), (b, 69 + (4 if a == 31 else 0), 1.4)], BRONZE)
-    p.blob([(17, 45), (45, 45), (41, 54), (31, 58), (21, 54)], BRONZE, 6)
-    p.limb([(17, 45, 1.6), (31, 47, 1.8), (45, 45, 1.6)], BRONZE, bias=1)
-    p.stroke([(23, 51), (31, 54), (39, 51)], GOLD, 3)
-    p.blob([(21, 45), (19, 36), (24, 38), (25, 27), (31, 33), (34, 19), (38, 32), (42, 29), (43, 38), (41, 45), (31, 47)], FIRE, 3, flat=1)
-    p.blob([(23, 45), (24, 37), (28, 38), (33, 27), (36, 37), (39, 37), (39, 45), (31, 46)], FIRE, 3, flat=3, line=False)
-    p.blob([(27, 45), (29, 40), (32, 34), (35, 42), (35, 45)], FIRE, 3, flat=4, line=False)
-    p.blob([(29, 45), (32, 40), (33, 45)], FIRE, 3, flat=5, line=False)
-    p.px([(27, 21), (38, 15), (43, 23), (31, 12)], FIRE, 3)
-    return stand(p, 31, 71, 12, 4, Image.fromarray(firelight))
 
 
 def furnace():
@@ -319,18 +191,18 @@ def furnace():
 
 # name -> (picture, what it is for)
 TILES = {
-    "cave_floor_1": (lambda: floor(11), "floor"),
-    "cave_floor_2": (lambda: floor(12), "floor"),
-    "cave_floor_3": (lambda: floor(13), "floor"),
-    "cave_floor_4": (lambda: floor(14), "floor"),
-    "cave_floor_cracked": (floor_cracked, "floor"),
-    "cave_moss": (moss, "floor"),
-    "cave_bones": (bones, "floor"),
-    "cave_dais": (dais, "floor"),
-    "cave_rubble": (rubble, "rough"),
-    "cave_water_1": (lambda: water(51), "water"),
-    "cave_water_2": (lambda: water(52), "water"),
-    "cave_wind_vent": (wind_vent, "hazard"),
+    "cave_floor_1": (lambda: temple.floor(11), "floor"),
+    "cave_floor_2": (lambda: temple.floor(12), "floor"),
+    "cave_floor_3": (lambda: temple.floor(13), "floor"),
+    "cave_floor_4": (lambda: temple.floor(14), "floor"),
+    "cave_floor_cracked": (temple.cracked, "floor"),
+    "cave_moss": (temple.lotus, "floor"),
+    "cave_bones": (temple.bones, "floor"),
+    "cave_dais": (temple.dais, "floor"),
+    "cave_rubble": (temple.rubble, "rough"),
+    "cave_water_1": (lambda: temple.lava(51), "water"),
+    "cave_water_2": (lambda: temple.lava(52), "water"),
+    "cave_wind_vent": (temple.wind_vent, "hazard"),
     "cave_chasm": (chasm, "pit"),
 }
 
@@ -339,9 +211,9 @@ PROPS = {
     "cave_ledge": (ledge, "high"),
     "cave_wall_1": (lambda: wall(61), "blocked"),
     "cave_wall_2": (lambda: wall(62), "blocked"),
-    "cave_stalagmite_1": (lambda: spikes([(24, 60, 6, 26, 1), (41, 63, 8, 44, -2), (26, 71, 6, 20, 2)]), "blocked"),
-    "cave_stalagmite_2": (lambda: spikes([(43, 59, 5, 22, 1), (28, 65, 9, 38, 3), (44, 70, 6, 17, -1), (17, 68, 4, 12, 0)]), "blocked"),
-    "cave_pillar": (pillar, "blocked"),
-    "cave_brazier": (brazier, "blocked"),
+    "cave_stalagmite_1": (lambda: temple.spikes([(24, 60, 6, 26, 1), (41, 63, 8, 44, -2), (26, 71, 6, 20, 2)], 3), "blocked"),
+    "cave_stalagmite_2": (lambda: temple.spikes([(43, 59, 5, 22, 1), (28, 65, 9, 38, 3), (44, 70, 6, 17, -1), (17, 68, 4, 12, 0)], 4), "blocked"),
+    "cave_pillar": (temple.burning_pillar, "blocked"),
+    "cave_brazier": (temple.lantern, "blocked"),
     "cave_furnace": (furnace, "blocked"),
 }

@@ -54,6 +54,17 @@ Draw in two passes, or floor tiles will cut off the feet of units behind them:
 1. All ground tiles, from the smallest `y` to the largest.
 2. Props and units together, from the smallest `y` to the largest. On the same hex, draw the prop first.
 
+The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/burning_temple.png` is the picture it follows. Some files keep the names the game already loads, so they don't match what they show:
+
+| File | What it shows |
+| --- | --- |
+| `cave_water_1`, `cave_water_2` | Lava |
+| `cave_moss` | A pale lotus alive in the ash, on the hex that heals |
+| `cave_brazier` | A stone lantern |
+| `cave_pillar` | A burning temple pillar |
+
+`source/temple.py` draws these and the rest of the temple's ground.
+
 `kind` in the manifest is a suggestion for the rules: floor, rough, water, hazard, high, pit or blocked. A unit on `cave_ledge` is drawn 16 pixels higher (`lift`). `cave_wind` goes on top of `cave_wind_vent`.
 
 ## Changing the art
