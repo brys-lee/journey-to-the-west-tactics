@@ -124,7 +124,7 @@ def all_effects(manifest):
     for name in effects.PROJECTILES:
         file = f"effects/projectiles/{name}.png"
         save_sheet(effects.projectile(name), file)
-        size, anchor = effects.BOLT
+        size, anchor = effects.BOLTS.get(name, effects.BOLT)
         manifest["projectiles"][name] = {"file": file, "size": list(size), "anchor": list(anchor), "rate": 12}
     for name in effects.STATUSES:
         entry = manifest["statuses"][name] = {"rate": effects.LOOP_RATE}

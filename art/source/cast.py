@@ -28,7 +28,7 @@ class Fig(Sprite):
     """A figure whose parts can be posed. With no rig it is the standing picture."""
     def __init__(s, w, h, x, y, turn):
         super().__init__(w, h);s.turn=-1 if turn else 1;s.base=(40,78,x,y);s.k=(1,1);s.foot=(x,y)
-        s.rig=None;s.A=None;s.rest=None;s.log=[]
+        s.rig=None;s.A=None;s.rest=None;s.log=[];s.many=0;s.food=None
     def raw(s, x, y):   # where a measurement lands before any posing
         px,py,ox,oy=s.base;return ox+(x-px)*s.k[0]*s.turn, oy+(y-py)*s.k[1]
     def pose(s, x, y, A):   # A moves points measured from the feet, as if facing right
@@ -42,6 +42,15 @@ class Fig(Sprite):
         if s.rig is not None:s.A=s.rig.get(name,old)
         yield
         s.A=old
+    @contextmanager
+    def nudge(s, x, y, deg, about=(41,45), name='head'):   # another copy of a part, moved and tilted
+        old,log=s.A,s.log
+        fx,fy=s.foot;px,py=s.raw(*about);px,py=(px-fx)*s.turn,py-fy;k=(s.k[0]+s.k[1])/2
+        a=np.radians(deg);c,n=np.cos(a),np.sin(a)
+        tilt=np.array([[c,-n,px-c*px+n*py+x*k],[n,c,py-n*px-c*py+y*k],[0,0,1]])
+        s.A=s.rig[name]@tilt;s.log=list(log)
+        yield
+        s.A,s.log=old,log
     def _hairs(s, hairs):   # fur keeps the places it has in the standing picture
         fx,fy=s.foot
         if s.rest is None:s.log.append([(x-fx,y-fy,d,n) for x,y,d,n in hairs]);return hairs
@@ -187,6 +196,7 @@ def figure(s,v,near,c,rig=None):
     P=lambda q,b:pauldron(s,q,sh,b,c.get('trim',GO)) if sh else None
     def weapon(*a):
         with s.part('weapon'):c['weapon'](s,*a)
+    if rig and s.many:more_arms(s,c,grip,s.many)
     if v=='f':
         if 'behind' in c:c['behind'](s,v)
         c['lower'](s,v)
@@ -208,10 +218,26 @@ def figure(s,v,near,c,rig=None):
         P([(46,41),(54,42),(60,50),(56,54),(47,52),(44,46)],0)
     if 'neck' in c:c['neck'](s,v)
     body=s.base,s.k;s.scale(*c.get('head_size',(1,1)),41,45)
+    if rig and s.many>.4:   # two more faces, one looking out past each ear
+        for x in(-1,1):
+            with s.nudge(x*15*s.many,1,x*13*s.many):c['head'](s,v)
     with s.part('head'):c['head'](s,v)
     if rig and s.over:   # an empty hand lifted to the face goes in front of it
         s.base,s.k=body
         arm(s,([(51,46,3.2),(56,53,2.8),(55,59,2.3)] if near else [(31,47,3.6),(24,54,3),(26,61,2.4)]) if v=='f' else [(29,46,3.2),(24,53,2.8),(24,59,2.3)] if near else [(51,47,3.6),(57,54,3),(55,61,2.4)],c,0,free)
+    if rig and s.food:
+        with s.part('body'):bun(s,*s.food)
+def more_arms(s,c,grip,grow):
+    """Three Heads, Six Arms: four extra arms fan out behind, each with a weapon of its own."""
+    for side,out,up,deg in((-1,13,-9,-62),(1,13,-9,62),(-1,17,5,-104),(1,17,5,104)):
+        x0,y0=41+side*8,46;x,y=x0+side*out*grow,y0+up*grow
+        with s.nudge(x-grip[0],y-grip[1],deg*grow,grip,'body'):c['weapon'](s,grip[0],11,84,grip[1])
+        s.limb([(x0,y0,3.2),(x0+(x-x0)*.6,y0+(y-y0)*.4+2,2.9),(x,y,2.4)],c['sleeve'],bias=-1);s.ell(x,y+1,2.8,2.6,c['hand'],bias=-1)
+def bun(s,x,y,bites):
+    """Pigsy's snack: a steamed bun, less of it each time."""
+    s.ell(x,y,5,4.4,CRM,bias=1)
+    if bites<2:s.px([(int(x),int(y)-3),(int(x)-1,int(y)-2),(int(x)+1,int(y)-2)],SAF,2)
+    for i in range(bites):s.ell(x+3.4-i*3,y-2.5,2.3,2.3,SAF,line=False,flat=2)
 def scarf(r):return lambda s,v:s.limb([(33,44,2.4),(42,46.5,2.8),(50,43,2.2)] if v=='f' else [(31,44,2.3),(41,47,2.8),(50,44,2.3)],r,bias=1)
 
 
