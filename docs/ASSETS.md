@@ -190,6 +190,7 @@ The player can beat the two seal keepers in either order, so neither one's scene
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
 - **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once.
+- **Ability sounds**, `sound/sfx/abilities/<ability id>.mp3`. Each one plays in place of the shared effect below. Potions borrow the sound of the ability whose art they use.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 
 | Name | Heard when |

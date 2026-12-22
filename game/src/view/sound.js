@@ -54,6 +54,11 @@ export class Sound {
     else this.standIn(name, () => effect(name), effectVolume());
   }
 
+  // Plays an ability's own sound, or the shared one where it has none.
+  ability(id, shared) {
+    this.play(this.has(`sfx-ability-${id}`) ? `ability-${id}` : shared);
+  }
+
   music(name) {
     if (this.playing === name) return;
     this.track?.stop();
