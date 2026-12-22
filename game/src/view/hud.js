@@ -3,6 +3,7 @@ import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
+import { when } from './save.js';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -266,12 +267,29 @@ export class Hud {
   }
 
   // Resolves when the panel is closed, by its button or by Esc.
-  panel(title, body, action) {
+  panel(title, body, action, other) {
     const p = $('#panel');
     if (p.open) return Promise.resolve();
-    p.replaceChildren(el('h1', { textContent: title }), ...body, el('button', { type: 'button', textContent: action, onclick: () => p.close() }));
+    p.returnValue = '';
+    p.replaceChildren(
+      el('h1', { textContent: title }), ...body,
+      el('button', { type: 'button', textContent: action, onclick: () => p.close() }),
+      ...(other ? [el('button', { type: 'button', className: 'other', textContent: other, onclick: () => p.close('other') })] : []),
+    );
     p.showModal();
-    return new Promise((done) => p.addEventListener('close', done, { once: true }));
+    return new Promise((done) => p.addEventListener('close', () => done(p.returnValue), { once: true }));
+  }
+
+  // Whether to carry on with the saved game.
+  async showSaved({ at, battle }) {
+    const fight = battle.camps.find((c) => c.state === 'awake');
+    const beaten = battle.camps.filter((c) => c.state === 'beaten').length;
+    const choice = await this.panel('Black Wind Mountain', [
+      el('p', { textContent: `You have a saved game from ${when(at)}.` }),
+      el('p', { textContent: `${fight ? `In a fight with ${fight.name.replace(/^The /, 'the ')}` : 'Exploring the cave'}, with ${beaten} of ${battle.camps.length} demon camps beaten.` }),
+      el('p', { textContent: 'Starting a new game replaces it.' }),
+    ], 'Continue', 'New game');
+    return choice !== 'other';
   }
 
   showHelp(first) {
@@ -290,6 +308,7 @@ export class Hud {
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
       `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
+      'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
     return this.panel(

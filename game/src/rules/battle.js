@@ -8,15 +8,20 @@ import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear
 import { SKILLS } from './skills.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
 
-function randomFrom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// The next random number. Where the dice have got to is kept on the battle, so a saved game rolls on from the same place.
+function roll(battle) {
+  const a = battle.dice = (battle.dice + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+
+// Raise this when a change to the rules means that older saved games can't be carried on.
+const SAVE_VERSION = 1;
+
+// JSON has no sets and no infinity.
+const pack = (k, v) => (v instanceof Set ? { $set: [...v] } : v === Infinity ? { $endless: true } : v);
+const unpack = (k, v) => (v?.$set ? new Set(v.$set) : v?.$endless ? Infinity : v);
 
 const asHex = (k) => {
   const [c, r] = k.split(',').map(Number);
@@ -26,7 +31,8 @@ const asHex = (k) => {
 export class Battle {
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
-    this.random = randomFrom(seed);
+    this.dice = seed >>> 0;
+    this.random = () => roll(this);
     this.units = [];
     this.now = 0;
     // Every camp is hidden, then awake once it is found, then beaten.
@@ -46,6 +52,29 @@ export class Battle {
     // Demons stand in their camps from the start, but take no part until they notice the heroes.
     this.waiting = this.camps.flatMap((c) => c.units.map(([id, pos]) => ({ ...this.make(id, pos), camp: c.id })));
     this.known = new Set(); // hexes that a hero has seen
+  }
+
+  // ---- saving ----
+
+  // Everything about the battle as text. The map isn't in it, only enough to tell if it has changed since.
+  save() {
+    const { place, random, active, ...rest } = this;
+    return JSON.stringify({ version: SAVE_VERSION, map: [place.map, place.heights], active: active?.uid, rest }, pack);
+  }
+
+  // The battle a text from save() describes, or null if it no longer fits the game.
+  static load(text, place) {
+    const { version, map, active, rest } = JSON.parse(text, unpack);
+    const battle = new Battle(1, place);
+    if (version !== SAVE_VERSION || JSON.stringify(map) !== JSON.stringify([battle.place.map, battle.place.heights])) return null;
+    Object.assign(battle, rest);
+    battle.active = battle.unit(active) ?? null;
+    const units = [...battle.units, ...battle.waiting];
+    const known = units.every((u) => UNITS[u.id]
+      && u.abilities.every((id) => ABILITIES[id])
+      && Object.values(u.gear).every((id) => !id || ITEMS[id])
+      && [...u.skills].every((id) => SKILLS[u.id].some((s) => s.id === id)));
+    return known && battle.active && [...battle.bag, ...battle.unfound].every((id) => ITEMS[id]) ? battle : null;
   }
 
   // ---- looking things up ----

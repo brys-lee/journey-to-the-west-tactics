@@ -783,3 +783,47 @@ test('a fight starts exactly when the leader steps inside the border around a ca
     assert.ok(!b.exploring);
   }
 });
+
+test('a saved game carries on exactly as it would have without stopping', () => {
+  let b = new Battle(5);
+  let copy = null;
+  b.start();
+  const kinds = new Set();
+  for (let i = 0; i < 400 && !b.result; i++) {
+    // Now and then the copy is thrown away and read back from text.
+    if (i % 7 === 0) {
+      const text = b.save();
+      copy = Battle.load(text);
+      assert.equal(copy.save(), text);
+      assert.equal(copy.active, copy.unit(b.active.uid), 'whoever is acting is one of the units, not a copy');
+      kinds.add(b.placing ? 'placing' : b.exploring ? 'exploring' : b.active.side);
+    }
+    const step = (x) => {
+      if (x.placing) return x.begin();
+      if (x.exploring) {
+        spend(x);
+        return x.travel(chooseWay(x));
+      }
+      const plan = chooseTurn(x);
+      return [...(plan.move ? x.move(plan.move) : []), ...(plan.ability && !x.result ? x.act(plan.ability, plan.hex, plan.to) : []), ...(x.result ? [] : x.endTurn())];
+    };
+    assert.deepEqual(step(copy), step(b));
+  }
+  assert.ok(b.result);
+  assert.ok(kinds.has('exploring') && kinds.has('hero'), [...kinds].join());
+});
+
+test('a saved game that no longer fits is passed over', () => {
+  const b = new Battle(3);
+  b.start();
+  const change = (f) => {
+    const data = JSON.parse(b.save());
+    f(data);
+    return Battle.load(JSON.stringify(data));
+  };
+  assert.ok(change(() => {}));
+  assert.equal(change((d) => { d.version = 0; }), null);
+  assert.equal(change((d) => { d.map[0][5] = d.map[0][4]; }), null);
+  assert.equal(change((d) => { d.rest.units[0].abilities[0] = 'gone'; }), null);
+  assert.equal(change((d) => { d.rest.bag.push('gone'); }), null);
+});

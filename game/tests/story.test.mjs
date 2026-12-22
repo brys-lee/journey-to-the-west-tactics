@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { combine, pages, scenesAt } from '../src/story/script.js';
 import { CAMPS, UNITS } from '../src/rules/data.js';
+import { clearGround } from '../src/view/cutout.js';
 
 const read = async (file) => JSON.parse(await readFile(new URL(`../../${file}`, import.meta.url), 'utf8'));
 const sample = await read('game/src/story/black-wind-mountain.sample.json');
@@ -51,4 +52,35 @@ test('demons face heroes, heroes alone talk across, and narration has no speaker
   assert.deepEqual(say('pigsy', 'sandy', 'pigsy', 'tripitaka'), [['pigsy', null, 'left'], ['pigsy', 'sandy', 'right'], ['pigsy', 'sandy', 'left'], ['pigsy', 'tripitaka', 'right']]);
   assert.deepEqual(say(undefined, 'guanyin').map((p) => p[2]), [null, null]);
   assert.deepEqual(pages({ title: 'T', goal: 'G', lines: [{ text: 'x' }] }, faces).map((p) => p.kind), ['title', 'narration', 'goal']);
+});
+
+// A 12 x 12 picture: ground everywhere, but for a bright box with a ground-coloured patch inside it.
+function portrait(ground) {
+  const data = new Uint8ClampedArray(12 * 12 * 4);
+  for (let i = 0; i < 144; i++) {
+    const [x, y] = [i % 12, Math.floor(i / 12)];
+    const box = x >= 3 && x <= 8 && y >= 4;
+    const patch = x >= 5 && x <= 6 && y >= 6;
+    data.set(box && !patch ? [200, 90, 40, 255] : ground(x, y), i * 4);
+  }
+  return data;
+}
+const alpha = (data, x, y) => data[(y * 12 + x) * 4 + 3];
+
+test('a portrait loses its plain background, but not dark clothes of the same colour', () => {
+  const data = portrait((x) => [20 + (x % 2), 19, 19, 255]);
+  assert.equal(clearGround(data, 12, 12), true);
+  assert.equal(alpha(data, 0, 0), 0);
+  assert.equal(alpha(data, 10, 11), 0);
+  assert.equal(alpha(data, 4, 8), 255);
+  assert.equal(alpha(data, 5, 11), 255);
+});
+
+test('a portrait that is already cut out, or has a painted scene behind it, is left alone', () => {
+  for (const ground of [() => [0, 0, 0, 0], (x, y) => [x * 20, y * 20, 90, 255]]) {
+    const data = portrait(ground);
+    const before = data.slice();
+    assert.equal(clearGround(data, 12, 12), false);
+    assert.deepEqual(data, before);
+  }
 });

@@ -84,7 +84,7 @@ Each file has 6 frames across and 2 rows. The top row goes behind the character 
 
 ### Portraits (optional)
 
-Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. On the story screens its edges fade out, so give it a nearly black background and keep the face near the middle.
+Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. The story screens cut the character out, so that no dark square shows. Either give the picture a clear background, or paint one plain dark colour behind the character with no glow, gradient or shadow, and the game removes it. The character should look to the right, and be cut off only by the left and bottom edges.
 
 ### The map
 
@@ -107,7 +107,7 @@ Story screens can have a full-screen picture behind the portraits. Add them unde
 "backdrops": { "monastery_fire": { "file": "backdrops/monastery_fire.png" } }
 ```
 
-The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. Until they have pictures, the first three are blurred drawings made in code, and the last is a piece of `art/previews/burning_temple.png`.
+The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. It has pictures for them in `game/src/story/`, along with a portrait of Guanyin. The first three and Guanyin were made in Leonardo.ai on its free plan. Yours replace them when they are in the manifest.
 
 ## Dialogue: `story/black-wind-mountain.json`
 

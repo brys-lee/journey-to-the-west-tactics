@@ -79,6 +79,9 @@ function measure(image, w, h) {
   return { top, middle: n ? head.reduce((t, r) => t + r.sum, 0) / n : w / 2 };
 }
 
+// Units are drawn a little under size, so that more of the ground behind them can be seen.
+const SMALLER = 0.88;
+
 // Works out how to draw every unit: { key, scale, anchor, size, top, middle, animated, views, sheets, lands }.
 // Also sets up the animations for abilities, things that fly, and statuses.
 export function prepare(scene) {
@@ -108,7 +111,7 @@ export function prepare(scene) {
     const size = real ? a.size : [frameSize(id), frameSize(id)];
     const anchor = real ? a.anchor : [size[0] / 2, feet(id)];
     scene.kit[id] = {
-      key, size, anchor, scale: real ? 1 : 2, animated: !!sheet,
+      key, size, anchor, scale: (real ? 1 : 2) * SMALLER, animated: !!sheet,
       // Pictures from four directions: down_left, down_right, up_left and up_right.
       views: real && !sheet && Object.keys(a.views ?? {}).length === 4 && Object.keys(a.views).every((v) => textures.exists(`art-${id}-${v}`)),
       ...measure(textures.get(key).getSourceImage(), ...size),

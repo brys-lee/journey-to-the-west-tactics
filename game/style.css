@@ -177,6 +177,7 @@ button:disabled kbd { color: inherit; }
 #panel ul { margin: 0 0 20px; padding-left: 20px; }
 #panel li { margin-bottom: 7px; }
 #panel button { background: var(--cassock); border-color: var(--cassock); font-size: calc(18px * var(--text)); }
+#panel button.other { margin-left: 10px; background: none; border-color: var(--stone-edge); }
 
 #items { width: min(1280px, 98vw); max-width: none; height: 94vh; max-height: none; padding: 0; color: var(--bone); background: var(--stone); border: 1px solid var(--stone-edge); border-top: 4px solid var(--cassock); }
 #items[open] { display: flex; flex-direction: column; }
@@ -195,6 +196,8 @@ button:disabled kbd { color: inherit; }
 #items ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(340px * var(--text))), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 #items li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 12px 14px; font-size: calc(15px * var(--text)); line-height: 1.35; background: radial-gradient(circle at 40px 40px, color-mix(in srgb, var(--r) 20%, #12101a), #12101a 45%); border: 1px solid color-mix(in srgb, var(--r) 40%, #12101a); border-radius: 3px; }
 #items li :is(svg, img) { width: 48px; height: 48px; image-rendering: pixelated; }
+#items li.hidden { background: #12101a; }
+#items li.hidden :is(svg, img) { filter: brightness(0) invert(.3); }
 #items li b { font-size: calc(17px * var(--text)); font-weight: 600; color: var(--r); }
 #items li small { margin-left: 8px; color: var(--ash); }
 #items .bonus { color: var(--hero); }
