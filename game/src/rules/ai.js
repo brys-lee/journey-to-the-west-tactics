@@ -1,5 +1,6 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
+import { POTIONS, SCROLLS } from './data.js';
 import { SKILLS } from './skills.js';
 import { ITEMS, SLOTS, partsFor } from './gear.js';
 import { key, same, neighbours, distance } from './hex.js';
@@ -34,7 +35,8 @@ function worth(battle, u, id, hex, from) {
     if (u.status.taunt && t.side !== u.side && t.uid !== u.status.taunt.by) v *= 0.05;
     total += v;
   }
-  return total;
+  // A potion is gone once it is used, so it has to be worth more.
+  return a.potion ? total * 0.7 : total;
 }
 
 export function chooseTurn(battle) {
@@ -51,7 +53,7 @@ export function chooseTurn(battle) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
     const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from);
-    for (const id of u.blessing && battle.ready(u, u.blessing) ? [...u.abilities, u.blessing] : u.abilities) {
+    for (const id of [...u.abilities, ...[u.blessing, ...POTIONS].filter((x) => x && battle.ready(u, x))]) {
       const a = battle.ability(u, id);
       if (a.leap) continue;
       const spots = a.target === 'self' ? [from]
@@ -108,6 +110,8 @@ export function spend(battle) {
   for (const u of heroes) {
     for (const s of SKILLS[u.id]) if (battle.canLearn(u, s.id)) battle.learn(u, s.id);
   }
+  const fighter = heroes.find((u) => u.id === 'monkey_king');
+  if (battle.canSwap) for (const id of Object.keys(SCROLLS)) while (battle.pack[id] > 0) battle.read(fighter, id);
   for (const id of [...battle.bag]) {
     const places = heroes.flatMap((u) => Object.keys(SLOTS).filter((s) => SLOTS[s].takes === ITEMS[id].slot).map((slot) => ({ u, slot, gain: itemWorth(u, id) - itemWorth(u, u.gear[slot]) })));
     const best = places.reduce((a, b) => (b.gain > a.gain ? b : a));

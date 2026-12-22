@@ -66,6 +66,12 @@ Still needed: `current`, water coiling round a demon and lifting it (it borrows 
 
 `projectiles` has a looping strip of 6 frames for each ability that hits one target from a distance, in the same format without `under`. Draw it pointing right. The game turns it towards the target, then plays the ability's effect.
 
+### Items, potions and scrolls
+
+Each item's picture is `art/items/<id>.png`, 48 by 48 like the others. Six new items still need one: `ferry_girdle`, `road_boots`, `palm_wraps`, `tortoise_wine`, `dragonwell_flask` and `morning_dew`. They are described in `game/src/rules/gear.js`.
+
+Potions and scrolls go in `art/finds/<id>.png`. `elixir` and `peach` are in use. Still needed: `tea`, `tiger_wine`, `turtle_soup`, `incense`, `viper_jar`, `mud_jar`, `common_scroll`, `uncommon_scroll`, `rare_scroll`, `epic_scroll` and `heavenly_scroll`. `iron` and `merit` aren't used any more. Potions are described in `game/src/rules/data.js`.
+
 ### Statuses
 
 `statuses` has a loop for `bind`, `slow`, `taunt`, `guard`, `frenzy`, `poison` and `shield`:

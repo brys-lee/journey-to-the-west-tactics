@@ -1,6 +1,7 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { BASICS, EVERYWHERE, FAVOUR, STATUS } from '../rules/data.js';
+import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS } from '../rules/data.js';
 import { drawFace } from './assets.js';
+import { picture } from './gear.js';
 import { keyName } from './settings.js';
 
 export const $ = (sel) => document.querySelector(sel);
@@ -26,6 +27,9 @@ export const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 // The three things that tell abilities apart: how much, to whom, and how far.
 export function headline(battle, u, id) {
   const a = battle.ability(u, id);
+  if (a.share) return `Heals ${Math.round(a.share * 100)}%`;
+  if (a.potion && a.cure) return `Cures, heals ${a.heal}`;
+  if (a.potion && !a.heal) return a.effects.map((e) => `${STATUS[e.type].name} ${turns(e.turns)}`).join(', ');
   if (a.heal) return `Heals ${battle.healing(u, id)}${a.revive ? ' and raises the fallen' : ''}`;
   if (a.shield) return `Blocks ${a.shield} damage`;
   if (a.summon) return 'Summons an ally';
@@ -101,7 +105,8 @@ export class Hud {
     for (const li of document.querySelectorAll('#order li')) li.classList.toggle('lit', li.dataset.uid === String(uid));
   }
 
-  setActive(battle, { armed, yours, leading, placing }) {
+  // packed: the cards show the party's potions in place of the hero's abilities.
+  setActive(battle, { armed, yours, leading, placing, packed }) {
     const u = battle.active;
     const statuses = statusLine(u);
     const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
@@ -138,21 +143,36 @@ export class Hud {
       favour.onmouseleave = favour.onblur = () => this.detail();
     }
     $('#basics').replaceChildren(...[favour].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
-    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : u.abilities.map((id, i) => {
+    const held = POTIONS.filter((id) => battle.pack[id] > 0);
+    const cards = (packed ? held : u.abilities).map((id, i) => {
       const a = battle.ability(u, id);
       const wait = u.cooldowns[id];
-      const b = el('button', { type: 'button', onclick: () => this.on.arm(id) },
-        el('b', {}, a.name, el('kbd', { textContent: keyName(`ability${i + 1}`) })),
+      const number = i < 5 ? el('kbd', { textContent: keyName(`ability${i + 1}`) }) : null;
+      const b = el('button', { type: 'button', onclick: () => this.on.arm(id) }, ...(packed ? [
+        picture(id),
+        el('b', {}, `${a.name} x${battle.pack[id]}`, number),
+        el('strong', { textContent: headline(battle, u, id) }),
+      ] : [
+        el('b', {}, a.name, number),
         el('strong', { textContent: headline(battle, u, id) }),
         el('span', { textContent: `${whom(a)}, ${reach(a)}` }),
-        el('span', { className: 'wait', textContent: wait > 0 ? `Ready in ${turns(wait)}` : '' }));
+        el('span', { className: 'wait', textContent: wait > 0 ? `Ready in ${turns(wait)}` : '' }),
+      ]));
       // Not truly disabled, so that it can still be pointed at and read.
       b.setAttribute('aria-disabled', !yours || battle.acted || wait > 0);
       b.setAttribute('aria-pressed', armed === id);
       b.onmouseenter = b.onfocus = () => this.detail(battle, u, id);
       b.onmouseleave = b.onblur = () => this.detail();
       return b;
-    })));
+    });
+    // The bag of potions stands beside the abilities, since using one takes the same place in a turn.
+    const count = held.reduce((t, id) => t + battle.pack[id], 0);
+    const bag = el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
+      el('b', {}, packed ? 'Abilities' : 'Potions', el('kbd', { textContent: keyName('pack') })), el('span', { textContent: packed ? 'Go back' : `${count} in the bag` }));
+    bag.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
+    bag.setAttribute('aria-pressed', !!packed);
+    $('#abilities').classList.toggle('packed', !!packed);
+    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : [...cards, ...(u.summoned ? [] : [bag])]));
     this.detail();
   }
 
@@ -166,7 +186,8 @@ export class Hud {
     this.explain(a, [
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
       [
-        id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
+        a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
+        a.potion ? `For ${whom(a)}, ${reach(a)}`.toLowerCase().replace('for', 'For') : null,
         a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
         a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
       ].filter(Boolean).join('. ') + '.',
@@ -256,6 +277,7 @@ export class Hud {
     const rules = [
       'While no demons are about, click any ground you can see to walk the whole party there. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
+      'The red border on the ground shows where a demon camp will notice you. Step inside it and the fight starts. During a fight, the borders around other camps shrink.',
       'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       `Each hero can call on one god. Fighting fills their favour bar, and when it is full, press ${keyName('favour')} for a heavenly favour. The bar carries over between fights.`,
@@ -266,6 +288,7 @@ export class Hud {
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items, and merit for every hero to spend on their own skills. You can undo a skill until you close the page.',
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as mushrooms or lava, to see what it does. The White Dragon Horse can drop a demon in lava.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
+      `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
     return this.panel(

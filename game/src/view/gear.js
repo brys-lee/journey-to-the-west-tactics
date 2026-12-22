@@ -1,4 +1,5 @@
 // The gear on the party page: a hero's slots laid out like a body, and what fits the one that is picked.
+import { SCROLLS } from '../rules/data.js';
 import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
 import { shape } from './web.js';
 import { el } from './hud.js';
@@ -43,12 +44,32 @@ export function drawing(slot, id) {
   return img;
 }
 
+// Potions and scrolls: their own picture, or a plain coloured gourd or scroll until one is drawn.
+const TINTS = {
+  red_elixir: '#d8433b', peach: '#f0a08a', tea: '#8fc27a', tiger_wine: '#e39a35', turtle_soup: '#4f8f86', incense: '#a58bd6', viper_jar: '#8bbf3f', mud_jar: '#8a6a48',
+  common_scroll: '#b9b4c4', uncommon_scroll: '#7cc88a', rare_scroll: '#6fa8ee', epic_scroll: '#bd8cf5', heavenly_scroll: '#f3c654',
+};
+const GOURD = ['M21 6h6v7c0 3 6 4 6 10 0 3-2 4-2 6 5 3 7 7 5 11-2 3-6 4-12 4s-10-1-12-4c-2-4 0-8 5-11 0-2-2-3-2-6 0-6 6-7 6-10z', 'M20 4h8v4h-8zM17 28h14v2H17z'];
+const SCROLL = ['M10 10h28v28H10z', 'M7 7h34v5H7zM7 36h34v5H7zM16 18h16v2H16zM16 23h16v2H16zM16 28h10v2H16z'];
+const undrawn = new Set(); // so that a missing picture is looked for only once
+export function picture(id) {
+  const [under, over] = SCROLLS[id] ? SCROLL : GOURD;
+  const plain = shape('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true', class: 'bottle' }, shape('path', { d: under, fill: TINTS[id] }), shape('path', { d: over, fill: '#1b1826' }));
+  if (undrawn.has(id)) return plain;
+  const img = el('img', { src: `art/finds/${id === 'red_elixir' ? 'elixir' : id}.png`, alt: '' });
+  img.onerror = () => {
+    undrawn.add(id);
+    img.replaceWith(plain);
+  };
+  return img;
+}
+
 const fits = (battle, slot) => (SLOTS[slot].fixed ? [] : battle.bag.filter((id) => ITEMS[id].slot === SLOTS[slot].takes));
 
 // What an item does for this hero, with the class bonus dimmed when it isn't theirs.
 function words(battle, u, id) {
   const i = ITEMS[id];
-  const forged = id === u.gear.weapon && u.forged ? ` Star iron: ${Object.entries(battle.weaponStats(u)).map(([k, v]) => `+${v - i.base.stats[k]} ${k === 'str' ? 'Strength' : 'Magic'}`)}.` : '';
+  const forged = id === u.gear.weapon && u.forged ? ` From scrolls: ${Object.entries(battle.weaponStats(u)).map(([k, v]) => `+${v - i.base.stats[k]} ${k === 'str' ? 'Strength' : 'Magic'}`)}.` : '';
   return [
     el('span', { className: 'does', textContent: i.does + forged }),
     i.bonus && el('span', { className: `bonus${i.role === u.role ? ' yours' : ''}`, textContent: `${i.role} bonus: ${i.bonus}` }),

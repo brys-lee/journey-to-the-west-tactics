@@ -1,8 +1,9 @@
 // The party page: each hero's gear, stats, abilities and skill web.
-import { ABILITY_SLOTS, FAVOUR, FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, MERIT_PER_CAMP, POTIONS, SCROLLS } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
-import { drawGear, firstSlot } from './gear.js';
+import { ITEMS } from '../rules/gear.js';
+import { drawGear, firstSlot, picture } from './gear.js';
 import { drawWeb, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
 
@@ -73,6 +74,7 @@ export class Party {
       el('div', { className: 'sheet' },
         el('h2', {}, u.name, el('small', { textContent: u.role })), ...this.gear(u),
         editable ? null : el('p', { className: 'quiet', textContent: 'You can change gear and skills on your turn or while exploring.' }),
+        el('h3', { textContent: 'Potions and scrolls' }), ...this.pack(u),
         el('h3', { textContent: 'Abilities' }), ...this.abilities(u),
         el('h3', { textContent: 'Stats' }), this.stats(u)),
       this.web(u),
@@ -84,7 +86,7 @@ export class Party {
   stats(u) {
     return el('table', {}, el('tbody', {}, ...STATS.map(([k, name, what]) => {
       const total = k === 'hp' ? u.maxHp : u[k];
-      const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills'], [k === 'hp' ? u.peaches * FINDS.peach.amount : 0, 'peaches']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
+      const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
       return el('tr', {}, el('th', { scope: 'row', textContent: name }), el('td', { className: 'number', textContent: show(k, total) }),
         el('td', {}, what, from ? el('em', { textContent: ` (${from})` }) : null));
     })));
@@ -139,6 +141,38 @@ export class Party {
       purse.append(undo, el('small', { textContent: 'Kept for good when you close this page' }));
     }
     return el('div', { className: 'webbox' }, purse, svg, info);
+  }
+
+  // The potions and scrolls all five share, and what this hero could do with them now.
+  pack(u) {
+    const { battle } = this;
+    const row = (id, name, text, label, reason, use) => {
+      const b = el('button', { type: 'button', disabled: !this.editable || !!reason, title: reason ?? '', textContent: label, onclick: use });
+      b.dataset.key = `use-${id}`;
+      return el('li', {}, picture(id), el('span', {}, el('b', { textContent: `${name} x${battle.pack[id]}` }), el('small', { textContent: text })), b);
+    };
+    const potions = POTIONS.filter((id) => battle.pack[id] > 0).map((id) => {
+      const a = ABILITIES[id];
+      const heals = a.heal || a.share;
+      return row(id, a.name, a.desc, heals ? 'Drink' : 'In a fight', battle.cantDrink(u, id), () => this.change(() => {
+        this.said = `${u.name} recovers ${battle.drink(u, id).amount} health.`;
+      }));
+    });
+    const weapon = ITEMS[u.gear.weapon];
+    const stat = weapon.base.stats.str ? 'Strength' : 'Magic';
+    const scrolls = Object.entries(SCROLLS).filter(([id]) => battle.pack[id] > 0).map(([id, s]) => row(id, s.name,
+      `${Math.round(s.chance * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
+      'Read', battle.canSwap ? null : "Scrolls can't be read during a fight", () => this.change(() => {
+        this.said = battle.read(u, id) ? `It worked. ${weapon.name}: +${s.amount} ${stat}.` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
+      })));
+    const { said } = this;
+    this.said = null;
+    return [
+      el('p', { className: 'quiet', textContent: 'Shared by all five. In a fight, using a potion takes the place of an attack. Scrolls are for outside fights.' }),
+      said ? el('p', { className: 'said', role: 'status', textContent: said }) : null,
+      el('ul', { className: 'pack' }, ...potions, ...scrolls),
+      potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests and pouches hold more.' }),
+    ].filter(Boolean);
   }
 
   // The four abilities taken into a fight, what else the hero knows, and their heavenly favour.

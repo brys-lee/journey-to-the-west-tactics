@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, MERIT_FIND, SCROLLS, STARTING_PACK, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -38,6 +38,7 @@ export class Battle {
     this.result = null;
     this.count = 0;
     this.bag = [];
+    this.pack = { ...STARTING_PACK }; // how many of each potion and scroll the party has
     this.loot = [];
     this.unfound = [...FINDABLE];
     for (const id of HEROES) this.add(id, place.start[id]);
@@ -204,13 +205,14 @@ export class Battle {
   // ---- abilities ----
 
   ready(u, id) {
+    if (ABILITIES[id].potion) return u.side === 'hero' && !u.summoned && this.pack[id] > 0;
     return id === u.blessing ? u.favour >= FAVOUR.full : !u.cooldowns[id];
   }
 
   // Why this ability can't be used on this hex, or null when it can.
   blocked(u, id, hex, from = u.pos) {
     const a = this.ability(u, id);
-    if (!this.ready(u, id)) return id === u.blessing ? 'The favour bar is not full yet' : 'Still recovering';
+    if (!this.ready(u, id)) return a.potion ? 'None left' : id === u.blessing ? 'The favour bar is not full yet' : 'Still recovering';
     if (a.target === 'self') return same(hex, from) ? null : 'Use it on yourself';
     if (distance(from, hex) > a.range) return 'Out of range';
     let at = this.unitAt(hex);
@@ -248,8 +250,10 @@ export class Battle {
     return best;
   }
 
-  healing(u, id) {
-    return this.ability(u, id).heal + Math.round(this.stat(u, 'mag') / 2);
+  healing(u, id, target) {
+    const a = this.ability(u, id);
+    if (a.potion) return a.share ? Math.round(target.maxHp * a.share) : a.heal;
+    return a.heal + Math.round(this.stat(u, 'mag') / 2);
   }
 
   // Damage before flanking, high ground and critical hits.
@@ -278,7 +282,7 @@ export class Battle {
         out.critChance = u.crit;
         out.kills = out.damage >= target.hp + target.shield;
       }
-      if (a.heal) out.heal = Math.min(target.maxHp - target.hp, this.healing(u, id));
+      if (a.heal || a.share) out.heal = Math.min(target.maxHp - target.hp, this.healing(u, id, target));
       if (a.shield) out.shield = a.shield;
       return out;
     });
@@ -360,9 +364,9 @@ export class Battle {
     this.refit(u);
   }
 
-  // What the hero's weapon adds, with any star iron worked into it.
+  // What the hero's weapon adds, with what scrolls have written into it.
   weaponStats(u) {
-    return Object.fromEntries(Object.entries(ITEMS[u.gear.weapon].base.stats).map(([k, v]) => [k, v + u.forged * FINDS.iron.amount]));
+    return Object.fromEntries(Object.entries(ITEMS[u.gear.weapon].base.stats).map(([k, v]) => [k, v + u.forged]));
   }
 
   // What everything the hero wears adds to one stat.
@@ -376,7 +380,7 @@ export class Battle {
     return this.learned(u).reduce((t, s) => t + (s.stats[stat] ?? 0), 0);
   }
 
-  // Works out a hero's stats again from their own, their items, their skills and any peaches eaten.
+  // Works out a hero's stats again from their own, their items, and their skills.
   refit(u) {
     const total = (k) => UNITS[u.id][k] + this.fromItems(u, k) + this.fromSkills(u, k);
     for (const k of ['str', 'mag', 'def', 'spi', 'spd', 'move', 'crit']) u[k] = total(k);
@@ -384,7 +388,7 @@ export class Battle {
     u.known = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
     const kept = u.abilities.filter((id) => u.known.includes(id));
     u.abilities = [...kept, ...u.known.filter((id) => !kept.includes(id))].slice(0, ABILITY_SLOTS);
-    const gained = total('hp') + u.peaches * FINDS.peach.amount - u.maxHp;
+    const gained = total('hp') - u.maxHp;
     u.maxHp += gained;
     u.hp = Math.min(u.maxHp, u.hp);
     return gained;
@@ -446,25 +450,49 @@ export class Battle {
     const odds = Object.entries(LOOT[kind].odds);
     let roll = this.random() * odds.reduce((t, [, n]) => t + n, 0);
     let [find] = odds.find(([, n]) => (roll -= n) < 0);
-    if (find === 'treasure' && !this.unfound.length) find = 'merit';
-    if (find === 'treasure') {
-      return { find, item: this.draw() };
-    }
-    const { amount } = FINDS[find];
-    if (find === 'merit') u.merit += amount;
-    if (find === 'elixir') u.hp = Math.min(u.maxHp, u.hp + amount);
-    if (find === 'iron') u.forged++;
-    if (find === 'peach') u.peaches++;
-    u.hp += this.refit(u);
-    return { find, amount };
+    if (find === 'treasure' && !this.unfound.length) find = 'red_elixir';
+    if (find === 'treasure') return { find, item: this.draw() };
+    if (find === 'merit') u.merit += MERIT_FIND;
+    else this.pack[find] = (this.pack[find] ?? 0) + 1;
+    return { find };
   }
 
-  // Takes an item that hasn't been found yet out of the pool and into the bag. Rarer ones come up less.
+  // Why a potion can't be taken outside a fight, or null when it can. Only healing makes sense there.
+  cantDrink(u, id) {
+    const a = ABILITIES[id];
+    if (!this.exploring) return this.placing ? 'Wait for your turn' : 'Use it from the bar on your turn';
+    if (!(a.heal || a.share)) return 'For use in a fight';
+    return u.hp < u.maxHp ? null : 'Already at full health';
+  }
+
+  drink(u, id) {
+    const reason = this.pack[id] > 0 ? this.cantDrink(u, id) : 'None left';
+    if (reason) throw new Error(reason);
+    this.pack[id]--;
+    return this.mend(u, this.healing(u, id, u));
+  }
+
+  // Reads a scroll over a hero's weapon, at any time except in the middle of a fight. Returns whether it worked.
+  read(u, id) {
+    if (!this.canSwap) throw new Error("Scrolls can't be read during a fight");
+    if (!(this.pack[id] > 0)) throw new Error('None left');
+    this.pack[id]--;
+    const worked = this.random() < SCROLLS[id].chance;
+    if (worked) {
+      u.forged += SCROLLS[id].amount;
+      this.refit(u);
+    }
+    return worked;
+  }
+
+  // Takes an item that hasn't been found yet out of the pool and into the bag. How rare it is comes first,
+  // so that adding items doesn't change the odds. Kinds with nothing left are out of the running.
   draw() {
-    const odds = (id) => RARITY[ITEMS[id].rarity].odds;
-    let roll = this.random() * this.unfound.reduce((t, id) => t + odds(id), 0);
-    const at = this.unfound.findIndex((id) => (roll -= odds(id)) < 0);
-    const [item] = this.unfound.splice(at, 1);
+    const kinds = Object.keys(RARITY).map((k) => [RARITY[k].odds, this.unfound.filter((id) => ITEMS[id].rarity === k)]).filter(([, ids]) => ids.length);
+    let roll = this.random() * kinds.reduce((t, [n]) => t + n, 0);
+    const [, ids] = kinds.find(([n]) => (roll -= n) < 0);
+    const item = ids[Math.floor(this.random() * ids.length)];
+    this.unfound.splice(this.unfound.indexOf(item), 1);
     this.bag.push(item);
     return item;
   }
@@ -521,12 +549,15 @@ export class Battle {
     const behind = new Set([key(lead.pos), ...path.map(key)]);
     const ahead = seen < 0 || seen > stop ? null : camps.find((steps) => steps.get(key(end)) <= SIGHT);
     const party = this.alive('hero');
+    const alarm = this.alarm();
     lead.pos = { ...end };
     const taken = new Set([key(end)]);
     const near = [...this.stepsTo([end])].filter(([k, n]) => n > 0 && n < 9 && !this.burn(asHex(k))).map(([k, n]) => {
       const { c, r } = asHex(k);
       const closer = ahead && ahead.get(k) < ahead.get(key(end)) ? 6 : 0;
-      return { hex: { c, r }, rank: n - (behind.has(k) ? 0.5 : 0) + closer + (this.ground({ c, r }).turn < 0 ? 9 : 0) };
+      // Only the leader sets off a camp, so the others stay outside until the leader steps in.
+      const early = !ahead && alarm.has(k) ? 20 : 0;
+      return { hex: { c, r }, rank: n - (behind.has(k) ? 0.5 : 0) + closer + early + (this.ground({ c, r }).turn < 0 ? 9 : 0) };
     }).sort((a, b) => a.rank - b.rank);
     for (const u of party.filter((x) => x !== lead)) {
       const { hex } = near.find((x) => !taken.has(key(x.hex)));
@@ -580,6 +611,18 @@ export class Battle {
   }
 
   // Finds the camps and chests near where heroes have been.
+  // Every hex where a hero sets off a camp that hasn't noticed the party yet.
+  alarm() {
+    const out = new Set();
+    for (const camp of this.camps.filter((c) => c.state === 'hidden')) {
+      for (const [k, n] of this.stepsTo(camp.units.map(([, pos]) => pos))) if (n <= this.earshot) out.add(k);
+    }
+    return out;
+  }
+  // How many steps away a camp notices. In the middle of a fight, only a camp close by joins in.
+  get earshot() {
+    return this.exploring ? SIGHT : SIGHT / 2;
+  }
   uncover(places = this.alive('hero').map((u) => u.pos)) {
     const events = this.see(places);
     for (const l of this.loot.filter((x) => x.hidden && this.known.has(key(x.pos)))) {
@@ -589,9 +632,7 @@ export class Battle {
     const heroes = this.alive('hero');
     for (const camp of this.camps.filter((c) => c.state === 'hidden')) {
       const steps = this.stepsTo(camp.units.map(([, pos]) => pos));
-      // In the middle of a fight, only a camp close by joins in.
-      const sight = this.exploring ? SIGHT : SIGHT / 2;
-      if (!heroes.some((u) => steps.get(key(u.pos)) <= sight)) continue;
+      if (!heroes.some((u) => steps.get(key(u.pos)) <= this.earshot)) continue;
       // The first camp to be found starts a fight, so everyone's turns count from now.
       if (this.exploring) for (const u of heroes) u.next = this.now + 1000 / this.stat(u, 'spd');
       const first = this.exploring;
@@ -716,18 +757,16 @@ export class Battle {
   act(id, hex, to) {
     const u = this.active;
     const reason = this.acted || this.result ? 'Already acted' : this.blocked(u, id, hex);
-    if (reason || !(u.abilities.includes(id) || id === u.blessing)) throw new Error(reason ?? 'Unknown ability');
+    if (reason || !(u.abilities.includes(id) || id === u.blessing || ABILITIES[id].potion)) throw new Error(reason ?? 'Unknown ability');
     const a = this.ability(u, id);
     const hits = this.preview(u, id, hex);
     if (a.throw && !this.landings(u, id, hits[0].target).some((h) => same(h, to))) throw new Error('It has to land on an empty hex in reach');
     this.acted = true;
     const called = id === u.blessing;
     if (called) u.favour = 0;
-    const again = a.cooldown > 0 && u.poured < this.perk(u, 'spiritflask');
-    if (again) u.poured++;
-    u.cooldowns[id] = a.cooldown && !again ? a.cooldown + 1 : 0;
+    if (a.potion) this.pack[id]--;
+    else u.cooldowns[id] = a.cooldown ? a.cooldown + 1 : 0;
     const events = [{ t: 'ability', uid: u.uid, id, hex: { ...hex }, leap: !!a.leap, targets: hits.map((h) => h.target.uid) }];
-    if (again) events.push({ t: 'flask', uid: u.uid });
     if (a.revive) events.push(...this.raise(u, a.revive));
     if (a.leap) {
       u.pos = { ...hex };
@@ -798,7 +837,7 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, favour: 0, gear: {}, poured: 0, forged: 0, peaches: 0,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, favour: 0, gear: {}, forged: 0,
     };
     if (STARTING_ITEMS[id]) {
       // Each starting item goes in the first slot it fits, and no other.
@@ -876,9 +915,6 @@ export class Battle {
       u.shield = 0;
       events.push({ t: 'defeat', uid: u.uid });
       if (u.side === 'demon' && !u.boss && this.random() < DROP_CHANCE) events.push(...this.leave('pouch', this.burn(u.pos) ? this.nearestFree(u.pos) : u.pos));
-    } else if (!u.drunk && u.hp <= u.maxHp / 3 && this.perk(u, 'lifeflask')) {
-      u.drunk = true;
-      events.push({ t: 'flask', uid: u.uid }, this.mend(u, this.perk(u, 'lifeflask')));
     } else if (u.enrage && !u.enraged && u.hp <= u.maxHp * u.enrage.below) {
       u.enraged = true;
       u.status.frenzy = { turns: Infinity };
@@ -975,8 +1011,6 @@ export class Battle {
     for (const u of party) {
       u.cooldowns = {};
       u.stood = false;
-      u.drunk = false;
-      u.poured = 0;
       u.status = {};
       u.shield = 0;
       if (u.hp <= 0) {

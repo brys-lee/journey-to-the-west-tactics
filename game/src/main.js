@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BASICS, CAMPS, EVERYWHERE, FAVOUR, FINDS, GROUND, LOOT, STATUS } from './rules/data.js';
+import { ABILITIES, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, MERIT_FIND, POTIONS, SCROLLS, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -10,7 +10,7 @@ import { Hud } from './view/hud.js';
 import { Items } from './view/items.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
-import { Settings, actionFor, settings } from './view/settings.js';
+import { Settings, actionFor, keyName, settings } from './view/settings.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
@@ -25,6 +25,7 @@ class Game {
     this.story = new Story(board, this.sound);
     this.hud = new Hud(board, {
       arm: (id) => this.arm(id),
+      pack: () => this.togglePack(),
       basic: (id) => this.basic(id),
       end: () => this.pass(),
       settings: () => this.settings.open(),
@@ -105,6 +106,7 @@ class Game {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
       this.battle = new Battle(seed);
       this.map.battle = this.battle;
+      this.bounds = null;
       for (const u of [...this.battle.units, ...this.battle.waiting]) this.board.addPiece(u, u.pos);
       this.board.raiseWall();
       this.board.shade();
@@ -187,6 +189,7 @@ class Game {
   playerTurn() {
     this.yours = true;
     this.armed = null;
+    this.packed = false;
     this.draw();
     return new Promise((done) => {
       this.finishTurn = done;
@@ -201,6 +204,7 @@ class Game {
   endTurn() {
     this.yours = false;
     this.armed = null;
+    this.packed = false;
     this.draw();
     this.finishTurn();
   }
@@ -229,6 +233,20 @@ class Game {
     // Esc puts a held demon back down before it puts the ability away.
     this.armed = id === this.armed || (id === null && this.held) ? (id === null ? this.armed : null) : id;
     this.held = null;
+    this.draw();
+  }
+
+  // Swaps the ability cards for the party's potions, and back.
+  togglePack() {
+    const { battle } = this;
+    if (!this.yours || this.leading || this.placing || battle.acted || battle.active.summoned) return;
+    if (!this.packed && !POTIONS.some((id) => battle.pack[id] > 0)) {
+      this.hud.hint('No potions left. Chests and pouches hold more.');
+      return;
+    }
+    this.sound.play('click');
+    this.packed = !this.packed;
+    this.armed = this.held = null;
     this.draw();
   }
 
@@ -331,6 +349,7 @@ class Game {
       // Esc backs out of a choice first. With nothing to back out of, it opens the settings.
       e.preventDefault(); // or the same press would close the page it opens
       if (this.yours && this.armed) this.arm(null);
+      else if (this.packed) this.togglePack();
       else this.settings.open();
       return;
     }
@@ -345,9 +364,11 @@ class Game {
       this.hud.hint(settings.muted ? 'Sound off' : 'Sound on');
     } else if (action === 'end') this.pass();
     else if (action === 'favour' && this.yours) this.favour();
+    else if (action === 'pack') this.togglePack();
     else if (action in BASICS) this.basic(action);
     else if (action?.startsWith('ability') && this.yours) {
-      const id = this.battle.active.abilities[action.at(-1) - 1];
+      const shown = this.packed ? POTIONS.filter((x) => this.battle.pack[x] > 0) : this.battle.active.abilities;
+      const id = shown[action.at(-1) - 1];
       if (id) this.arm(id);
     }
   }
@@ -360,11 +381,11 @@ class Game {
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, ...battle.units.map((x) => x.merit)].join();
+    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, this.packed, ...Object.values(battle.pack), battle.alive().length, ...battle.units.map((x) => x.merit)].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
-      hud.setActive(battle, { armed, yours: yours && !this.leading && !this.placing, leading: this.leading, placing: this.placing });
+      hud.setActive(battle, { armed, yours: yours && !this.leading && !this.placing, leading: this.leading, placing: this.placing, packed: this.packed });
     }
 
     const marks = { active: u.hp > 0 ? u.pos : null };
@@ -401,6 +422,12 @@ class Game {
       } else if (aim && over) {
         reason = aim.reason;
       }
+    }
+    // The border moves only when a camp wakes, a fight starts or ends, or more of the cave is seen.
+    const bounds = [battle.exploring, battle.barrier.size, board.known.size, ...battle.camps.map((c) => c.state)].join();
+    if (bounds !== this.bounds) {
+      this.bounds = bounds;
+      board.border(battle.alarm(), (h) => battle.walkable(h));
     }
     board.mark(marks);
     board.markPath(path);
@@ -446,12 +473,10 @@ class Game {
       const i = ITEMS[e.item];
       return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
     }
-    return [FINDS[e.find].name, {
-      iron: () => `${ITEMS[u.gear.weapon].name} is stronger for good: +${e.amount} ${ITEMS[u.gear.weapon].base.stats.str ? 'Strength' : 'Magic'} for ${u.name}.`,
-      peach: () => `${u.name} has ${e.amount} more health for good.`,
-      elixir: () => `${u.name} recovers up to ${e.amount} health.`,
-      merit: () => `+${e.amount} merit for ${u.name}. Open Party to spend it on a skill.`,
-    }[e.find]()];
+    if (e.find === 'merit') return ['Merit', `+${MERIT_FIND} merit for ${u.name}. Open Party to spend it on a skill.`];
+    const scroll = SCROLLS[e.find];
+    if (scroll) return [scroll.name, `${Math.round(scroll.chance * 100)}% chance of +${scroll.amount} to a hero's weapon. Open Party to read it when no fight is on.`];
+    return [ABILITIES[e.find].name, `${ABILITIES[e.find].desc} Press ${keyName('pack')} on your turn to use it.`];
   }
 
   // ---- playing events back ----
@@ -550,10 +575,6 @@ class Game {
         board.float(p, 'Heaven is listening', '#f0c95a');
         sound.play('chest');
         await board.wait(250);
-      } else if (e.t === 'flask') {
-        board.float(p, 'Drinks a flask', '#f0c95a');
-        sound.play('heal');
-        await board.wait(200);
       } else if (e.t === 'basic') {
         const a = BASICS[e.id];
         hud.hint(`${u.name}: ${a.name}`);

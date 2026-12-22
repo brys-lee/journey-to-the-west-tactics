@@ -4,7 +4,7 @@ import { Battle } from '../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
-import { GROUND, FAVOUR, HEROES } from '../src/rules/data.js';
+import { GROUND, FAVOUR, HEROES, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
 import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
@@ -264,25 +264,80 @@ test('black wind bars the throne until both seals are broken', () => {
   assert.ok(reach());
 });
 
-test('heroes pick up what they walk over, and each kind of find helps', () => {
+test('heroes pick up what they walk over, and nothing found makes a hero stronger by itself', () => {
   const seen = new Set();
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 2500; seed++) {
     const [b, hero] = arena(['monkey_king', 7, 9], ['wolf_demon', 1, 5]);
     for (let i = 0; i < seed; i++) b.random();
     b.loot = [];
     b.leave(seed % 2 ? 'chest' : 'pouch', { c: 7, r: 10 });
     hero.hp = 40;
-    const before = { bag: b.bag.length, merit: hero.merit, str: hero.str, maxHp: hero.maxHp };
-    const found = b.move({ c: 7, r: 10 }).find((e) => e.t === 'found');
-    seen.add(found.find);
+    const { merit, str, maxHp } = hero;
+    const pack = { ...b.pack };
+    const { find } = b.move({ c: 7, r: 10 }).find((e) => e.t === 'found');
+    seen.add(find);
     assert.equal(b.loot.length, 0);
-    assert.equal(b.bag.length, before.bag + (found.find === 'treasure'));
-    assert.equal(hero.merit, before.merit + (found.find === 'merit'));
-    assert.equal(hero.str, before.str + (found.find === 'iron' ? 2 : 0));
-    assert.equal(hero.maxHp, before.maxHp + (found.find === 'peach' ? 10 : 0));
-    assert.equal(hero.hp, 40 + ({ peach: 10, elixir: 25 }[found.find] ?? 0));
+    assert.equal(b.bag.length, find === 'treasure' ? 1 : 0);
+    assert.equal(hero.merit, merit + (find === 'merit'));
+    if (find !== 'treasure' && find !== 'merit') assert.equal(b.pack[find], (pack[find] ?? 0) + 1);
+    assert.deepEqual([hero.str, hero.maxHp, hero.hp], [str, maxHp, 40]);
   }
-  assert.deepEqual([...seen].sort(), ['elixir', 'iron', 'merit', 'peach', 'treasure']);
+  for (const id of [...POTIONS, ...Object.keys(SCROLLS)]) assert.ok(seen.has(id), id);
+});
+
+test('merit is at most a 1% find, even when every item has been found', () => {
+  for (const { odds } of Object.values(LOOT)) assert.ok(odds.merit / Object.values(odds).reduce((t, n) => t + n, 0) <= 0.01);
+  const [b, hero] = arena(['monkey_king', 7, 9]);
+  b.unfound = [];
+  b.random = () => 0;
+  assert.equal(b.open(hero, 'chest').find, 'red_elixir');
+});
+
+test('a potion takes the place of an attack, is used up, and works the same for everyone', () => {
+  const [b, pigsy, wolf, snake] = arena(['pigsy', 7, 9], ['wolf_demon', 7, 7], ['snake_demon', 7, 6]);
+  b.pack = { red_elixir: 1, peach: 1, tea: 1, mud_jar: 1, turtle_soup: 1 };
+  pigsy.hp = 20;
+  b.act('red_elixir', pigsy.pos);
+  assert.equal(pigsy.hp, 45);
+  assert.equal(b.pack.red_elixir, 0);
+  assert.throws(() => b.act('peach', pigsy.pos), /Already acted/);
+  b.acted = false;
+  assert.throws(() => b.act('red_elixir', pigsy.pos), /None left/);
+  b.act('peach', pigsy.pos);
+  assert.equal(pigsy.hp, 45 + Math.round(pigsy.maxHp / 2));
+  b.acted = false;
+  pigsy.status.poison = { turns: 2 };
+  b.act('tea', pigsy.pos);
+  assert.ok(!pigsy.status.poison);
+  b.acted = false;
+  b.act('mud_jar', wolf.pos);
+  assert.ok(wolf.status.slow && snake.status.slow);
+  assert.throws(() => b.drink(pigsy, 'red_elixir'));
+  assert.ok(!b.ready(wolf, 'turtle_soup'), 'demons have no potions');
+});
+
+test('a scroll strengthens a weapon if it works, and is lost if it fails', () => {
+  const b = new Battle(1);
+  const monk = b.units.find((u) => u.id === 'monkey_king');
+  const { str } = monk;
+  b.pack = { common_scroll: 1, uncommon_scroll: 1, heavenly_scroll: 1 };
+  b.random = () => 0.59;
+  assert.ok(b.read(monk, 'common_scroll'));
+  assert.ok(b.read(monk, 'uncommon_scroll'));
+  assert.ok(!b.read(monk, 'heavenly_scroll'));
+  assert.equal(monk.str, str + 3);
+  assert.deepEqual(Object.values(b.pack), [0, 0, 0]);
+  assert.throws(() => b.read(monk, 'common_scroll'), /None left/);
+});
+
+test('a healing potion can be drunk while exploring', () => {
+  const b = new Battle(1);
+  const [u] = b.units;
+  assert.throws(() => b.drink(u, 'red_elixir'), /full health/);
+  u.hp = 10;
+  b.drink(u, 'red_elixir');
+  assert.equal(u.hp, 35);
+  assert.throws(() => b.drink(u, 'tiger_wine'), /fight/);
 });
 
 test('rubble is slow, mushrooms heal, black wind hurts heroes only', () => {
@@ -507,7 +562,7 @@ test('every item fits a slot, and has something for one class', () => {
     for (const a of Object.keys(i.extra.ability)) assert.ok(known.includes(a), `${id} ${a}`);
     for (const p of [i.base, i.extra]) for (const k of Object.keys(p.perks)) assert.ok(PERKS[k], `${id} ${k}`);
   }
-  for (const k of kinds) if (k !== 'weapon') assert.ok(FINDABLE.filter((id) => ITEMS[id].slot === k).length >= 3, k);
+  for (const k of kinds) if (k !== 'weapon') for (const r of Object.keys(RARITY)) assert.ok(FINDABLE.some((id) => ITEMS[id].slot === k && ITEMS[id].rarity === r), `${k} ${r}`);
   for (const r of roles) assert.ok(FINDABLE.filter((id) => ITEMS[id].role === r).length >= 10, r);
 });
 
@@ -528,21 +583,17 @@ test('an item helps anyone, and does more for its own class', () => {
   assert.ok(b.act('staff', { c: 4, r: 5 }).some((e) => e.t === 'heal' && e.uid === monk.uid));
 });
 
-test('a life flask is drunk once when health runs low, and a spirit flask readies one ability', () => {
-  const [b, monk] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5]);
-  b.bag = ['clay_flask', 'tea_flask'];
-  b.equip(monk, 'life', 'clay_flask');
-  b.equip(monk, 'spirit', 'tea_flask');
-  assert.ok(!b.hurt(monk, 20).some((e) => e.t === 'flask'));
-  assert.ok(b.hurt(monk, 50).some((e) => e.t === 'flask'));
-  assert.equal(monk.hp, monk.maxHp - 70 + 15);
-  assert.ok(!b.hurt(monk, 20).some((e) => e.t === 'flask'));
-  b.alive('demon')[0].hp = 500;
-  b.act('sweep', monk.pos);
-  assert.ok(b.ready(monk, 'sweep'));
-  b.acted = false;
-  b.act('sweep', monk.pos);
-  assert.ok(!b.ready(monk, 'sweep'));
+test('flasks and charms work all the time, and do more for their own class', () => {
+  const [b, monk, monkTwo] = arena(['tripitaka', 3, 5], ['sandy', 5, 5], ['wolf_demon', 8, 8]);
+  b.bag = ['ginseng_flask'];
+  const heal = b.ability(monk, 'heal').heal;
+  b.equip(monkTwo, 'life', 'ginseng_flask');
+  assert.equal(b.perk(monkTwo, 'regen'), 5);
+  assert.equal(b.perk(monkTwo, 'aura'), 0);
+  b.equip(monkTwo, 'life', null);
+  b.equip(monk, 'life', 'ginseng_flask');
+  assert.equal(b.ability(monk, 'heal').heal, heal + 8);
+  assert.equal(b.perk(monk, 'aura'), 2);
 });
 
 test("the Dragon Current moves a demon to a chosen hex, and lava burns whoever lands in it", () => {
@@ -688,4 +739,19 @@ test('Lotus Step carries a friend, and Golden Bell cures them', () => {
   const to = b.landings(monk, 'lotus', pigsy)[0];
   b.act('lotus', pigsy.pos, to);
   assert.deepEqual(pigsy.pos, to);
+});
+
+test('a fight starts exactly when the leader steps inside the border around a camp', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const b = new Battle(seed);
+    b.start();
+    for (let i = 0; i < 40 && b.exploring; i++) {
+      const alarm = b.alarm();
+      const lead = b.active;
+      assert.ok(b.alive('hero').every((u) => !alarm.has(key(u.pos))), 'nobody waits inside a border');
+      b.travel(chooseWay(b));
+      assert.equal(!b.exploring, alarm.has(key(lead.pos)));
+    }
+    assert.ok(!b.exploring);
+  }
 });
