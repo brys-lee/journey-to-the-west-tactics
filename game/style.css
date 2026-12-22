@@ -147,26 +147,6 @@ button:disabled kbd { color: inherit; }
 #banner strong { display: block; font-size: calc(40px * var(--text)); font-weight: 600; line-height: 1.15; }
 #banner span { color: var(--gold); font-size: calc(18px * var(--text)); }
 
-#dialogue {
-  position: absolute;
-  z-index: 3;
-  inset: auto 0 0;
-  min-height: 210px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  padding: 20px;
-  background: rgb(7 6 13 / .95);
-  border-top: 1px solid var(--stone-edge);
-  cursor: pointer;
-}
-#dialogue canvas { width: 170px; height: 170px; image-rendering: pixelated; border: 1px solid var(--stone-edge); background: var(--stone); }
-#dialogue > div { width: min(640px, 65vw); }
-#dialogue strong { color: var(--gold); font-size: calc(19px * var(--text)); }
-#dialogue p { font-size: calc(20px * var(--text)); margin: 6px 0 12px; user-select: text; }
-#dialogue small { color: var(--ash); font-size: calc(14px * var(--text)); }
-
 #panel {
   max-width: 560px;
   max-height: 92vh;
@@ -285,6 +265,10 @@ button:disabled kbd { color: inherit; }
 #party .item button { padding: 6px 12px; }
 #party .pick h4 { margin-top: 10px; }
 #party .webbox { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--stone-edge); background: var(--ink); }
+#party .purse { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: calc(52px * var(--text)); padding: 8px 20px; border-bottom: 1px solid var(--stone-edge); background: var(--stone); }
+#party .purse b { color: var(--gold); font-size: calc(18px * var(--text)); font-weight: 600; }
+#party .purse button { padding: 4px 12px; }
+#party nav .merit { color: var(--gold); }
 #party .web { flex: 1; min-height: 0; width: 100%; display: block; }
 #party .info { flex: none; min-height: 118px; padding: 10px 20px 14px; border-top: 1px solid var(--stone-edge); background: var(--stone); font-size: calc(16px * var(--text)); }
 #party .info p { margin: 0 0 3px; }
