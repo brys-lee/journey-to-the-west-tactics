@@ -250,6 +250,13 @@ export class Board extends Phaser.Scene {
   turn(p, left, up) {
     p.left = left;
     p.up = up;
+    if (p.k.sheets) {
+      const { size, anchor } = p.k.sheets;
+      p.view = `${up ? 'up' : 'down'}_${left ? 'left' : 'right'}`;
+      p.sprite.setOrigin(anchor[0] / size[0], anchor[1] / size[1]);
+      if (p.row) this.pose(p, p.row, p.sprite.anims.currentFrame?.index - 1 || 0);
+      return;
+    }
     if (p.k.views) {
       p.sprite.setTexture(`art-${p.u.art}-${up ? 'up' : 'down'}_${left ? 'left' : 'right'}`).setOrigin(p.k.anchor[0] / p.k.size[0], p.k.anchor[1] / p.k.size[1]);
       return;
@@ -268,6 +275,7 @@ export class Board extends Phaser.Scene {
   }
 
   drawBar(p) {
+    this.showStatuses(p);
     const w = p.u.boss ? 60 : 30;
     const g = p.bar.clear();
     g.fillStyle(0x000000, 0.85).fillRect(-w / 2 - 1, p.top - 1, w + 2, 5);
@@ -302,6 +310,32 @@ export class Board extends Phaser.Scene {
     return new Promise((done) => this.time.delayedCall(ms, done));
   }
 
+  // Plays a row, facing the way the unit is facing.
+  pose(p, row, startFrame = 0) {
+    p.row = row;
+    p.sprite.play({ key: `${p.u.art}-${row}${p.k.sheets ? `-${p.view}` : ''}`, startFrame });
+  }
+
+  // Loops the art for each status, half of it behind the unit and half in front.
+  showStatuses(p) {
+    p.auras ??= new Map();
+    const now = [...Object.keys(p.u.status), ...(p.shield ? ['shield'] : [])].filter((s) => this.statuses[s]);
+    for (const [s, pair] of p.auras) {
+      if (now.includes(s)) continue;
+      pair.forEach((a) => a.destroy());
+      p.auras.delete(s);
+    }
+    for (const s of now) {
+      if (p.auras.has(s)) continue;
+      const e = this.statuses[s][p.u.boss ? 'boss' : 'normal'];
+      const name = `status-${s}${p.u.boss ? '-boss' : ''}`;
+      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, name).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
+      p.box.addAt(pair[0], 1);
+      p.box.addAt(pair[1], p.box.getIndex(p.sprite) + 1);
+      p.auras.set(s, pair);
+    }
+  }
+
   // ---- poses: from an animation sheet when there is one, otherwise by moving the still picture ----
 
   still(p) {
@@ -311,7 +345,7 @@ export class Board extends Phaser.Scene {
 
   idle(p) {
     if (p.k.animated) {
-      p.sprite.play({ key: `${p.u.art}-idle`, startFrame: p.u.uid % 6 });
+      this.pose(p, 'idle', p.u.uid % 6);
       return;
     }
     this.still(p);
@@ -319,11 +353,13 @@ export class Board extends Phaser.Scene {
   }
 
   // Plays a row once and then goes back to idle. Resolves at the moment of impact.
-  strike(p, row) {
+  strike(p, row, id) {
     if (p.k.animated) {
-      p.sprite.play(`${p.u.art}-${row}`);
+      if (p.k.sheets?.moves[id]) row = id;
+      p.sprite.removeAllListeners('animationcomplete');
+      this.pose(p, row);
       p.sprite.once('animationcomplete', () => this.idle(p));
-      return this.wait(row === 'hurt' ? 0 : 300);
+      return this.wait(row === 'hurt' ? 0 : p.k.lands?.(row) ?? 300);
     }
     this.still(p);
     const way = p.left ? -1 : 1;
@@ -370,7 +406,7 @@ export class Board extends Phaser.Scene {
   }
 
   async walk(p, path, onStep, pace = 175) {
-    if (p.k.animated) p.sprite.play(`${p.u.art}-move`);
+    if (p.k.animated) this.pose(p, 'move');
     else this.still(p);
     for (const h of path) {
       const { x, y } = centre(h);
@@ -390,7 +426,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     this.face(p, hex);
     if (p.k.animated) {
-      p.sprite.play(`${p.u.art}-ability`);
+      this.pose(p, p.k.sheets?.moves.somersault ? 'somersault' : 'ability');
     } else {
       this.still(p);
       this.tweens.add({ targets: p.sprite, angle: p.left ? -360 : 360, duration: 420 });
@@ -407,8 +443,14 @@ export class Board extends Phaser.Scene {
   }
 
   // A burst of rings and motes, so that each ability reads before its own art exists.
-  burst(hex, radius, colour) {
+  burst(hex, radius, colour, id) {
     const { x, y } = centre(hex);
+    const e = this.effects[id];
+    if (e) {
+      const s = this.add.sprite(x, y, `effect-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
+      s.play(`effect-${id}`).once('animationcomplete', () => s.destroy());
+      return;
+    }
     const size = 44 + radius * 100;
     const ring = this.add.ellipse(x, y, size, size * 0.625, colour, 0.3).setStrokeStyle(2.5, colour).setDepth(95).setScale(0.2);
     this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 450, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
@@ -420,10 +462,12 @@ export class Board extends Phaser.Scene {
     }
   }
 
-  async bolt(from, to, colour) {
+  async bolt(from, to, colour, id) {
     const a = centre(from);
     const b = centre(to);
-    const m = this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
+    const e = this.bolts[id];
+    const m = e ? this.add.sprite(a.x, a.y - 30, `bolt-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
+      .setRotation(Math.atan2(b.y + 4 - a.y, b.x - a.x)).setDepth(4500).play(`bolt-${id}`) : this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
     await this.tween(m, { x: b.x, y: b.y - 26, duration: 80 + distance(from, to) * 45 });
     m.destroy();
   }
@@ -443,7 +487,7 @@ export class Board extends Phaser.Scene {
     p.bar.clear();
     if (p.k.animated) {
       p.sprite.removeAllListeners('animationcomplete');
-      p.sprite.play(`${p.u.art}-defeat`);
+      this.pose(p, 'defeat');
       await this.wait(700);
     } else {
       this.still(p);

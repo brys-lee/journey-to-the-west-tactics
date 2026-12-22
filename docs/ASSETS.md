@@ -25,26 +25,56 @@ Add each one under `units` in the manifest, with these names. The game uses the 
 | `grey_wolf_taoist` | Lieutenant, a wolf in Taoist robes who brews elixirs | Done |
 | `white_snake_scholar` | Lieutenant, a pale scholar in white with a fan | Done |
 
-With one standing picture, the game animates it by moving, tilting and flashing it.
+With standing pictures only, the game animates a character by moving, tilting and flashing it.
 
-### Animation sheets (optional)
+### Character animations
 
-For drawn animation, add `"sheet"` to a character's entry, next to `"file"`:
+A character's `sheets` entry holds four sheets, one for each direction. They are never mirrored.
 
 ```json
-"monkey_king": { "file": "characters/heroes/monkey_king.png", "sheet": "characters/heroes/monkey_king_sheet.png", "size": [96, 96], "anchor": [48, 80] }
+"monkey_king": {
+  "file": "characters/heroes/monkey_king/down_right.png", "size": [96, 96], "anchor": [48, 80], "views": { ... },
+  "sheets": {
+    "size": [192, 144], "anchor": [96, 108],
+    "views": { "down_left": "...", "down_right": "...", "up_left": "...", "up_right": "..." },
+    "moves": { "sweep": { "down_left": "...", "down_right": "...", "up_left": "...", "up_right": "..." } }
+  }
+}
 ```
 
-A sheet is **6 columns by 6 rows** of frames, each the same size and anchor as the standing picture. For a 96 x 96 character the whole sheet is 576 x 576, and for the boss it is 864 x 864. Rows from the top:
+- `size` and `anchor` here are for the frames of the sheets, which can be larger than the standing picture so that a swung weapon isn't cut off.
+- Every sheet is 6 frames across. The rows, from the top, are idle, move, attack, ability, hurt and defeat. `animation` in the manifest lists the rows, which ones loop, how fast each plays (`rates`), and the frame a blow lands on (`lands`).
+- `moves` is for abilities with a movement of their own, by ability name. Each is one row of 6 frames per direction, and replaces the attack or ability row. Give each one a speed in `rates`. Use `{}` if there are none.
+- All four views must be there, or the character stays a still picture.
+- Leave out shadows and health bars, because the game adds them.
 
-1. Idle (loops)
-2. Move (loops)
-3. Attack (the blow lands on frame 4)
-4. Ability (the magic goes off on frame 4)
-5. Hurt
-6. Defeat
+The older single `sheet`, which the game mirrors, still works for a character without `sheets`.
 
-Use all 6 frames in every row, repeating some if needed. Leave out shadows and health bars, because the game adds them. If a sheet is the wrong size, the game keeps the still picture and says so in the browser console.
+### Ability effects
+
+`effects` has one strip of 6 frames for each ability, plus `rest` and `fortify`:
+
+```json
+"sweep": { "file": "effects/abilities/sweep.png", "size": [208, 176], "anchor": [104, 104], "rate": 14, "under": false }
+```
+
+It plays once when the blow lands, with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them. `under` draws it beneath the characters. Without one, the game draws a ring and sparks.
+
+Still needed, for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The names are in `game/src/rules/data.js`.
+
+### Things that fly
+
+`projectiles` has a looping strip of 6 frames for each ability that hits one target from a distance, in the same format without `under`. Draw it pointing right. The game turns it towards the target, then plays the ability's effect.
+
+### Statuses
+
+`statuses` has a loop for `bind`, `slow`, `taunt`, `guard`, `frenzy`, `poison` and `shield`:
+
+```json
+"bind": { "rate": 8, "normal": { "file": "...", "size": [96, 112], "anchor": [48, 84] }, "boss": { "file": "...", "size": [168, 196], "anchor": [84, 147] } }
+```
+
+Each file has 6 frames across and 2 rows. The top row goes behind the character and the bottom row in front. The boss uses the larger version.
 
 ### Portraits (optional)
 

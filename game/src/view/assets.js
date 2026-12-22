@@ -31,7 +31,22 @@ export function preload(scene) {
       scene.load.image(`art-${id}`, `art/${a.file}`);
       for (const [view, file] of Object.entries(a.views ?? {})) scene.load.image(`art-${id}-${view}`, `art/${file}`);
       if (a.sheet) scene.load.spritesheet(`sheet-${id}`, `art/${a.sheet}`, { frameWidth: a.size[0], frameHeight: a.size[1] });
+      const s = a.sheets;
+      if (s) {
+        const frame = { frameWidth: s.size[0], frameHeight: s.size[1] };
+        for (const [view, file] of Object.entries(s.views)) scene.load.spritesheet(`sheet-${id}-${view}`, `art/${file}`, frame);
+        for (const [move, views] of Object.entries(s.moves)) {
+          for (const [view, file] of Object.entries(views)) scene.load.spritesheet(`sheet-${id}-${move}-${view}`, `art/${file}`, frame);
+        }
+      }
       if (a.portrait) scene.load.image(`portrait-${id}`, `art/${a.portrait}`);
+    }
+    const strip = (key, e) => scene.load.spritesheet(key, `art/${e.file}`, { frameWidth: e.size[0], frameHeight: e.size[1] });
+    for (const [id, e] of Object.entries(manifest.effects ?? {})) strip(`effect-${id}`, e);
+    for (const [id, e] of Object.entries(manifest.projectiles ?? {})) strip(`bolt-${id}`, e);
+    for (const [id, e] of Object.entries(manifest.statuses ?? {})) {
+      strip(`status-${id}`, e.normal);
+      strip(`status-${id}-boss`, e.boss);
     }
   });
   for (const m of MUSIC) scene.load.audio(`music-${m}`, `sound/music/${m}.mp3`);
@@ -61,7 +76,8 @@ function measure(image, w, h) {
   return { top, middle: n ? head.reduce((t, r) => t + r.sum, 0) / n : w / 2 };
 }
 
-// Works out how to draw every unit: { key, scale, anchor, size, top, middle, animated, views }.
+// Works out how to draw every unit: { key, scale, anchor, size, top, middle, animated, views, sheets, lands }.
+// Also sets up the animations for abilities, things that fly, and statuses.
 export function prepare(scene) {
   const { textures, anims } = scene;
   const manifest = scene.cache.json.get('manifest') ?? {};
@@ -94,6 +110,18 @@ export function prepare(scene) {
       views: real && !sheet && Object.keys(a.views ?? {}).length === 4 && Object.keys(a.views).every((v) => textures.exists(`art-${id}-${v}`)),
       ...measure(textures.get(key).getSourceImage(), ...size),
     };
+    const s = real && !sheet && a.sheets;
+    if (s && Object.keys(s.views).every((v) => textures.exists(`sheet-${id}-${v}`))) {
+      Object.assign(scene.kit[id], { sheets: s, animated: true });
+      const { rows, frames, rates, loops, lands } = manifest.animation;
+      scene.kit[id].lands = (row) => ((lands - 1) * 1000) / rates[row];
+      const add = (row, view, key, y) => anims.create({
+        key: `${id}-${row}-${view}`, frames: Array.from({ length: frames }, (_, f) => ({ key, frame: y * frames + f })),
+        frameRate: rates[row], repeat: loops.includes(row) ? -1 : 0,
+      });
+      for (const view of Object.keys(s.views)) rows.forEach((row, y) => add(row, view, `sheet-${id}-${view}`, y));
+      for (const [move, views] of Object.entries(s.moves)) for (const view of Object.keys(views)) add(move, view, `sheet-${id}-${move}-${view}`, 0);
+    }
     if (sheet) {
       ROWS.forEach((row, y) => anims.create({
         key: `${id}-${row}`,
@@ -101,6 +129,18 @@ export function prepare(scene) {
         frameRate: RATES[row],
         repeat: row === 'idle' || row === 'move' ? -1 : 0,
       }));
+    }
+  }
+  scene.effects = manifest.effects ?? {};
+  scene.bolts = manifest.projectiles ?? {};
+  scene.statuses = manifest.statuses ?? {};
+  const six = (key, from, rate, repeat, name = key) => anims.create({ key: name, frames: [0, 1, 2, 3, 4, 5].map((f) => ({ key, frame: from + f })), frameRate: rate, repeat });
+  for (const [id, e] of Object.entries(scene.effects)) six(`effect-${id}`, 0, e.rate, 0);
+  for (const [id, e] of Object.entries(scene.bolts)) six(`bolt-${id}`, 0, e.rate, -1);
+  for (const [id, e] of Object.entries(scene.statuses)) {
+    for (const key of [`status-${id}`, `status-${id}-boss`]) {
+      six(key, 0, e.rate, -1, `${key}-back`);
+      six(key, 6, e.rate, -1, `${key}-front`);
     }
   }
   for (const kind of ['chest', 'pouch']) textures.addCanvas(`standin-${kind}`, loot(kind));

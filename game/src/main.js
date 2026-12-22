@@ -388,10 +388,10 @@ class Game {
           await board.leap(p, e.hex);
         } else {
           board.face(p, e.hex);
-          await board.strike(p, a.anim);
-          if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour);
+          await board.strike(p, a.anim, e.id);
+          if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour, e.id);
         }
-        if (a.radius !== undefined || a.anim === 'ability') board.burst(e.hex, a.radius ?? 0, colour);
+        if (board.effects[e.id] || a.radius !== undefined || a.anim === 'ability') board.burst(e.hex, a.radius ?? 0, colour, e.id);
       } else if (e.t === 'damage') {
         p.hp = e.hp;
         p.shield = e.shield;
@@ -444,7 +444,7 @@ class Game {
         const a = BASICS[e.id];
         hud.hint(`${u.name}: ${a.name}`);
         sound.play(a.sfx);
-        board.burst(p.at, 0, e.id === 'rest' ? COLOURS.heal : 0xbfe3f5);
+        board.burst(p.at, 0, e.id === 'rest' ? COLOURS.heal : 0xbfe3f5, e.id);
         await board.wait(200);
       } else if (e.t === 'reward') {
         await board.wait(500);
