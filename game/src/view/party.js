@@ -37,6 +37,7 @@ export class Party {
     this.heroes = HEROES.map((id) => battle.units.find((u) => u.id === id));
     this.hero = this.heroes.find((u) => u.uid === uid) ?? this.hero ?? this.heroes[0];
     if (!this.heroes.includes(this.hero)) [this.hero] = this.heroes;
+    battle.keepSkills();
     this.slot = firstSlot(battle, this.hero, found);
     this.render();
     this.root.showModal();
@@ -58,7 +59,7 @@ export class Party {
       const face = el('canvas', { width: 128, height: 128 });
       drawFace(this.board, face, h.art, true);
       const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.render(); } },
-        face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' })));
+        face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
       b.dataset.key = `tab-${h.id}`;
       b.setAttribute('aria-pressed', h === u);
       return b;
@@ -66,7 +67,7 @@ export class Party {
     const close = el('button', { type: 'button', className: 'main', textContent: news ? 'Carry on' : 'Back to the battle', onclick: () => this.root.close() });
     this.root.replaceChildren(
       el('header', {},
-        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `${battle.merit} merit to spend. Beating a demon camp earns ${MERIT_PER_CAMP}, and all five heroes share it.` })),
+        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `Every hero earns ${MERIT_PER_CAMP} merit when a demon camp is beaten, and spends it on their own skills.` })),
         close),
       el('nav', {}, ...tabs),
       el('div', { className: 'sheet' },
@@ -130,7 +131,14 @@ export class Party {
     const last = SKILLS[u.id].find((s) => s.id === this.shown);
     if (last) show(last);
     else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
-    return el('div', { className: 'webbox' }, svg, info);
+    const purse = el('div', { className: 'purse' }, el('b', { textContent: `${u.merit} merit to spend` }));
+    if (u.undoable.length) {
+      const name = SKILLS[u.id].find((s) => s.id === u.undoable.at(-1)).name;
+      const undo = el('button', { type: 'button', textContent: `Undo ${name}`, onclick: () => this.change(() => { this.shown = this.battle.unlearn(u); }) });
+      undo.dataset.key = 'undo';
+      purse.append(undo, el('small', { textContent: 'Kept for good when you close this page' }));
+    }
+    return el('div', { className: 'webbox' }, purse, svg, info);
   }
 
   abilities(u) {

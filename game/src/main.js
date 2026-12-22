@@ -342,7 +342,7 @@ class Game {
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, battle.merit].join();
+    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, ...battle.units.map((x) => x.merit)].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
@@ -430,7 +430,7 @@ class Game {
       iron: () => `${ITEMS[u.gear.weapon].name} is stronger for good: +${e.amount} ${ITEMS[u.gear.weapon].base.stats.str ? 'Strength' : 'Magic'} for ${u.name}.`,
       peach: () => `${u.name} has ${e.amount} more health for good.`,
       elixir: () => `${u.name} recovers up to ${e.amount} health.`,
-      merit: () => `+${e.amount} merit. Open Party to spend it on a skill.`,
+      merit: () => `+${e.amount} merit for ${u.name}. Open Party to spend it on a skill.`,
     }[e.find]()];
   }
 
@@ -531,8 +531,8 @@ class Game {
         sound.play('heal');
         const names = e.items.map((i) => ITEMS[i].name);
         const last = names.pop();
-        const found = last ? ` and found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
-        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. You earned ${e.merit} merit${found}.`, e.items);
+        const found = last ? `, and you found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
+        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. Each hero earned ${e.merit} merit${found}.`, e.items);
       } else if (e.t === 'travel') {
         await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
       } else if (e.t === 'camp') {
