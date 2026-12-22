@@ -1,6 +1,6 @@
 // Every effect Claude has made for the sound folder. Each returns samples and is saved under its own name.
-import { air, bowl, bubble, bubbles, clamp, crackle, drift, drum, fill, filter, gain, hit, hz, knock, level, line, metal, mix, noise, RATE, random, room, throat, tone } from './kit.mjs';
-import { bronze, clapper, cloudGong, cymbals, dizi, fish, harmonic, largeGong, pipa, qin, roll, sheng, smallGong, stone, sweep, zheng } from './chinese.mjs';
+import { air, bowl, bubble, bubbles, clamp, crackle, drift, drive, drum, fill, filter, gain, hit, hz, knock, level, line, metal, mix, noise, RATE, random, room, throat, tone } from './kit.mjs';
+import { bronze, clapper, cloudGong, cymbals, dizi, fish, harmonic, largeGong, pipa, qin, roll, sheng, smallGong, stone, sweep, warGong, zheng } from './chinese.mjs';
 
 const cave = (x, o) => room(x, { wet: 0.22, tail: 0.7, extra: 0.25, ...o });
 const boom = (from, to, fall, seed) => drum(from, to, fall, 0.35, seed);
@@ -24,6 +24,17 @@ const acid = (seconds, seed, env, low = 3200) => {
     [gain(filter(noise(seconds, 1, seed + 4), 'band', 1500, 1), (t) => flutter(t + 1) ** 4), 0, 0.5],
   ]).map((v, i) => v * env(i / RATE)));
 };
+// A stamp or a great drum with real weight. It is pushed hard, so the bass is still there on small speakers.
+const stomp = (seconds = 1, deep = 44) => level(drive(mix(seconds, [[boom(170, deep + 12, seconds * 0.2)], [tone(seconds, (t) => deep + 45 * Math.exp(-t * 14), hit(0.004, seconds * 0.32)), 0, 1.1], [gain(filter(noise(0.2, 1, 11), 'low', 260), hit(0.002, 0.05)), 0, 1.4]]), 2.4)).map((v, i) => v * clamp((seconds - i / RATE) / (seconds * 0.4)));
+// A dragon's shriek: a torn, rising scream that breaks at the top and rasps on the way down.
+const shriek = (seconds, seed, high = 1) => {
+  const pitch = line([0, 420 * high], [seconds * 0.22, 1050 * high], [seconds * 0.45, 1240 * high], [seconds * 0.7, 900 * high], [seconds, 430 * high]), tear = drift(55, seed), env = line([0, 0], [seconds * 0.1, 0.8], [seconds * 0.4, 1], [seconds * 0.75, 0.6], [seconds, 0]);
+  const cords = mix(seconds, [[tone(seconds, (t) => pitch(t) * (0.94 + 0.12 * tear(t)), 1, 'saw')], [tone(seconds, (t) => pitch(t) * 0.503 * (0.95 + 0.1 * tear(t + 2)), 1, 'saw'), 0, 0.8], [tone(seconds, (t) => pitch(t) * 1.49, 1, 'saw'), 0, 0.35], [noise(seconds, 1, seed), 0, 0.7]]);
+  const mouth = mix(seconds, [[filter(cords, 'band', (t) => pitch(t) * 1.3, 1.6)], [filter(cords, 'band', 2300, 2.5), 0, 0.8], [filter(cords, 'band', 3500, 3), 0, 0.45]]);
+  return level(gain(drive(level(mouth), 2.2), (t) => env(t) * (0.55 + 0.45 * Math.sin(6.2832 * 74 * t) * (0.4 + 0.6 * tear(t + 4)))));
+};
+// A choir of many voices on an open "ah".
+const choir = (notes, seconds, env, seed) => mix(seconds, notes.map((n, i) => [throat(seconds, (t) => hz(n) * (1 + 0.005 * Math.sin(t * 32 + i)), [[700, 3, 1], [1150, 4, 0.6], [2800, 5, 0.18]], { voices: 6, spread: 0.009, breath: 0.14, rough: 0.8, seed: seed + i, env }), 0, 1 / Math.sqrt(notes.length)]));
 
 // Shared sounds, under the names that the game already uses.
 export const SHARED = {
@@ -135,15 +146,14 @@ export const ABILITIES = {
       [mix(1.4, grains.map(([t, a, f], i) => [filter(noise(0.006, hit(0.0004, 0.0013), i), 'band', 2200 + f * 4200 - t * 1300, 1.1), t, a * line([0, 0.2], [0.35, 1], [1, 0.8], [1.25, 0.1])(t)])), 0, 0.9],
       [gain(filter(noise(1.4, 1, 45), 'low', line([0, 500], [1.3, 130])), line([0, 0], [0.5, 1], [1.4, 0])), 0, 1.3], [tone(0.9, line([0, 120], [0.9, 38]), line([0, 0], [0.12, 1], [0.9, 0])), 0.48, 0.8],
     ]), { wet: 0.12 }); },
-  // Nothing but dry bone. Nine skulls clack past with their jaws chattering, then smash together at 0.75 seconds and scatter.
-  skullstorm: () => { const r = random(57), bone = (f, loud) => mix(0.12, [[knock(f, 0.011), 0, loud], [knock(f * 1.73, 0.007), 0, loud * 0.8], [knock(f * 2.91, 0.004), 0, loud * 0.6], [filter(noise(0.006, hit(0.0002, 0.0012), Math.round(f)), 'band', 3200, 1), 0, loud * 0.8]]);
-    return cave(mix(1.35, [
-      ...Array.from({ length: 9 }, (_, i) => { const f = [820, 1040, 700, 1180, 900, 1300, 760, 990, 640][i], t = 0.1 + i * 0.066; return [mix(0.25, [[bone(f, 1)], [bone(f * 1.12, 0.7), 0.021], [bone(f * 0.94, 0.55), 0.043], [bone(f * 1.12, 0.35), 0.06]]), t, 0.8]; }),
-      ...Array.from({ length: 7 }, (_, i) => [bone(520 + r() * 900, 1), 0.745 + i * 0.007, 0.9]),
-      ...Array.from({ length: 26 }, () => { const t = r() ** 1.6 * 0.5; return [bone(700 + r() * 1300, 1), 0.8 + t, 0.6 * Math.exp(-t * 4)]; }),
-      [air(0.7, line([0, 900], [0.6, 2600]), line([0, 0], [0.5, 1], [0.7, 0]), 0.8, 54), 0.02, 0.12],
-    ]), { wet: 0.07, tail: 0.35 }); },
-
+  // Nothing but dry bone, low and hollow. Skulls knock past in no fixed time, heap into one another at 0.75 seconds, and the loose ones roll to a stop.
+  skullstorm: () => { const r = random(57), bone = (f, loud) => mix(0.16, [[knock(f, 0.017), 0, loud], [knock(f * 1.47, 0.011), 0, loud * 0.7], [knock(f * 2.26, 0.006), 0, loud * 0.35], [filter(noise(0.01, hit(0.0003, 0.002), Math.round(f)), 'band', 1500, 0.9), 0, loud * 0.9]]);
+    const rattle = (f, loud) => { let t = 0; return mix(0.3, Array.from({ length: 4 }, (_, i) => { const at = t; t += 0.018 + r() * 0.03; return [bone(f * (0.82 + r() * 0.4), loud * (1 - i * 0.2)), at]; })); };
+    return cave(mix(1.55, [
+      ...Array.from({ length: 9 }, (_, i) => [rattle([330, 260, 410, 290, 370, 240, 440, 310, 270][i], 1), 0.08 + i * 0.068 + r() * 0.03, 0.55 + i * 0.03]),
+      ...Array.from({ length: 9 }, (_, i) => [bone(210 + r() * 260, 1), 0.745 + i * 0.009, 0.8]), [boom(150, 85, 0.04), 0.745, 0.6],
+      ...Array.from({ length: 30 }, () => { const t = r() ** 1.5 * 0.62; return [bone(230 + r() * 330, 1), 0.82 + t, 0.62 * Math.exp(-t * 3)]; }),
+    ]), { wet: 0.06, tail: 0.3 }); },
   // A sharp hiss, a spatter, and acid eating into whatever it hit.
   spit: () => cave(mix(1.45, [
     [gain(filter(noise(0.3, 1, 61), 'high', 4800), line([0, 0], [0.18, 0.8], [0.27, 1], [0.3, 0])), 0, 0.28], [gain(filter(noise(0.1, 1, 62), 'band', 1700, 0.7), hit(0.001, 0.016)), 0.46, 1.4],
@@ -189,18 +199,18 @@ export const ABILITIES = {
   ]), { wet: 0.38, tail: 1.2, dark: 0.3 }),
   // The great temple bell, struck once with a swinging beam.
   bell: () => cave(mix(1.95, [[knock(150, 0.05), 0.29, 0.7], [bronze(45, 1.65), 0.3, 1], [bronze(57, 1.6), 0.3, 0.5], [cloudGong(81, 1.2), 0.34, 0.22], [zheng(69, 0.5), 0, 0.35], [zheng(74, 0.5), 0.12, 0.4]]), { wet: 0.42, tail: 1.6, dark: 0.35 }),
-  // One stamp, two drums, and the ground turns to slow, heavy mud.
-  stamp: () => cave(mix(1.5, [
-    [boom(120, 36, 0.2), 0.3, 1.5], [boom(180, 80, 0.07), 0.12, 0.6], [clapper(), 0.3, 0.4],
-    [gain(filter(noise(1.15, 1, 93), 'low', (t) => 520 * Math.exp(-t * 1.6) + 110), (t) => line([0, 0], [0.05, 1], [0.6, 0.7], [1.15, 0])(t) * (0.45 + 0.75 * drift(9, 94)(t))), 0.32, 2],
-    ...[[0.5, 150], [0.68, 125], [0.9, 105]].map(([t, f]) => [gain(filter(noise(0.18, 1, f), 'band', line([0, f * 2], [0.18, f * 5]), 3), line([0, 0], [0.1, 1], [0.18, 0])), t, 1]),
-  ]), { wet: 0.12 }),
-  // The dragon springs with a cry, and lands in a burst of scalding steam at 0.43 seconds.
-  dragonleap: () => cave(mix(1.45, [
-    [qin(50, 62, 0.6, 0.02), 0, 0.7], [air(0.45, line([0, 600], [0.24, 2600], [0.43, 900]), line([0, 0], [0.2, 1], [0.45, 0]), 1.6, 95), 0, 0.6],
-    [throat(0.5, line([0, 150], [0.2, 290], [0.5, 200]), [[520, 2, 1], [1150, 3, 0.6], [2300, 4, 0.2]], { voices: 4, spread: 0.05, breath: 0.6, rough: 1.5, seed: 96, env: line([0, 0], [0.08, 1], [0.3, 0.7], [0.5, 0]) }), 0.02, 0.4],
-    [splash(0.6, 97), 0.43, 1.3], [boom(140, 50, 0.1), 0.43, 1], [gain(filter(noise(0.9, 1, 98), 'high', 3000), line([0, 0], [0.05, 1], [0.3, 0.45], [0.9, 0])), 0.46, 0.35], [cymbals(0.09), 0.43, 0.3],
-  ])),
+  // Two stamps that shake the floor, the second one enormous, and the ground turns to slow, heavy mud.
+  stamp: () => cave(mix(1.8, [
+    [stomp(0.4, 52), 0.08, 0.6], [stomp(1.3, 40), 0.3, 1.5],
+    [gain(filter(noise(1.35, 1, 93), 'low', (t) => 380 * Math.exp(-t * 1.6) + 90), (t) => line([0, 0], [0.05, 1], [0.6, 0.7], [1.35, 0])(t) * (0.45 + 0.75 * drift(9, 94)(t))), 0.34, 1.5],
+    ...[[0.55, 130], [0.75, 110], [0.98, 92]].map(([t, f]) => [gain(filter(noise(0.18, 1, f), 'band', line([0, f * 2], [0.18, f * 5]), 3), line([0, 0], [0.1, 1], [0.18, 0])), t, 0.7]),
+  ]), { wet: 0.12, dark: 0.7 }),
+  // The dragon springs with a shriek that hangs over the cave, and lands in a burst of scalding steam at 0.43 seconds.
+  dragonleap: () => cave(mix(1.75, [
+    [shriek(0.95, 96), 0.02, 1.15], [throat(0.8, line([0, 110], [0.25, 190], [0.8, 95]), [[320, 1.6, 1], [760, 2, 0.6]], { voices: 5, spread: 0.1, breath: 0.8, rough: 2, seed: 97, env: line([0, 0], [0.08, 1], [0.45, 0.7], [0.8, 0]) }), 0.02, 0.5],
+    [air(0.45, line([0, 600], [0.24, 2600], [0.43, 900]), line([0, 0], [0.2, 1], [0.45, 0]), 1.6, 95), 0, 0.4],
+    [splash(0.6, 97), 0.43, 0.9], [stomp(0.6, 48), 0.43, 0.9], [gain(filter(noise(1, 1, 98), 'high', 3000), line([0, 0], [0.05, 1], [0.3, 0.45], [1, 0])), 0.46, 0.22],
+  ]), { wet: 0.32, tail: 1.1 }),
   // A low bamboo flute, far off in the fog.
   mist: () => cave(mix(1.8, [
     [dizi([[0, 62], [0.4, 65], [0.62, 60], [0.8, 62]], 1.5, { soft: true }), 0.1, 0.6], [gain(filter(noise(1.75, 1, 99), 'low', line([0, 500], [0.8, 1500], [1.75, 500])), line([0, 0], [0.7, 1], [1.75, 0])), 0, 0.8],
@@ -212,15 +222,14 @@ export const ABILITIES = {
     [gain(filter(noise(1.65, 1, 101), 'band', (t) => (900 - 380 * t) * (1 + 0.5 * Math.sin(6.283 * (1.8 * t + 1.1 * t * t))), 2.2), line([0, 0], [0.45, 1], [1.2, 0.9], [1.65, 0])), 0, 1.5],
     [tone(1.3, line([0, 130], [1.3, 48]), line([0, 0], [0.25, 1], [1.3, 0])), 0.3, 0.5],
   ]), { wet: 0.25 }),
-  // Boatmen pulling together: a call, an answer, and a drum on every stroke.
+  // Boatmen pulling together: a call, an answer, and a stamp on every stroke that you feel in your feet.
   chant: () => {
     const men = (n, seconds, seed, open) => throat(seconds, line([0, hz(n) * 0.92], [0.07, hz(n)], [seconds, hz(n) * 0.96]), [[open ? 620 : 420, 3, 1], [open ? 1050 : 800, 4, 0.55], [2500, 5, 0.1]], { voices: 5, spread: 0.018, breath: 0.2, rough: 1.1, seed, env: line([0, 0], [0.05, 1], [seconds * 0.6, 0.8], [seconds, 0]) });
-    return cave(mix(1.75, [
-      [men(50, 0.34, 102, true), 0.05, 0.6], [men(57, 0.34, 103, true), 0.05, 0.35], [men(53, 0.3, 104, false), 0.45, 0.6], [men(60, 0.3, 105, false), 0.45, 0.35], [men(50, 0.8, 106, false), 0.82, 0.7], [men(57, 0.8, 107, false), 0.82, 0.45], [men(45, 0.8, 108, false), 0.82, 0.4],
-      ...[0.03, 0.43, 0.8].map((t) => [boom(120, 48, 0.12), t, 1]), [boom(190, 90, 0.05), 0.63, 0.6], [clapper(), 0.43, 0.3], [clapper(), 0.8, 0.4],
-    ]), { wet: 0.28 });
+    return cave(mix(1.9, [
+      [men(50, 0.34, 102, true), 0.05, 0.45], [men(57, 0.34, 103, true), 0.05, 0.26], [men(53, 0.3, 104, false), 0.45, 0.45], [men(60, 0.3, 105, false), 0.45, 0.26], [men(50, 0.8, 106, false), 0.82, 0.52], [men(57, 0.8, 107, false), 0.82, 0.34], [men(45, 0.8, 108, false), 0.82, 0.34],
+      [stomp(0.55, 46), 0.03, 1.15], [stomp(0.55, 46), 0.43, 1.25], [stomp(1.05, 40), 0.8, 1.6],
+    ]), { wet: 0.22, dark: 0.6 });
   },
-
   // ---- heavenly favours: the sky darkens for a third of a second, then the god answers ----
   // The Duke of Thunder beats his drums, and three bolts fall.
   thunder: () => {
@@ -230,36 +239,55 @@ export const ABILITIES = {
       [gain(filter(noise(2, 1, 114), 'low', (t) => 420 * Math.exp(-t * 1.3) + 70), (t) => Math.exp(-t * 1.3) * (0.3 + 1.1 * drift(7, 115)(t))), 0.6, 2.6], [boom(70, 28, 0.35), 0.6, 1.4],
     ]), { wet: 0.3, tail: 1.6, dark: 0.5 });
   },
-  // Court bells come down like dew over a quiet choir.
-  mercy: () => cave(mix(2.6, [
-    ...[86, 81, 77, 74, 69, 74, 77, 81].map((n, i) => [bronze(n, 1.3), 0.3 + i * 0.13, 0.32]), [bronze(50, 2.2), 0.3, 0.55],
-    ...[62, 69, 74, 77].map((n, i) => [throat(2.1, hz(n), [[700, 4, 1], [1150, 5, 0.5], [2800, 6, 0.12]], { voices: 4, spread: 0.007, breath: 0.12, rough: 0.7, seed: 120 + i, env: line([0, 0], [0.7, 1], [1.3, 0.8], [2.1, 0]) }), 0.3, 0.2]),
-    [harmonic(93, 1.4), 1.3, 0.15], [stone(98, 0.9), 1.45, 0.15],
-  ]), { wet: 0.5, tail: 2, dark: 0.3 }),
-  // War drums, a horn, and a rain of spears.
-  march: () => cave(mix(2.5, [
-    ...[0, 0.12, 0.24, 0.35, 0.47, 0.59, 0.65, 0.71, 0.83, 0.95, 1.01, 1.07, 1.19].map((t, i) => [boom(i % 3 ? 190 : 120, i % 3 ? 85 : 44, i % 3 ? 0.07 : 0.14), t, i % 3 ? 0.65 : 1.1]),
-    ...[[50, 0.48], [57, 0.32], [62, 0.2]].map(([n, loud]) => [filter(tone(1.5, line([0, hz(n) * 0.92], [0.08, hz(n)], [1.5, hz(n)]), line([0, 0], [0.06, 1], [1, 0.8], [1.5, 0]), 'saw'), 'low', line([0, 250], [0.3, 1300], [1.5, 400]), 1), 0.1, loud]),
-    ...Array.from({ length: 12 }, (_, i) => [mix(0.4, [[air(0.12, line([0, 4200], [0.12, 1900]), line([0, 0], [0.1, 1], [0.12, 0]), 5, 130 + i), 0, 0.9], [knock(300 + (i % 4) * 60, 0.02), 0.115, 0.8], [metal(1400 + (i % 5) * 170, 0.25), 0.115, 0.22]]), 0.5 + i * 0.065, 0.7]),
-    [largeGong(1.4), 1.19, 0.5], [cymbals(0.12), 1.19, 0.5],
-  ]), { wet: 0.28, tail: 1.2 }),
-  // The Dragon King's gong, his voice, and then the whole sea.
-  flood: () => cave(mix(2.9, [
-    [largeGong(1.6), 0, 0.55], [throat(1.3, line([0, 70], [0.4, 125], [1.3, 60]), [[230, 1.4, 1], [520, 2, 0.7], [1000, 2, 0.25]], { voices: 6, spread: 0.12, breath: 1.1, rough: 2, seed: 140, env: line([0, 0], [0.2, 1], [0.7, 0.7], [1.3, 0]) }), 0.05, 0.7],
-    [gain(filter(noise(0.65, 1, 141), 'low', line([0, 150], [0.6, 2200])), line([0, 0], [0.55, 1], [0.65, 0.3])), 0, 1.2], [gain(filter(noise(2.2, 1, 142), 'low', (t) => 5600 * Math.exp(-t * 1.6) + 300), hit(0.03, 0.62)), 0.6, 2.2],
-    [boom(85, 28, 0.35), 0.6, 2], [gain(filter(noise(1.9, 1, 143), 'high', 3800), line([0, 0], [0.4, 0.7], [1.9, 0])), 0.75, 0.35], [gain(filter(noise(1.2, 1, 144), 'low', (t) => 3000 * Math.exp(-t * 3) + 250), hit(0.08, 0.3)), 1.25, 1.3],
-  ]), { wet: 0.35, tail: 1.6 }),
-  // Strings of jade beads fall into place, one after another, over a deep court bell.
+  // The sky opens: a great bell and a drum, court bells pouring down, and a choir that keeps climbing until it fills the cave.
+  mercy: () => cave(mix(3.3, [
+    [gain(filter(noise(0.6, 1, 119), 'band', line([0, 400], [0.6, 3500]), 0.8), line([0, 0], [0.55, 1], [0.6, 0])), 0, 0.3],
+    [bronze(38, 2.6), 0.3, 0.8], [bronze(50, 2.4), 0.3, 0.6], [stomp(1.4, 44), 0.6, 0.8], [warGong(2.6, 73.4), 0.6, 0.45],
+    ...[86, 81, 77, 74, 69, 74, 77, 81, 86, 89, 93].map((n, i) => [bronze(n, 1.4), 0.3 + i * 0.11, 0.2 + i * 0.008]),
+    [choir([50, 57, 62, 65], 1.3, line([0, 0], [0.4, 0.8], [0.8, 0.8], [1.3, 0]), 120), 0.25, 0.7], [choir([50, 57, 62, 69, 74, 77, 81], 2.1, line([0, 0], [0.35, 0.75], [0.95, 1], [1.4, 0.8], [2.1, 0]), 130), 0.95, 1.25],
+    [sheng([62, 69, 74, 81], 2, line([0, 0], [0.6, 1], [1.2, 0.8], [2, 0])), 1, 0.35], [cymbals(0.3), 1.45, 0.16], [stomp(1.2, 44), 1.45, 0.65], [bronze(50, 1.8), 1.45, 0.5],
+  ]), { wet: 0.5, tail: 2.2, dark: 0.3 }),
+  // War drums, a low horn that growls and bends, and sharpened spears whistling down to stick in the dirt.
+  march: () => {
+    const growl = drift(26, 128), horn = (n, seconds) => tone(seconds, (t) => hz(n) * line([0, 0.87], [0.22, 1], [seconds * 0.7, 1], [seconds, 0.9])(t) * (0.988 + 0.024 * growl(t)), 1, 'saw');
+    const blow = (seconds) => { const all = mix(seconds, [[horn(26, seconds), 0, 0.8], [horn(38, seconds), 0, 1], [horn(38.18, seconds), 0, 0.8], [horn(45, seconds), 0, 0.5], [horn(50.12, seconds), 0, 0.35]]); return level(gain(drive(level(filter(all, 'low', line([0, 180], [seconds * 0.35, 1500], [seconds * 0.7, 1100], [seconds, 220]), 1.2)), 3), (t) => line([0, 0], [0.12, 0.8], [seconds * 0.4, 1], [seconds * 0.75, 0.8], [seconds, 0])(t) * (0.7 + 0.3 * Math.sin(6.2832 * 27 * t)))); };
+    // A thin whistle of steel, a thud, a spray of soil, and the shaft left shaking.
+    const spear = (i) => { const f = 150 + (i % 5) * 16; return mix(0.55, [
+      [air(0.17, line([0, 7600], [0.17, 3000]), line([0, 0], [0.12, 0.7], [0.165, 1], [0.17, 0]), 7, 130 + i), 0, 1.5], [gain(metal(3100 + (i % 4) * 260, 0.1), line([0, 0], [0.05, 1], [0.1, 0])), 0.06, 0.16],
+      [boom(230, 78, 0.045, 150 + i), 0.165, 1.1], [gain(filter(noise(0.2, 1, 170 + i), 'low', (t) => 2600 * Math.exp(-t * 26) + 260), hit(0.001, 0.035)), 0.165, 1.5],
+      [gain(crackle(0.22, 14, 190 + i, (t) => Math.exp(-t * 14)), 1), 0.18, 0.4], [tone(0.34, f, (t) => Math.exp(-t * 11) * (0.5 + 0.5 * Math.sin(6.2832 * 31 * t)), 'tri'), 0.17, 0.4],
+    ]); };
+    return cave(mix(2.8, [
+      ...[0, 0.12, 0.24, 0.35, 0.47].map((t, i) => [stomp(0.45, i % 2 ? 60 : 46), t, i % 2 ? 0.45 : 0.85]), ...[0.83, 1.07, 1.31].map((t) => [stomp(0.4, 46), t, 0.5]), [stomp(1.2, 38), 1.55, 1.1], [warGong(1.3, 69), 1.55, 0.55],
+      [blow(1.6), 0.02, 1.25], ...Array.from({ length: 13 }, (_, i) => [spear(i), 0.42 + i * 0.075 + (i % 3) * 0.012, 0.95]),
+    ]), { wet: 0.2, tail: 1 });
+  },
+  // A war gong like a threat, the Dragon King's roar, and under it the low rumble of a wave as tall as a mountain.
+  flood: () => {
+    const heave = drift(6, 145), swell = line([0, 0], [0.55, 0.8], [1, 1], [2, 0.75], [3.3, 0]);
+    return cave(mix(3.4, [
+      [warGong(2.8, 65), 0, 1.55], [stomp(1.2, 38), 0, 0.9],
+      [filter(throat(1.75, line([0, 58], [0.35, 118], [0.8, 104], [1.75, 46]), [[200, 1.2, 1], [470, 1.6, 0.9], [980, 1.9, 0.45], [1900, 2.5, 0.15]], { voices: 8, spread: 0.15, breath: 1.2, rough: 2.6, seed: 140, env: line([0, 0], [0.15, 0.85], [0.4, 1], [1, 0.8], [1.75, 0]) }), 'low', 2600), 0.14, 1.7], [shriek(1.2, 146, 0.5), 0.2, 0.42],
+      [gain(filter(noise(3.35, 1, 141), 'low', 150, 1), (t) => swell(t) * (0.45 + 0.9 * heave(t))), 0, 5], [gain(filter(noise(3.35, 1, 147), 'low', 330), (t) => swell(t) * (0.4 + 0.7 * heave(t + 3))), 0, 1.5], [tone(3.2, (t) => 47 + 6 * heave(t + 7), swell), 0, 0.55],
+      [gain(filter(noise(2.3, 1, 142), 'low', (t) => 3400 * Math.exp(-t * 1.7) + 240), hit(0.16, 0.6)), 0.95, 1.8], [stomp(1.6, 36), 1.02, 1.3], [gain(filter(noise(1.6, 1, 143), 'high', 3600), line([0, 0], [0.35, 0.7], [1.6, 0])), 1.1, 0.16],
+    ]), { wet: 0.3, tail: 1.7, dark: 0.55 });
+  },
+  // The court of heaven rises: drums, horns and a war gong, then a wall of jade beads crashes down and locks shut.
   curtain: () => {
     const r = random(150), scale = [74, 77, 79, 81, 84, 86, 89, 91, 93, 96, 98];
-    const beads = Array.from({ length: 46 }, (_, i) => [stone(scale[Math.floor((1 - i / 46 * 0.8) * 10.9 * (0.75 + 0.25 * r()))], 0.6), 0.3 + i / 46 + r() * 0.03, 0.16 + 0.16 * r()]);
-    return cave(mix(2.5, [[bronze(38, 2.2), 0.3, 0.8], [bronze(50, 2), 0.3, 0.45], ...beads, [sheng([74, 81, 86], 1.9, line([0, 0], [0.8, 1], [1.2, 0.8], [1.9, 0])), 0.4, 0.3]]), { wet: 0.45, tail: 1.8, dark: 0.2 });
+    const beads = Array.from({ length: 64 }, (_, i) => [stone(scale[Math.floor((1 - i / 64 * 0.8) * 10.9 * (0.75 + 0.25 * r()))], 0.6), 0.5 + (i / 64) ** 1.2 * 0.95 + r() * 0.03, 0.1 + 0.13 * r()]);
+    const horns = (notes, seconds) => level(filter(mix(seconds, notes.flatMap((n) => [[tone(seconds, hz(n), 1, 'saw')], [tone(seconds, hz(n) * 1.004, 1, 'saw')]])), 'low', line([0, 250], [0.18, 1700], [seconds * 0.6, 1200], [seconds, 250]), 0.9)).map((v, i) => v * line([0, 0], [0.06, 1], [seconds * 0.6, 0.8], [seconds, 0])(i / RATE));
+    return cave(mix(3.2, [
+      ...[0, 0.1, 0.19, 0.27, 0.34, 0.4, 0.45, 0.5].map((t, i) => [stomp(0.35, 54), t, 0.25 + i * 0.08]), [stomp(1.4, 40), 0.6, 1.2], [warGong(2.4, 73.4), 0.6, 0.6], [bronze(38, 2.4), 0.6, 0.8],
+      [horns([50, 57, 62], 0.42), 0.6, 0.85], [horns([53, 60, 65], 0.38), 0.98, 0.85], [horns([50, 57, 62, 69, 74], 1.5), 1.5, 1.05], [choir([50, 57, 62, 69, 74], 1.6, line([0, 0], [0.12, 1], [0.8, 0.8], [1.6, 0]), 155), 1.5, 0.7],
+      ...beads, [stomp(1.4, 38), 1.5, 1.4], [clapper(), 1.5, 0.5], [cymbals(0.25), 1.5, 0.3], [bronze(50, 1.6), 1.5, 0.7],
+    ]), { wet: 0.42, tail: 2, dark: 0.25 });
   },
 };
 // Evens out loudness by the busiest fifth of a second, rounds off stray peaks, and fades the ends.
 // Bass sounds quieter than it measures, so most of it is left out of the measurement.
 // The boss and the gods are allowed to be louder than everybody else.
-const LOUD = 0.16, LOUDER = { blackwind: 0.22, thunder: 0.24, march: 0.22, flood: 0.24 };
+const LOUD = 0.16, LOUDER = { stamp: 0.2, chant: 0.18, dragonleap: 0.19, blackwind: 0.22, thunder: 0.24, march: 0.24, flood: 0.26, mercy: 0.22, curtain: 0.24 };
 export function finish(x, name) {
   const loud = LOUDER[name] ?? LOUD;
   const heard = filter(x, 'high', 95), w = Math.round(0.2 * RATE);

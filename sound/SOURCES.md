@@ -25,7 +25,7 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/abilities/dragonfire.mp3` | Dragon Fire | The dragon draws breath, then growls out a crackling blaze. |
 | `sfx/abilities/ward.mp3` | River Ward | Bubbles, then a dome of water closing with a glassy ring. |
 | `sfx/abilities/quicksand.mp3` | Flowing Sand | Dry sand running, until the ground sinks beneath it. |
-| `sfx/abilities/skullstorm.mp3` | Storm of Skulls | Nothing but dry bone. Nine skulls clack past with chattering jaws, smash together, and scatter. |
+| `sfx/abilities/skullstorm.mp3` | Storm of Skulls | Dry, hollow bone. Skulls knock past in no fixed time, heap into one another, and the loose ones roll to a stop. |
 | `sfx/abilities/spit.mp3` | Venom Spit | A sharp hiss, a spatter, then acid fizzing as it eats in. No bubbles. |
 | `sfx/abilities/cinder.mp3` | Cinder Talisman | Paper scrapes and catches, then pops in a shower of embers. |
 | `sfx/abilities/elixir.mp3` | Elixir of Frenzy | A cork pops, three gulps go down, and a heart starts to race. |
@@ -34,15 +34,15 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/abilities/fixing.mp3` | Fixing Spell | A wooden fish, one spoken word, and a bronze bell struck and choked. Then nothing moves. |
 | `sfx/abilities/lotus.mp3` | Lotus Step | Petals open up the guzheng strings, with stone chimes and a mouth organ as the hero is lifted. |
 | `sfx/abilities/bell.mp3` | Golden Bell | The great temple bell, struck once with a swinging beam. |
-| `sfx/abilities/stamp.mp3` | Mudslide | One stamp, two drums, and slow, heavy mud. |
-| `sfx/abilities/dragonleap.mp3` | Dragon Leap | A sliding string and a dragon's cry, then a landing in scalding steam. |
+| `sfx/abilities/stamp.mp3` | Mudslide | Two stamps that shake the floor, the second one enormous. Then slow, heavy mud. |
+| `sfx/abilities/dragonleap.mp3` | Dragon Leap | A dragon's shriek that rises and tears, with a growl under it. Then the landing, in scalding steam. |
 | `sfx/abilities/mist.mp3` | Sea Mist | A low bamboo flute, far off in the fog. |
 | `sfx/abilities/whirlpool.mp3` | Whirlpool | A hand runs down the guzheng in circles while the water drags everything round. |
-| `sfx/abilities/chant.mp3` | River Chant | Boatmen pulling together: a call, an answer, and a drum on every stroke. |
+| `sfx/abilities/chant.mp3` | River Chant | Boatmen pulling together: a call, an answer, and a deep, heavy stamp on every stroke. |
 | `sfx/abilities/thunder.mp3` | Thunder of Heaven | The Duke of Thunder beats his drums, and three bolts fall. |
-| `sfx/abilities/mercy.mp3` | Guanyin's Mercy | Court bells come down like dew over a quiet choir. |
-| `sfx/abilities/march.mp3` | Army of the Heavenly River | War drums, a horn, and a rain of spears. |
-| `sfx/abilities/flood.mp3` | The Dragon King's Flood | A great gong, the Dragon King's voice, and then the whole sea. |
-| `sfx/abilities/curtain.mp3` | The Jade Emperor's Curtain | Strings of jade beads fall into place over a deep court bell. |
+| `sfx/abilities/mercy.mp3` | Guanyin's Mercy | A great bell and drum open the sky, court bells pour down, and a choir climbs until it fills the cave. |
+| `sfx/abilities/march.mp3` | Army of the Heavenly River | War drums and a low horn that growls and bends. Then spears whistle down and stick in the dirt, their shafts shaking. |
+| `sfx/abilities/flood.mp3` | The Dragon King's Flood | A huge, growling war gong, the Dragon King's roar, and under them the low rumble of the wave as it builds and breaks. |
+| `sfx/abilities/curtain.mp3` | The Jade Emperor's Curtain | A drum roll, a war gong and a horn fanfare. Then a wall of jade beads crashes down and locks shut with a choir. |
 
 The files in `sfx/abilities/` are named after the abilities in `game/src/rules/data.js`. The game needs a small change before it plays them; until then it uses the shared sound for each kind.

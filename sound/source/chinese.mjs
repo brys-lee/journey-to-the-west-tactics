@@ -29,6 +29,8 @@ export const cloudGong = (n, seconds = 1.1) => struck(hz(n), seconds, [[1, 1, 0.
 // The opera's gongs. The small one jumps up in pitch, the large one falls.
 export const smallGong = (seconds = 0.6) => struck(640, seconds, [[1, 1, 0.3], [1.47, 0.6, 0.25], [2.09, 0.6, 0.2], [2.66, 0.4, 0.16], [3.71, 0.3, 0.1], [5.3, 0.25, 0.06]], 0.13);
 export const largeGong = (seconds = 1.2) => struck(330, seconds, [[0.5, 0.4, 0.4], [1, 1, 0.3], [1.51, 0.7, 0.26], [2.13, 0.5, 0.2], [2.9, 0.4, 0.14], [4.3, 0.3, 0.08]], -0.16, 6);
+// The war gong: huge and low. It keeps growling and swelling after it is struck, and its edge blooms late.
+export const warGong = (seconds = 2.4, f = 73) => level(fill(seconds, (t) => [[1, 1, 0], [1.03, 0.8, 0], [1.98, 0.9, 0.02], [2.07, 0.7, 0.05], [2.83, 0.7, 0.08], [3.17, 0.55, 0.12], [4.31, 0.5, 0.16], [5.43, 0.42, 0.2], [6.79, 0.34, 0.24], [8.21, 0.26, 0.28], [10.6, 0.18, 0.32]].reduce((s, [p, a, late], i) => s + a * Math.sin(6.2832 * f * p * (t + 0.012 * Math.exp(-t * 5)) + i * 1.7) * Math.min(1, t / (0.004 + late)) * Math.exp(-t * (1.2 + p * 0.28) * 2 / seconds), 0) * clamp((seconds - t) / 0.2)).map((v) => Math.tanh(v * 0.55)));
 // A pair of small cymbals, clapped and caught.
 export const cymbals = (fall = 0.05) => level(mix(fall * 8, [[gain(filter(noise(fall * 8, 1, 6), 'high', 4300), hit(0.001, fall))], [struck(1870, fall * 8, [[1, 1, 0.2], [1.41, 0.8, 0.2], [1.93, 0.7, 0.16]]), 0, 0.35]]));
 // Ban: hardwood clappers. Muyu: the hollow wooden fish that keeps time for prayers.
