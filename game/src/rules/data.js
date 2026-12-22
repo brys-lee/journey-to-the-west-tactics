@@ -65,9 +65,9 @@ export const ABILITIES = {
   dragonfire: { name: 'Dragon Fire', target: 'enemy', range: 4, radius: 1, hits: 'enemy', stat: 'mag', power: 9, cooldown: 3, anim: 'ability', sfx: 'fire',
     desc: 'Burns the target and every demon beside it.',
     use: 'Demons are bunched together.' },
-  current: { name: 'Dragon Current', target: 'enemy', range: 4, stat: 'mag', power: -9, throw: 3, cooldown: 3, anim: 'ability', sfx: 'magic', art: 'water',
+  current: { name: 'Dragon Current', target: 'enemy', range: 4, stat: 'mag', power: -9, throw: 3, cooldown: 3, anim: 'ability', sfx: 'magic',
     desc: 'A coil of river water lifts one demon and sets it down on a tile you choose, up to 3 hexes away. The boss is too heavy to move more than 1.',
-    use: 'There is lava nearby to drop it in, or a demon needs taking away from a friend.' },
+    use: 'There are burning coals nearby to drop it on, or a demon needs taking away from a friend.' },
 
   spade: { name: 'Crescent Spade', target: 'enemy', range: 1, stat: 'str', power: 8, anim: 'attack', sfx: 'hit-light',
     desc: 'A cut from the crescent blade.',
@@ -98,25 +98,25 @@ export const ABILITIES = {
 
   skythrow: { name: 'Thrown Staff', target: 'enemy', range: 4, stat: 'str', power: 5, cooldown: 2, anim: 'attack', sfx: 'hit-heavy',
     desc: 'Hurl the staff at a demon and call it back.',
-    use: 'A stream or a chasm lies between you and a demon.' },
+    use: 'Lava or a chasm lies between you and a demon.' },
   fixing: { name: 'Fixing Spell', target: 'enemy', range: 3, stat: 'mag', power: -6, effect: { type: 'bind', turns: 2 }, cooldown: 4, anim: 'ability', sfx: 'magic',
     desc: 'One word, and a demon is rooted to the spot for 2 turns.',
-    use: 'A demon is standing in lava, or you want it kept out of the fight.' },
+    use: 'A demon is standing on burning coals, or you want it kept out of the fight.' },
   lotus: { name: 'Lotus Step', target: 'ally', range: 4, throw: 3, cooldown: 2, anim: 'ability', sfx: 'heal',
     desc: 'A lotus opens under one hero and carries them to a hex you choose, up to 3 away, over anything.',
-    use: 'Someone needs to get out of trouble, over a stream, or up to high ground.' },
+    use: 'Someone needs to get out of trouble, over the lava, or up to high ground.' },
   bell: { name: 'Golden Bell', target: 'ally', range: 3, shield: 16, cure: true, cooldown: 2, anim: 'ability', sfx: 'heal',
     desc: 'Shields a hero, and rids them of poison, slowness and binding.',
     use: 'Snakes have poisoned someone, or a hero is stuck.' },
   barge: { name: 'Shoulder Barge', target: 'enemy', range: 1, stat: 'str', power: 2, throw: 2, cooldown: 3, anim: 'attack', sfx: 'hit-heavy',
     desc: 'Knocks a demon to a hex you choose, up to 2 away. The boss budges only 1.',
-    use: 'There is lava close by, or a demon is standing over a friend.' },
+    use: 'There are burning coals close by, or a demon is standing over a friend.' },
   stamp: { name: 'Mudslide', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'str', power: 0, effect: { type: 'slow', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'hit-heavy',
     desc: 'Stamps the ground to mud, hurting and slowing every demon within 2 hexes.',
     use: 'You are holding a bridge or a narrow way.' },
   dragonleap: { name: 'Dragon Leap', target: 'hex', range: 5, leap: true, radius: 1, hits: 'enemy', stat: 'mag', power: 3, cooldown: 3, anim: 'ability', sfx: 'leap',
     desc: 'Leap over anything to an empty hex, scalding every demon beside it.',
-    use: 'You want to cross a stream or a chasm, or get away to high ground.' },
+    use: 'You want to cross the lava or a chasm, or get away to high ground.' },
   mist: { name: 'Sea Mist', target: 'ally', range: 4, radius: 1, hits: 'ally', effect: { type: 'guard', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'wind',
     desc: 'Mist hides a hero and every hero beside them, who are guarded for 2 turns.',
     use: 'Your heroes are standing together and about to be hit.' },
@@ -145,6 +145,33 @@ export const ABILITIES = {
     desc: 'A curtain of jade light shields every hero from 40 damage and guards them for 2 turns.',
     use: 'The boss has just grown angry, or the whole party is about to be hit.' },
 
+  // Potions. The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
+  // share: heals this part of the target's full health.
+  red_elixir: { potion: true, name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores 25 health to a hero up to 2 hexes away.',
+    use: 'Someone is hurt and Tripitaka is busy.' },
+  peach: { potion: true, name: 'Peach of Immortality', target: 'ally', range: 2, share: 0.5, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores half of full health to a hero up to 2 hexes away.',
+    use: 'Someone with a lot of health, such as Pigsy, is close to falling.' },
+  tea: { potion: true, name: 'Clear-Mind Tea', target: 'ally', range: 2, heal: 10, cure: true, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores 10 health and washes away poison, slowness and binding.',
+    use: 'Snakes have poisoned someone, or a hero is stuck.' },
+  tiger_wine: { potion: true, name: 'Tiger-Bone Wine', target: 'ally', range: 2, effect: { type: 'frenzy', turns: 3 }, anim: 'ability', sfx: 'roar', art: 'chant',
+    desc: 'A hero hits much harder for 3 turns.',
+    use: 'A long fight is starting and your strongest hero is about to reach it.' },
+  turtle_soup: { potion: true, name: 'Black Turtle Soup', target: 'ally', range: 2, effect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heal', art: 'mist',
+    desc: 'A hero is guarded for 3 turns.',
+    use: 'One hero has to stand in the way of a whole camp.' },
+  incense: { potion: true, name: 'Sleeping Incense', target: 'enemy', range: 4, effect: { type: 'bind', turns: 2 }, anim: 'ability', sfx: 'magic', art: 'fixing',
+    desc: "One demon can't move for 2 turns.",
+    use: 'A strong demon should stay where it is while you deal with the others.' },
+  viper_jar: { potion: true, name: 'Jar of Vipers', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'poison', turns: 3 }, anim: 'attack', sfx: 'magic', art: 'skullstorm',
+    desc: 'Poisons a demon and every demon beside it for 3 turns.',
+    use: 'Tough demons are standing together at the start of a fight.' },
+  mud_jar: { potion: true, name: 'Jar of River Mud', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'slow', turns: 2 }, anim: 'attack', sfx: 'magic', art: 'quicksand',
+    desc: 'Slows a demon and every demon beside it for 2 turns.',
+    use: 'A camp is rushing at you, or the boss acts too often.' },
+
   bite: { name: 'Bite', target: 'enemy', range: 1, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
   spit: { name: 'Venom Spit', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', desc: '' },
   cinder: { name: 'Cinder Talisman', target: 'enemy', range: 4, stat: 'mag', power: 7, anim: 'attack', sfx: 'fire', desc: '' },
@@ -154,6 +181,10 @@ export const ABILITIES = {
   spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
+
+export const POTIONS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].potion);
+// What the party sets out with.
+export const STARTING_PACK = { red_elixir: 2, tiger_wine: 1, mud_jar: 1 };
 
 // How many abilities a hero takes into a fight. The first is always their weapon.
 export const ABILITY_SLOTS = 4;
@@ -204,16 +235,23 @@ export const UNITS = {
 export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
-  chest: { name: 'Chest', odds: { treasure: 70, iron: 12, peach: 12, merit: 6 } },
-  pouch: { name: 'Pouch', odds: { treasure: 45, elixir: 35, merit: 20 } },
+  chest: { name: 'Chest', odds: {
+    treasure: 46, red_elixir: 9, peach: 9, tea: 5, tiger_wine: 4, turtle_soup: 4, incense: 3, viper_jar: 2, mud_jar: 2,
+    common_scroll: 6, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 1.5, heavenly_scroll: 0.5, merit: 1 } },
+  pouch: { name: 'Pouch', odds: {
+    treasure: 25, red_elixir: 24, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 0.8, heavenly_scroll: 0.2, merit: 1 } },
 };
-export const FINDS = {
-  iron: { name: 'Star Iron', amount: 2 }, // added to the finder's weapon
-  peach: { name: 'Peach of Immortality', amount: 10 }, // more maximum health
-  elixir: { name: 'Elixir', amount: 25 }, // health back
-  merit: { name: 'Merit', amount: 1 },
-};
+export const MERIT_FIND = 1;
 
+// Scrolls strengthen a hero's weapon for good, if they work. One that fails is used up, and the weapon is unharmed.
+export const SCROLLS = {
+  common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', chance: 1, amount: 1, desc: 'Careful, ordinary handwriting.' },
+  uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', chance: 0.7, amount: 2, desc: 'The ink is still arguing with itself.' },
+  rare_scroll: { name: 'Rare Weapon Scroll', rarity: 'rare', chance: 0.45, amount: 3, desc: 'Read it aloud, and stand well clear.' },
+  epic_scroll: { name: 'Epic Weapon Scroll', rarity: 'epic', chance: 0.3, amount: 4, desc: 'It hums, and it does not always like the reader.' },
+  heavenly_scroll: { name: 'Heavenly Weapon Scroll', rarity: 'heavenly', chance: 0.15, amount: 6, desc: 'Written by someone who has never had to try twice.' },
+};
 
 // Each hero has their own merit, and spends it on skills, which are in skills.js.
 export const STARTING_MERIT = 1;
@@ -228,10 +266,10 @@ export const GROUND = {
   '.': { walk: true },
   '=': { walk: true, name: 'Bridge', desc: 'The only way across, so a good place to hold.' },
   ',': { walk: true, cost: 2, name: 'Rubble', desc: 'Takes 2 movement to climb over.' },
-  m: { walk: true, turn: 8, name: 'Glowing mushrooms', desc: 'A hero who starts a turn here recovers 8 health.' },
+  m: { walk: true, turn: 8, name: 'Healing lotus', desc: 'A hero who starts a turn here recovers 8 health.' },
   v: { walk: true, turn: -6, name: 'Black wind', desc: 'A hero who starts a turn here loses 6 health. Demons are used to it.' },
-  l: { walk: true, burn: 20, name: 'Lava', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
-  '~': { name: 'Stream', desc: "Can't be crossed on foot, but you can attack over it." },
+  l: { walk: true, burn: 20, name: 'Burning coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
+  '~': { name: 'Lava stream', desc: "Can't be crossed on foot, but you can attack over it." },
   o: { name: 'Chasm', desc: "Can't be crossed on foot, but you can attack over it." },
   '#': { sight: false },
   '^': { sight: false },

@@ -66,6 +66,12 @@ Still needed: `current`, water coiling round a demon and lifting it (it borrows 
 
 `projectiles` has a looping strip of 6 frames for each ability that hits one target from a distance, in the same format without `under`. Draw it pointing right. The game turns it towards the target, then plays the ability's effect.
 
+### Items, potions and scrolls
+
+Each item's picture is `art/items/<id>.png`, 48 by 48 like the others. All of them are done. They are described in `game/src/rules/gear.js`.
+
+Potions and scrolls go in `art/finds/<id>.png`. All of them are done. `iron` and `merit` aren't used any more. Potions are described in `game/src/rules/data.js`.
+
 ### Statuses
 
 `statuses` has a loop for `bind`, `slow`, `taunt`, `guard`, `frenzy`, `poison` and `shield`:
@@ -78,7 +84,7 @@ Each file has 6 frames across and 2 rows. The top row goes behind the character 
 
 ### Portraits (optional)
 
-Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it.
+Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. On the story screens its edges fade out, so give it a nearly black background and keep the face near the middle.
 
 ### The map
 
@@ -101,7 +107,7 @@ Story screens can have a full-screen picture behind the portraits. Add them unde
 "backdrops": { "monastery_fire": { "file": "backdrops/monastery_fire.png" } }
 ```
 
-The story uses `monastery_fire`, `mountain` and `dawn` so far. The game draws a stand-in for each.
+The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. Until they have pictures, the first three are blurred drawings made in code, and the last is a piece of `art/previews/burning_temple.png`.
 
 ## Dialogue: `story/black-wind-mountain.json`
 

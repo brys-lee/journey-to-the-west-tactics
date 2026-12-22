@@ -34,8 +34,6 @@ export const PERKS = {
   laststand: () => 'Once in each fight, a blow that should fell this hero leaves them with 1 health.',
   slip: () => 'Walks past demons without being stopped, and over rubble at full speed.',
   screen: (v) => `Starts each fight behind a shield that blocks ${v} damage.`,
-  lifeflask: (v) => `Once in each fight, at a third of full health or less, drinks itself and recovers ${v} health.`,
-  spiritflask: (v) => `${v === 1 ? 'Once' : 'Twice'} in each fight, an ability that needs turns to recover is ready again at once.`,
   aura: (v) => `Heroes in the next hex have +${v} Defence and Spirit.`,
 };
 

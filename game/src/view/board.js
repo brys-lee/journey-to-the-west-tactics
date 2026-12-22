@@ -6,7 +6,10 @@ import { key, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
 
-const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a };
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, alarm: 0xe8513c };
+
+// The neighbour across each side of a hex, in the order of its corners.
+const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
 
 // The edges of the whole cave, in art pixels.
 const SPOTS = HEXES.map(centre);
@@ -50,6 +53,7 @@ export class Board extends Phaser.Scene {
     ground.height = BOTTOM - TOP;
     const g = ground.getContext('2d');
     this.raised = new Map();
+    this.raisedBorders = new Map();
     this.standing = []; // everything that stands up from the ground, with its hex, to hide in the dark
     for (const h of HEXES) {
       const { x, y } = centre(h);
@@ -65,6 +69,7 @@ export class Board extends Phaser.Scene {
         this.textures.addCanvas(name, c);
         this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
         this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
+        this.raisedBorders.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1.5));
       }
       if (art.prop) {
         const { image, anchor } = art.prop;
@@ -80,6 +85,7 @@ export class Board extends Phaser.Scene {
     const shown = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
     this.lit = this.textures.addCanvas('ground', shown);
     this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
+    this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
     this.fit();
@@ -231,6 +237,25 @@ export class Board extends Phaser.Scene {
     for (const h of range) this.outline(h, LINE.range, 0.16, 1);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
     if (active) this.outline(active, LINE.active, 0, 2);
+  }
+
+  // Draws a line on the ground around the hexes where a fight would start, wherever
+  // somebody could walk in. It stays open where it runs into rock, water or the dark.
+  border(hexes, walkable) {
+    for (const g of [this.borders, ...this.raisedBorders.values()]) g.clear();
+    for (const h of HEXES.filter((x) => hexes.has(key(x)) && this.known.has(key(x)))) {
+      const g = this.raisedBorders.get(key(h)) ?? this.borders;
+      const { x, y } = centre(h);
+      const at = CORNERS.map(([a, b]) => ({ x: x + a * 0.95, y: y + b * 0.95 }));
+      g.fillStyle(LINE.alarm, 0.1).fillPoints(at, true);
+      ACROSS_SIDE.forEach(([c, r], i) => {
+        const next = { c: h.c + c, r: h.r + r };
+        if (hexes.has(key(next)) || !this.known.has(key(next)) || !walkable(next)) return;
+        const [p, q] = [at[i], at[(i + 1) % 6]];
+        g.lineStyle(5, LINE.alarm, 0.25).lineBetween(p.x, p.y, q.x, q.y);
+        g.lineStyle(2, LINE.alarm, 1).lineBetween(p.x, p.y, q.x, q.y);
+      });
+    }
   }
 
   markPath(path) {

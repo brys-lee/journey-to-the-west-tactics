@@ -1,10 +1,16 @@
 // Every item in the game with what it does, whether or not the party has found it yet.
-import { UNITS, HEROES } from '../rules/data.js';
-import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
-import { drawing } from './gear.js';
+import { ABILITIES, HEROES, POTIONS, SCROLLS, UNITS } from '../rules/data.js';
+import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
+import { drawing, picture } from './gear.js';
 import { $, el } from './hud.js';
 
-const KINDS = Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, s.name]));
+const KINDS = { ...Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, s.name])), potion: 'Potion', scroll: 'Scroll' };
+// Potions and scrolls are listed beside the gear. They suit every class alike.
+const ITEMS = {
+  ...GEAR,
+  ...Object.fromEntries(POTIONS.map((id) => [id, { slot: 'potion', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, desc: ABILITIES[id].use }])),
+  ...Object.fromEntries(Object.entries(SCROLLS).map(([id, s]) => [id, { ...s, slot: 'scroll', does: `${Math.round(s.chance * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }])),
+};
 const CLASSES = HEROES.map((id) => [UNITS[id].role, `${UNITS[id].role} (${UNITS[id].name})`]);
 const RANK = Object.keys(RARITY);
 
@@ -46,6 +52,7 @@ export class Items {
 
   // Who has an item, or null when nobody has found it.
   holder(id) {
+    if (!GEAR[id]) return this.battle?.pack[id] > 0 ? `${this.battle.pack[id]} in the bag` : null;
     const by = this.battle?.units.find((u) => HEROES.includes(u.id) && Object.values(u.gear).includes(id));
     if (by) return `Worn by ${by.name}`;
     return this.battle?.bag.includes(id) ? 'In the bag' : null;
@@ -71,11 +78,11 @@ export class Items {
   card(id) {
     const i = ITEMS[id];
     const holder = this.holder(id);
-    return el('li', { className: i.rarity }, drawing(null, id), el('div', {},
-      el('b', { textContent: i.name }), el('small', { textContent: RARITY[i.rarity].name }),
+    return el('li', { className: i.rarity ?? 'common' }, GEAR[id] ? drawing(null, id) : picture(id), el('div', {},
+      el('b', { textContent: i.name }), i.rarity ? el('small', { textContent: RARITY[i.rarity].name }) : null,
       el('p', { textContent: i.does }),
       i.bonus ? el('p', { className: 'bonus', textContent: `${i.role} bonus: ${i.bonus}` }) : null,
-      el('q', { textContent: i.desc }),
-      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? 'Not found yet' })));
+      i.slot === 'potion' ? el('p', { textContent: `Use it when: ${i.desc}` }) : el('q', { textContent: i.desc }),
+      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? (GEAR[id] ? 'Not found yet' : 'None in the bag') })));
   }
 }

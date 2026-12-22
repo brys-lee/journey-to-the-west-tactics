@@ -11,7 +11,7 @@ Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_s
 | `tiles/` | Flat ground hexes |
 | `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
 | `items/` | A picture for each item a hero can wear or carry |
-| `finds/` | Star iron, peach, elixir and merit |
+| `finds/` | Potions and scrolls, and two finds the game no longer uses (star iron and merit) |
 | `source/` | The Python code that draws everything |
 
 ## Names and sizes
@@ -47,7 +47,7 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 
 ## Items
 
-`previews/items.png` shows them all. Each file is named after the item's id in `game/src/rules/gear.js`, such as `items/golden_staff.png`, and the finds after their ids in `game/src/rules/data.js`. The manifest lists them under `items` and `finds`.
+`previews/items.png` shows them all. Each file is named after the item's id in `game/src/rules/gear.js`, such as `items/golden_staff.png`, and potions and scrolls after their ids in `game/src/rules/data.js` (the elixir is `elixir`, not `red_elixir`). The manifest lists them under `items` and `finds`.
 
 - The party page (`game/src/view/gear.js`) shows them, and falls back to a plain shape for an item with no picture.
 - The background is clear, with no frame, so the game can show how rare an item is with its own colours.
@@ -66,6 +66,22 @@ Draw in two passes, or floor tiles will cut off the feet of units behind them:
 
 1. All ground tiles, from the smallest `y` to the largest.
 2. Props and units together, from the smallest `y` to the largest. On the same hex, draw the prop first.
+
+The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/burning_temple.png` is the picture it follows. Some files keep the names the game already loads, so they don't always match what they show:
+
+| File | What it shows |
+| --- | --- |
+| `cave_water_1`, `cave_water_2` | The lava stream, bright from edge to edge. Nobody can cross it |
+| `cave_lava`, `cave_lava_glow` | A bed of black coals with low flames. It can be walked on, and burns whoever stops there |
+| `cave_moss` | A pale lotus alive in the ash, on the hex that heals |
+| `cave_brazier` | A stone lantern |
+| `cave_pillar` | A burning temple pillar |
+| `cave_furnace` | The Black Wind Demon's furnace, a bronze beast |
+| `chest`, `pouch` | Treasure, and what a beaten demon drops |
+
+Only ground that hurts glows orange: the cracked floor is safe, so its cracks are dark.
+
+`source/temple.py` draws these and the rest of the temple's ground.
 
 `kind` in the manifest is a suggestion for the rules: floor, rough, water, hazard, high, pit or blocked. A unit on `cave_ledge` is drawn 16 pixels higher (`lift`). `cave_wind` goes on top of `cave_wind_vent`.
 
