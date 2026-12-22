@@ -54,7 +54,7 @@ Draw in two passes, or floor tiles will cut off the feet of units behind them:
 1. All ground tiles, from the smallest `y` to the largest.
 2. Props and units together, from the smallest `y` to the largest. On the same hex, draw the prop first.
 
-The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/burning_temple.png` is the picture it follows. Some files keep the names the game already loads, so they don't match what they show:
+The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/burning_temple.png` is the picture it follows. Some files keep the names the game already loads, so they don't always match what they show:
 
 | File | What it shows |
 | --- | --- |
@@ -63,6 +63,8 @@ The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/b
 | `cave_moss` | A pale lotus alive in the ash, on the hex that heals |
 | `cave_brazier` | A stone lantern |
 | `cave_pillar` | A burning temple pillar |
+| `cave_furnace` | The Black Wind Demon's furnace, a bronze beast |
+| `chest`, `pouch` | Treasure, and what a beaten demon drops |
 
 Only ground that hurts glows orange: the cracked floor is safe, so its cracks are dark.
 

@@ -4,7 +4,7 @@ Every frame is 64x96. The walkable top face is 64x32 with its centre at
 (32, 64); 16 pixels of rock show below it. Neighbouring tiles sit 48 across
 and 16 down, or 32 straight down, and fit without gaps or overlaps.
 
-The ground, lava, lanterns and pillars of the Burning Temple are in temple.py.
+The ground, the furnace, treasure and most other pieces of the Burning Temple are in temple.py.
 Their file names (cave_moss, cave_water, cave_brazier) are the ones the game
 already loads: moss is the healing lotus, brazier is a lantern, water is the lava stream that
 nobody can cross, and lava is the bed of coals that burns whoever stops on it.
@@ -169,27 +169,6 @@ def wall(seed):
     return s.image(outline=None)
 
 
-def furnace():
-    p = Sprite(W, H)
-    for x, y in ((20, 70), (42, 70), (31, 75)):
-        p.limb([(x, y - 12, 3), (x, y, 2.2)], BRONZE)
-    p.blob([(14, 48), (20, 40), (31, 38), (42, 40), (48, 48), (46, 60), (38, 68), (24, 68), (16, 60)], BRONZE, 13)
-    p.stroke([(14, 52), (31, 57), (48, 52)], GOLD, 3, clip=True)
-    p.blob([(25, 59), (31, 57), (37, 59), (36, 66), (26, 66)], FIRE, 2, flat=2, smooth=False)
-    p.blob([(28, 61), (31, 59), (34, 62), (33, 66), (29, 66)], FIRE, 2, flat=4)
-    for x in (12, 50):
-        p.limb([(x, 47, 1.4), (x + (3 if x < 31 else -3), 38, 1.4)], BRONZE, bias=1)
-    p.blob([(20, 40), (24, 32), (31, 29), (38, 32), (42, 40), (31, 43)], BRONZE, 7, bias=1)
-    p.stroke([(20, 39), (31, 42), (42, 39)], GOLD, 4, clip=True)
-    p.ell(31, 27, 3, 3, GOLD)
-    p.px([(25, 36), (31, 35), (37, 36)], FIRE, 3)
-    im = stand(p, 34, 70, 21, 9)
-    w = Sprite(W, H)  # incense smoke
-    w.limb([(31, 23, 1), (35, 17, 1.6), (29, 10, 1.3), (33, 3, 0.5)], WIND, line=False)
-    im.alpha_composite(w.image(outline=None))
-    return im
-
-
 # name -> (picture, what it is for)
 TILES = {
     "cave_floor_1": (lambda: temple.floor(11), "floor"),
@@ -200,6 +179,7 @@ TILES = {
     "cave_moss": (temple.lotus, "floor"),
     "cave_bones": (temple.bones, "floor"),
     "cave_dais": (temple.dais, "floor"),
+    "cave_bridge": (temple.bridge, "floor"),
     "cave_rubble": (temple.rubble, "rough"),
     "cave_water_1": (lambda: temple.lava(51), "water"),
     "cave_water_2": (lambda: temple.lava(52), "water"),
@@ -209,6 +189,8 @@ TILES = {
 }
 
 PROPS = {
+    "chest": (temple.chest, "loot"),
+    "pouch": (temple.pouch, "loot"),
     "cave_lava_glow": (temple.low_flames, "hazard"),
     "cave_wind": (wind, "hazard"),
     "cave_ledge": (ledge, "high"),
@@ -218,5 +200,5 @@ PROPS = {
     "cave_stalagmite_2": (lambda: temple.spikes([(43, 59, 5, 22, 1), (28, 65, 9, 38, 3), (44, 70, 6, 17, -1), (17, 68, 4, 12, 0)], 4), "blocked"),
     "cave_pillar": (temple.burning_pillar, "blocked"),
     "cave_brazier": (temple.lantern, "blocked"),
-    "cave_furnace": (furnace, "blocked"),
+    "cave_furnace": (temple.furnace, "blocked"),
 }

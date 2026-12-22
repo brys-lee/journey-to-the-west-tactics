@@ -22,6 +22,10 @@ ASH = ramp("26262d 3b3a42 55535a 727076 939094 b8b4b2")
 SOOT = ramp("08070a 121014 1d1a1f 2b262b 3b3439")
 LACQUER = ramp("100a0c 211214 3a1a1a 5a2622 7c382c 9c5240")
 GOLD = ramp("3a2414 6b451c 9c6b28 cb9638 edc65e fff0ac")
+WOOD = ramp("120c0c 231615 38241e 53372a 72503a 94704f")
+RED = ramp("1f0a10 45111a 74202a a5332f cc5540 e88a5e")
+IRON = ramp("0d0c12 1f1f28 353641 53555f 7a7d86 a9acb0")
+BRONZE = ramp("120b0e 21141a 38221f 543226 74492e 9a6a3c c79a58")
 BONE = ramp("1c181b 3a3234 5e5250 887a70 b0a08c d4c6a8")
 LEAF = ramp("0f2420 1c4038 2f6552 4f8f70 86c49a")
 PETAL = ramp("2f5a58 5f9a8c 9ccdb4 d2f0da f6fff0")
@@ -200,6 +204,31 @@ def on_top(im, prop):
     return im
 
 
+def bridge(seed=71):
+    """Scorched planks between two iron chains, for crossing from side to side."""
+    n = Noise(seed)
+    rng = np.random.default_rng(seed)
+    plank = np.floor((X + 32) / 7).astype(int)
+    across = (X + 32) % 7
+    top = colours(WOOD, 0.68 + 0.26 * (rng.random(10)[plank] - 0.5) + 0.34 * (n(X / 1.6, Y / 9) - 0.5))
+    burnt = n.rough(X / 13, Y / 10) > 0.66
+    top[burnt] *= 0.5
+    top[across < 1] = SOOT[0]
+    top[(across >= 1) & (across < 2)] *= 1.3
+    ends = np.abs(Y) > 19 - 2.5 * rng.random(10)[plank]  # planks of uneven length
+    top[ends] = SOOT[0]
+    out = finish(top, seed, edge=False)
+    p = Sprite(W, H)
+    for y, a, b in ((56, 12, 52), (75, 12, 52)):
+        for x in range(a, b, 4):
+            p.px([(x, y), (x + 1, y), (x + 2, y)], IRON, 4 if x % 8 else 3)
+            p.px([(x + 1, y + 1), (x + 3, y)], IRON, 2)
+        for x in (a - 1, b):
+            p.limb([(x, y + 2, 2), (x, y - 5, 1.7)], IRON)
+            p.ell(x, y - 5, 1.6, 1.6, GOLD)
+    return on_top(out, p)
+
+
 def skull(p, x, y, k=1.0):
     p.blob([(x - 6 * k, y - 2 * k), (x - 4 * k, y - 7 * k), (x, y - 8 * k), (x + 5 * k, y - 6 * k), (x + 6 * k, y - k),
             (x + 3 * k, y + 2 * k), (x + 3 * k, y + 5 * k), (x - 3 * k, y + 5 * k), (x - 4 * k, y + 2 * k)], BONE, 5 * k)
@@ -303,6 +332,65 @@ def burning_pillar(seed=8):
     scorch(p, LACQUER, 0.52, 0.022, seed)
     flames(p, c, 35, w - 1, 29, seed)
     return standing(p, 18, 1)
+
+
+def chest():
+    p = Sprite(W, H)
+    # an open-topped view: lid, front, and the darker right end
+    p.blob([(15, 57), (41, 62), (41, 77), (15, 71)], RED, 5, smooth=False)
+    p.blob([(41, 62), (51, 56), (51, 70), (41, 77)], RED, 5, bias=-2, smooth=False)
+    p.blob([(14, 56), (15, 48), (22, 43), (45, 47), (52, 52), (52, 57), (42, 63)], RED, 9, bias=1, smooth=False)
+    p.stroke([(41, 62), (44, 53), (51, 52)], RED, 1)
+    for a, b in ((19, 23), (34, 38)):  # gold bands
+        p.blob([(a, 58), (b, 59), (b, 75), (a, 74)], GOLD, 3, smooth=False)
+        p.blob([(a, 57), (a + 2, 47), (a + 6, 45), (b + 5, 46), (b + 1, 49), (b, 59)], GOLD, 3, smooth=False)
+    p.stroke([(14, 57), (41, 63), (52, 57)], GOLD, 4, width=2)
+    p.stroke([(15, 71), (41, 77), (51, 70)], GOLD, 2)
+    p.ell(28.5, 62, 4.5, 4.5, GOLD, bias=1)
+    p.px([(28, 62), (28, 63), (28, 64)], GOLD, 0)
+    p.px([(17, 46), (46, 44), (31, 40)], GOLD, 5)
+    return standing(p, 23, 0.5)
+
+
+def pouch():
+    p = Sprite(W, H)
+    p.blob([(24, 58), (20, 66), (23, 74), (32, 77), (41, 74), (44, 66), (40, 58)], RED, 11,
+           folds=[([(29, 58), (26, 68)], 2, 1.5), ([(36, 58), (38, 68)], 2, 1.5)])
+    p.blob([(27, 57), (22, 49), (28, 51), (32, 47), (36, 51), (42, 49), (37, 57)], RED, 4, bias=1)
+    p.limb([(26, 57, 1.5), (32, 58.5, 1.7), (38, 57, 1.5)], GOLD, bias=1)
+    p.limb([(37, 58, 1), (43, 61, 1), (44, 66, 1.4)], GOLD, bias=1)
+    p.ell(32, 67, 4, 4, GOLD)
+    p.px([(32, 66), (31, 67), (32, 67), (33, 67), (32, 68)], RED, 1)
+    p.px([(20, 53), (46, 55), (33, 43)], GOLD, 5)
+    return standing(p, 15, 0.4)
+
+
+def furnace(seed=9):
+    """The Black Wind Demon's furnace: a bronze beast with fire in its mouth."""
+    p = Sprite(W, H)
+    for side in (-1, 1):
+        q = lambda x: 32 + side * x
+        p.limb([(q(17), 66, 4), (q(19), 75, 3.4)], BRONZE)
+        p.limb([(q(15), 32, 4), (q(23), 24, 3), (q(24), 14, 1)], IRON, round=4)
+        p.ell(q(19), 36, 5.5, 5.5, BRONZE)
+    p.blob([(32, 22), (18, 26), (11, 40), (9, 58), (14, 72), (32, 77), (50, 72), (55, 58), (53, 40), (46, 26)], BRONZE, 15, bias=-1)
+    scorch(p, BRONZE, 0.55, 0, seed)
+    for side in (-1, 1):
+        q = lambda x: 32 + side * x
+        p.blob([(q(3), 38), (q(9), 32), (q(18), 33), (q(17), 37), (q(9), 38)], BRONZE, 3, bias=1)
+        p.blob([(q(5), 42), (q(10), 39), (q(17), 39), (q(12), 43)], FIRE, 3, flat=4)
+    p.blob([(32, 38), (26, 45), (28, 49), (36, 49), (38, 45)], BRONZE, 5, bias=1)
+    p.px([(29, 47), (30, 47), (34, 47), (35, 47)], BRONZE, 0)
+    p.blob([(32, 50), (19, 53), (16, 62), (20, 72), (32, 75), (44, 72), (48, 62), (45, 53)], BRONZE, 4, bias=1)
+    p.blob([(32, 53), (22, 55), (19, 63), (23, 71), (32, 73), (41, 71), (45, 63), (42, 55)], FIRE, 3, flat=0)
+    for tone, k in ((1, 1), (2, 0.8), (3, 0.6), (5, 0.32)):
+        p.blob([(32 - 11 * k, 71), (32 - 9 * k, 71 - 10 * k), (32 - 4 * k, 71 - 8 * k), (32, 71 - 17 * k), (32 + 5 * k, 71 - 9 * k), (32 + 9 * k, 71 - 12 * k), (32 + 11 * k, 71)],
+               FIRE, 3, flat=tone, line=False)
+    for x in (23, 28, 36, 41):
+        p.blob([(x - 2, 54), (x + 2, 54), (x, 61)], BONE, 2, smooth=False)
+    p.blob([(24, 24), (27, 17), (37, 17), (40, 24), (32, 27)], BRONZE, 5, bias=1)
+    flames(p, 32, 20, 5, 15, seed)
+    return standing(p, 24, 1)
 
 
 def low_flames():
