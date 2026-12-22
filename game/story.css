@@ -1,0 +1,76 @@
+/* The story screens. See game/src/view/story.js. */
+#dialogue {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--bone);
+  background: linear-gradient(rgb(7 6 13 / .35), rgb(7 6 13 / .8) 60%);
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+  --face: min(400px, 48vh, 36vw);
+  --words: 220px;
+}
+#dialogue::backdrop { background: none; }
+#dialogue.painted { background: var(--ink); }
+#dialogue .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+#dialogue:not(.painted) .backdrop { display: none; }
+#dialogue .face {
+  position: absolute;
+  bottom: calc(var(--words) - 1px);
+  width: var(--face);
+  height: var(--face);
+  background: #121116;
+  border: 1px solid var(--stone-edge);
+  filter: brightness(.42) saturate(.7);
+  transition: filter .2s;
+}
+#dialogue .face:empty { visibility: hidden; }
+#dialogue .face.left { left: max(4vw, calc(50% - 600px)); }
+#dialogue .face.right { right: max(4vw, calc(50% - 600px)); }
+#dialogue .face.speaking { filter: none; border-color: var(--gold); }
+#dialogue .face > * { display: block; width: 100%; height: 100%; }
+#dialogue .face canvas { image-rendering: pixelated; }
+/* The portraits all look to the right, so the one on the right is turned to face the other. */
+#dialogue .face.right > * { transform: scaleX(-1); }
+#dialogue .words {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--words);
+  padding: 22px max(4vw, calc(50% - 600px)) 16px;
+  background: rgb(7 6 13 / .95);
+  border-top: 1px solid var(--stone-edge);
+}
+#dialogue strong { display: block; min-height: 29px; color: var(--gold); font-size: 21px; font-weight: 600; }
+#dialogue p { max-width: 44em; margin: 4px 0 0; font-size: 23px; line-height: 1.4; }
+#dialogue .rest { visibility: hidden; }
+#dialogue small { position: absolute; bottom: 16px; color: var(--ash); font-size: 14px; }
+#dialogue nav { position: absolute; right: max(4vw, calc(50% - 600px)); bottom: 12px; display: flex; gap: 8px; }
+#dialogue nav button { padding: 5px 12px; font-size: 15px; }
+#dialogue[data-kind="narration"] p { font-style: italic; }
+#dialogue[data-kind="narration"] strong { display: none; }
+#dialogue[data-kind="goal"] p { color: var(--gold); }
+#dialogue[data-kind="goal"] strong { color: var(--ash); }
+#dialogue[data-kind="title"] .words { inset: 0; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgb(7 6 13 / .5); border: 0; }
+#dialogue[data-kind="title"] p { font-size: clamp(32px, 5vw, 60px); line-height: 1.15; text-wrap: balance; text-shadow: 0 2px 12px #000; }
+#dialogue[data-kind="title"] strong { text-shadow: 0 1px 6px #000; }
+@media (max-width: 760px) {
+  #dialogue { --face: min(44vw, 40vh); --words: 250px; }
+  #dialogue p { font-size: 18px; }
+  #dialogue small { display: none; }
+}
+@media (max-height: 560px) {
+  #dialogue { --words: 160px; }
+  #dialogue .words { padding-top: 12px; }
+  #dialogue p { font-size: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dialogue[open] { animation: story-in .3s ease-out; }
+  @keyframes story-in { from { opacity: 0; } }
+}

@@ -81,6 +81,7 @@ class Game {
 
   async run() {
     await this.story.load();
+    await this.story.at('opening');
     await this.hud.showHelp(true);
     for (;;) {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
@@ -92,11 +93,11 @@ class Game {
       for (const u of this.battle.units) this.board.light(u.pos);
       this.board.look(centre(this.battle.units[0].pos));
       this.hud.show();
-      await this.story.play('intro');
+      await this.story.at('start');
       await this.play(this.battle.start());
       await this.loop();
       this.sound.music(this.battle.result);
-      await this.story.play(this.battle.result);
+      await this.story.at(this.battle.result);
       await this.hud.showEnd(this.battle.result);
       this.board.clear();
     }
@@ -437,7 +438,7 @@ class Game {
         sound.play('roar');
         board.cameras.main.shake(400, 0.008);
         await hud.banner(u.name, 'It roars, and its strength rises');
-        await this.story.play('enrage');
+        await this.story.at('enrage');
       } else if (e.t === 'appear' || e.t === 'revive') {
         await board.arrive(u, e.pos);
       } else if (e.t === 'loot') {
@@ -470,6 +471,7 @@ class Game {
         await board.wait(200);
       } else if (e.t === 'reward') {
         await board.wait(500);
+        await this.story.at(`beaten:${e.camp}`);
         sound.play('heal');
         const names = e.items.map((i) => ITEMS[i].name);
         const last = names.pop();
@@ -485,7 +487,7 @@ class Game {
         hud.setGoals(battle);
         await board.lookAt(camp.units[0][1]);
         await hud.banner(camp.name, camp.boss ? 'The last fight' : camp.seal ? 'Holds a seal' : 'You have been seen');
-        if (camp.scene) await this.story.play(camp.scene);
+        await this.story.at(`camp:${camp.id}`);
       } else if (e.t === 'spotted') {
         const camp = CAMPS.find((c) => c.id === e.id);
         const n = camp.units.length;
@@ -499,6 +501,7 @@ class Game {
         await board.dropWall();
         hud.setGoals(battle);
         await hud.banner('The black wind falls', 'The way to the throne is open');
+        await this.story.at('wall-falls');
       }
     }
     board.refresh();

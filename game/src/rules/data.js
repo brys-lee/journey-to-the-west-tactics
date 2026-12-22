@@ -249,7 +249,7 @@ export const SEE = 8;
 
 // Where the demons wait. They notice the party when a hero comes within SIGHT steps of anyone in the camp.
 // found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
-// the way to the throne. scene: the dialogue that plays when the camp is found.
+// the way to the throne.
 export const SIGHT = 6;
 // Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
 export const PLACE_STEPS = 2;
@@ -259,9 +259,9 @@ export const CAMP_GROWTH = { hp: 0.15, power: 2 }; // added for each camp alread
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
   { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
-  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, scene: 'wave2', units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
-  { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, scene: 'wave3', units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
-  { id: 'throne', name: 'The Black Wind Demon', boss: true, scene: 'boss', units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
+  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
+  { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
+  { id: 'throne', name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
 ];
 
 // A wall of black wind stands on these hexes until every leader with a seal is beaten.
