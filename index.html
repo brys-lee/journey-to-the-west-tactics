@@ -15,6 +15,7 @@
     <div id="wave"><strong></strong><span></span></div>
     <ol id="order" aria-label="Turn order, next to act first"></ol>
     <nav>
+      <button id="party-open" type="button">Party</button>
       <button id="mute" type="button">Sound on</button>
       <button id="help" type="button">How to play</button>
     </nav>
@@ -23,7 +24,7 @@
   <footer id="bottom" hidden>
     <section id="active"></section>
     <section id="abilities" aria-label="Abilities"></section>
-    <button id="end" type="button">End turn <kbd>E</kbd></button>
+    <section id="basics" aria-label="Other actions"></section>
   </footer>
 
   <div id="over"><div id="detail" hidden></div><div id="hint" role="status"></div></div>
@@ -33,6 +34,8 @@
     <canvas width="128" height="128"></canvas>
     <div><strong></strong><p></p><small>Click or press Space. Esc skips.</small></div>
   </div>
+  <div id="found" role="status" hidden></div>
+  <dialog id="party" aria-label="Party"></dialog>
   <dialog id="panel"></dialog>
 
   <script type="module" src="game/src/main.js"></script>

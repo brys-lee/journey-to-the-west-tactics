@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, HEROES, MAP, HEIGHTS, HERO_START, WAVES,
+  ABILITIES, UNITS, ITEMS, SKILLS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS_PER_WAVE, DROP_CHANCE, LOOT, FINDS, MERIT_PER_WAVE, REST_FRACTION, HEROES, MAP, HEIGHTS, HERO_START, WAVES,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, WAVE_HEAL_FRACTION,
 } from './data.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
@@ -25,6 +25,10 @@ export class Battle {
     this.active = null;
     this.result = null;
     this.count = 0;
+    this.merit = STARTING_MERIT;
+    this.bag = [];
+    this.loot = [];
+    this.unfound = [...FINDABLE];
     for (const id of HEROES) this.add(id, HERO_START[id]);
   }
 
@@ -61,6 +65,13 @@ export class Battle {
     if ((name === 'def' || name === 'spi') && u.status.guard) v += 8;
     if (name === 'spd' && u.status.slow) v /= 2;
     return v;
+  }
+
+  // An ability with the hero's skills added to it.
+  ability(u, id) {
+    const a = { ...ABILITIES[id] };
+    for (const s of this.learned(u)) for (const [k, v] of Object.entries(s.ability?.[id] ?? {})) a[k] += v;
+    return a;
   }
 
   // Next units to act, soonest first. Faster units come round more often.
@@ -128,7 +139,7 @@ export class Battle {
 
   // Why this ability can't be used on this hex, or null when it can.
   blocked(u, id, hex, from = u.pos) {
-    const a = ABILITIES[id];
+    const a = this.ability(u, id);
     if (!this.ready(u, id)) return 'Still recovering';
     if (a.target === 'self') return same(hex, from) ? null : 'Use it on yourself';
     if (distance(from, hex) > a.range) return 'Out of range';
@@ -147,7 +158,7 @@ export class Battle {
   }
 
   affected(u, id, hex, from = u.pos) {
-    const a = ABILITIES[id];
+    const a = this.ability(u, id);
     if (a.summon) return [];
     if (a.radius === undefined) return [same(hex, from) ? u : this.unitAt(hex)].filter(Boolean);
     return this.alive().filter((t) => t.side !== u.side && distance(t.pos, hex) <= a.radius);
@@ -168,19 +179,19 @@ export class Battle {
   }
 
   healing(u, id) {
-    return ABILITIES[id].heal + Math.round(this.stat(u, 'mag') / 2);
+    return this.ability(u, id).heal + Math.round(this.stat(u, 'mag') / 2);
   }
 
   // Damage before flanking, high ground and critical hits.
   baseDamage(u, id, target) {
-    const a = ABILITIES[id];
+    const a = this.ability(u, id);
     return Math.max(1, this.stat(u, a.stat) + a.power - this.stat(target, a.stat === 'str' ? 'def' : 'spi'));
   }
 
   // What would happen, before any critical hit. This is what the player is shown,
   // and use() applies the same numbers.
   preview(u, id, hex, from = u.pos) {
-    const a = ABILITIES[id];
+    const a = this.ability(u, id);
     return this.affected(u, id, hex, from).map((target) => {
       const out = { target, effects: a.effects ?? (a.effect ? [a.effect] : []) };
       if (a.power !== undefined) {
@@ -197,6 +208,118 @@ export class Battle {
       if (a.shield) out.shield = a.shield;
       return out;
     });
+  }
+
+  // ---- items and skills ----
+
+  learned(u) {
+    return (SKILLS[u.id] ?? []).flatMap((p) => p.skills).filter((s) => u.skills.has(s.id));
+  }
+
+  // Can this skill be learned now: is there merit, and is the one before it known?
+  canLearn(u, id) {
+    const path = (SKILLS[u.id] ?? []).find((p) => p.skills.some((s) => s.id === id))?.skills;
+    if (!path || u.skills.has(id) || this.merit < 1) return false;
+    const i = path.findIndex((s) => s.id === id);
+    return i === 0 || u.skills.has(path[i - 1].id);
+  }
+
+  learn(u, id) {
+    if (!this.canLearn(u, id)) throw new Error('That skill cannot be learned yet');
+    this.merit--;
+    u.skills.add(id);
+    const gained = this.refit(u);
+    if (u.hp > 0) u.hp += gained;
+  }
+
+  // Puts a treasure from the bag into slot 0 or 1, and what was there back in the bag.
+  // More maximum health from an item isn't filled, or swapping items would heal for free.
+  equip(u, slot, item) {
+    if (item && !this.bag.includes(item)) throw new Error('That is not in the bag');
+    if (item) this.bag.splice(this.bag.indexOf(item), 1);
+    if (u.treasures[slot]) this.bag.push(u.treasures[slot]);
+    u.treasures[slot] = item || null;
+    this.refit(u);
+  }
+
+  // What the hero's weapon adds, with any star iron worked into it.
+  weaponStats(u) {
+    return Object.fromEntries(Object.entries(ITEMS[u.weapon].stats).map(([k, v]) => [k, v + u.forged * FINDS.iron.amount]));
+  }
+
+  // What everything the hero wears adds to one stat.
+  fromItems(u, stat) {
+    return (this.weaponStats(u)[stat] ?? 0) + u.treasures.reduce((t, i) => t + (ITEMS[i]?.stats[stat] ?? 0), 0);
+  }
+
+  fromSkills(u, stat) {
+    return this.learned(u).reduce((t, s) => t + (s.stats?.[stat] ?? 0), 0);
+  }
+
+  // Works out a hero's stats again from their own, their items, their skills and any peaches eaten.
+  refit(u) {
+    const total = (k) => UNITS[u.id][k] + this.fromItems(u, k) + this.fromSkills(u, k);
+    for (const k of ['str', 'mag', 'def', 'spi', 'spd', 'move', 'crit']) u[k] = total(k);
+    const gained = total('hp') + u.peaches * FINDS.peach.amount - u.maxHp;
+    u.maxHp += gained;
+    u.hp = Math.min(u.maxHp, u.hp);
+    return gained;
+  }
+
+  // ---- loot ----
+
+  lootAt(h) {
+    return this.loot.find((l) => same(l.pos, h));
+  }
+
+  // Leaves a chest or pouch on a hex, unless something already lies there.
+  leave(kind, pos) {
+    if (this.lootAt(pos)) return [];
+    const l = { id: ++this.count, kind, pos: { ...pos } };
+    this.loot.push(l);
+    return [{ t: 'loot', id: l.id, kind, pos: { ...pos } }];
+  }
+
+  // Random chests, on hexes the heroes can walk to but have to go out of their way for.
+  hideChests() {
+    const events = [];
+    const heroes = this.alive('hero');
+    const reach = new Map([[key(HERO_START.tripitaka), HERO_START.tripitaka]]);
+    for (const h of reach.values()) for (const n of this.stepsFrom(h)) if (!reach.has(key(n))) reach.set(key(n), n);
+    for (let i = 0; i < CHESTS_PER_WAVE; i++) {
+      const spots = [...reach.values()].filter((h) => !this.unitAt(h)
+        && heroes.every((u) => distance(u.pos, h) >= 3) && this.loot.every((l) => distance(l.pos, h) >= 3));
+      if (spots.length) events.push(...this.leave('chest', spots[Math.floor(this.random() * spots.length)]));
+    }
+    return events;
+  }
+
+  // Heroes pick up whatever they walk over. Hair clones have no pockets.
+  collect(u, hexes) {
+    if (u.side !== 'hero' || u.summoned) return [];
+    return hexes.map((h) => this.lootAt(h)).filter(Boolean).map((l) => {
+      this.loot.splice(this.loot.indexOf(l), 1);
+      return { t: 'found', uid: u.uid, id: l.id, kind: l.kind, ...this.open(u, l.kind), hp: u.hp };
+    });
+  }
+
+  open(u, kind) {
+    const odds = Object.entries(LOOT[kind].odds);
+    let roll = this.random() * odds.reduce((t, [, n]) => t + n, 0);
+    let [find] = odds.find(([, n]) => (roll -= n) < 0);
+    if (find === 'treasure' && !this.unfound.length) find = 'merit';
+    if (find === 'treasure') {
+      const [item] = this.unfound.splice(Math.floor(this.random() * this.unfound.length), 1);
+      this.bag.push(item);
+      return { find, item };
+    }
+    const { amount } = FINDS[find];
+    if (find === 'merit') this.merit += amount;
+    if (find === 'elixir') u.hp = Math.min(u.maxHp, u.hp + amount);
+    if (find === 'iron') u.forged++;
+    if (find === 'peach') u.peaches++;
+    u.hp += this.refit(u);
+    return { find, amount };
   }
 
   // ---- taking a turn ----
@@ -230,21 +353,60 @@ export class Battle {
     // Moving comes before acting, never after.
     const path = !this.moved && !this.acted && !this.result && this.path(u, to);
     if (!path) throw new Error('That hex is out of reach');
+    const start = u.pos;
     u.pos = { ...to };
     this.moved = true;
-    return [{ t: 'move', uid: u.uid, path }];
+    return [{ t: 'move', uid: u.uid, path }, ...this.collect(u, [start, ...path])];
+  }
+
+  // Why the unit can't do one of the basic actions now, or null when it can.
+  basicBlocked(id) {
+    const u = this.active;
+    if (this.acted || this.result) return 'Already acted';
+    if (id === 'again') {
+      if (u.status.bind) return "Bound, so it can't move";
+      return this.moved ? null : 'Move once first';
+    }
+    if (id === 'rest' && u.hp === u.maxHp && !u.status.poison && !u.status.slow) return 'Already at full health';
+    return null;
+  }
+
+  basic(id, to) {
+    const u = this.active;
+    const reason = this.basicBlocked(id);
+    if (reason) throw new Error(reason);
+    if (id === 'again') {
+      this.moved = false;
+      try {
+        return this.move(to);
+      } finally {
+        this.acted = this.moved;
+        this.moved = true;
+      }
+    }
+    this.acted = true;
+    const events = [{ t: 'basic', uid: u.uid, id }];
+    if (id === 'fortify') return [...events, this.afflict(u, { type: 'guard', turns: 1 })];
+    delete u.status.poison;
+    delete u.status.slow;
+    const amount = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * REST_FRACTION));
+    u.hp += amount;
+    return [...events, { t: 'heal', uid: u.uid, amount, hp: u.hp }];
   }
 
   act(id, hex) {
     const u = this.active;
     const reason = this.acted || this.result ? 'Already acted' : this.blocked(u, id, hex);
     if (reason || !u.abilities.includes(id)) throw new Error(reason ?? 'Unknown ability');
-    const a = ABILITIES[id];
+    const a = this.ability(u, id);
     const hits = this.preview(u, id, hex);
     this.acted = true;
     u.cooldowns[id] = a.cooldown ? a.cooldown + 1 : 0;
     const events = [{ t: 'ability', uid: u.uid, id, hex: { ...hex }, leap: !!a.leap, targets: hits.map((h) => h.target.uid) }];
-    if (a.leap) u.pos = { ...hex };
+    if (a.leap) {
+      u.pos = { ...hex };
+      events.push(...this.collect(u, [hex]));
+    }
     if (a.summon) events.push(this.appear(this.add(a.summon, hex)));
     if (a.selfEffect) events.push(this.afflict(u, a.selfEffect));
     for (const h of hits) {
@@ -287,8 +449,14 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...this.nearestFree(pos) },
-      shield: 0, status: {}, cooldowns: {}, next: this.now + 1000 / d.spd,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), weapon: null, forged: 0, peaches: 0, treasures: [null, null],
     };
+    if (STARTING_ITEMS[id]) {
+      [u.weapon, u.treasures[0]] = STARTING_ITEMS[id];
+      this.refit(u);
+      u.hp = u.maxHp;
+    }
+    u.next = this.now + 1000 / u.spd;
     this.units.push(u);
     return u;
   }
@@ -329,6 +497,7 @@ export class Battle {
       u.status = {};
       u.shield = 0;
       events.push({ t: 'defeat', uid: u.uid });
+      if (u.side === 'demon' && !u.boss && this.random() < DROP_CHANCE) events.push(...this.leave('pouch', u.pos));
     } else if (u.enrage && !u.enraged && u.hp <= u.maxHp * u.enrage.below) {
       u.enraged = true;
       u.status.frenzy = { turns: Infinity };
@@ -348,9 +517,16 @@ export class Battle {
   }
 
   nextWave() {
+    const found = WAVES[this.wave]?.found;
     this.wave++;
     const w = WAVES[this.wave];
-    const events = [{ t: 'wave', index: this.wave, name: w.name, boss: !!w.boss }];
+    const events = [];
+    if (this.wave > 0) {
+      this.merit += MERIT_PER_WAVE;
+      if (found) this.bag.push(found);
+      events.push({ t: 'reward', merit: MERIT_PER_WAVE, item: found });
+    }
+    events.push({ t: 'wave', index: this.wave, name: w.name, boss: !!w.boss });
     if (this.wave > 0) {
       for (const u of this.units.filter((x) => x.side === 'hero' && !x.summoned)) {
         if (u.hp <= 0) {
@@ -367,6 +543,7 @@ export class Battle {
       }
     }
     for (const [id, c, r] of w.units) events.push(this.appear(this.add(id, { c, r })));
+    events.push(...this.hideChests());
     return events;
   }
 }

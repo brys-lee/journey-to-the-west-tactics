@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
 import { chooseTurn } from '../src/rules/ai.js';
-import { ABILITIES, UNITS, MAP, HEIGHTS, WAVES, HERO_START } from '../src/rules/data.js';
+import { SKILLS, ABILITIES, UNITS, MAP, HEIGHTS, WAVES, HERO_START } from '../src/rules/data.js';
 import { key, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A battle holding only the units a test needs, with the first one about to act.
@@ -124,9 +124,121 @@ test('a unit can move and then attack, but not attack and then move', () => {
   assert.throws(() => b2.move({ c: 6, r: 9 }));
 });
 
+test('instead of attacking, a unit can move again, rest or fortify', () => {
+  const setup = () => arena(['monkey_king', 7, 9], ['wolf_demon', 1, 5]);
+  const [b, hero, wolf] = setup();
+  assert.throws(() => b.basic('again', { c: 6, r: 9 }), /Move once first/);
+  b.move({ c: 7, r: 10 });
+  assert.throws(() => b.basic('again', wolf.pos));
+  assert.equal(b.acted, false, 'a refused move costs nothing');
+  b.basic('again', { c: 7, r: 9 });
+  assert.deepEqual(hero.pos, { c: 7, r: 9 });
+  assert.throws(() => b.move({ c: 6, r: 9 }));
+  assert.throws(() => b.basic('rest'));
+
+  const [b2, hero2] = setup();
+  assert.throws(() => b2.basic('rest'), /full health/);
+  hero2.hp = 40;
+  hero2.status.poison = { turns: 2 };
+  b2.basic('rest');
+  assert.equal(hero2.hp, 40 + Math.round(hero2.maxHp * 0.2));
+  assert.ok(!hero2.status.poison);
+
+  const [b3, hero3] = setup();
+  const def = b3.stat(hero3, 'def');
+  b3.basic('fortify');
+  b3.endTurn();
+  assert.equal(b3.stat(hero3, 'def'), def + 8, 'still up while the demons act');
+});
+
+test('each wave hides chests that heroes can walk to', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const b = new Battle(seed);
+    const events = b.start();
+    assert.equal(b.loot.length, 2);
+    assert.equal(events.filter((e) => e.t === 'loot').length, 2);
+    for (const l of b.loot) {
+      assert.ok(b.walkable(l.pos) && !b.unitAt(l.pos));
+      assert.ok(b.stepsFrom(l.pos).length > 0);
+    }
+  }
+});
+
+test('heroes pick up what they walk over, and each kind of find helps', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const [b, hero] = arena(['monkey_king', 7, 9], ['wolf_demon', 1, 5]);
+    for (let i = 0; i < seed; i++) b.random();
+    b.loot = [];
+    b.leave(seed % 2 ? 'chest' : 'pouch', { c: 7, r: 10 });
+    hero.hp = 40;
+    const before = { bag: b.bag.length, merit: b.merit, str: hero.str, maxHp: hero.maxHp };
+    const found = b.move({ c: 7, r: 10 }).find((e) => e.t === 'found');
+    seen.add(found.find);
+    assert.equal(b.loot.length, 0);
+    assert.equal(b.bag.length, before.bag + (found.find === 'treasure'));
+    assert.equal(b.merit, before.merit + (found.find === 'merit'));
+    assert.equal(hero.str, before.str + (found.find === 'iron' ? 2 : 0));
+    assert.equal(hero.maxHp, before.maxHp + (found.find === 'peach' ? 10 : 0));
+    assert.equal(hero.hp, 40 + ({ peach: 10, elixir: 25 }[found.find] ?? 0));
+  }
+  assert.deepEqual([...seen].sort(), ['elixir', 'iron', 'merit', 'peach', 'treasure']);
+});
+
+test('demons walk past loot and leave it there', () => {
+  const [b, wolf] = arena(['wolf_demon', 7, 9], ['monkey_king', 1, 5]);
+  b.loot = [];
+  b.leave('chest', { c: 7, r: 10 });
+  b.move({ c: 7, r: 10 });
+  assert.equal(b.active, wolf);
+  assert.equal(b.loot.length, 1);
+});
+
 test('every hero ability says what it does and when to use it', () => {
   for (const u of Object.values(UNITS).filter((x) => x.side === 'hero')) {
     for (const a of u.abilities) assert.ok(ABILITIES[a].desc && ABILITIES[a].use, a);
+  }
+});
+
+test('skills cost merit, need the one before, and change the numbers', () => {
+  const [b, hero, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+  const before = b.preview(hero, 'staff', wolf.pos)[0].damage;
+  assert.ok(!b.canLearn(hero, 'quick_sweep'));
+  b.learn(hero, 'heavy_staff');
+  assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, before + 3);
+  b.learn(hero, 'quick_sweep');
+  assert.equal(b.ability(hero, 'sweep').cooldown, 1);
+  assert.equal(b.merit, 0);
+  assert.throws(() => b.learn(hero, 'fiery_eyes'));
+});
+
+test('treasures move between the bag and a hero, and change stats while worn', () => {
+  const [b, pigsy] = arena(['pigsy', 7, 9], ['wolf_demon', 1, 5]);
+  b.bag = ['wolf_fang'];
+  const { str, maxHp } = pigsy;
+  b.equip(pigsy, 1, 'wolf_fang');
+  assert.equal(pigsy.str, str + 3);
+  assert.deepEqual(b.bag, []);
+  b.equip(pigsy, 0, null);
+  assert.equal(pigsy.maxHp, maxHp - 14);
+  assert.ok(pigsy.hp <= pigsy.maxHp);
+  assert.deepEqual(b.bag, ['belly_sash']);
+  // Taking it off and on again is not free healing.
+  pigsy.hp = 1;
+  b.equip(pigsy, 0, 'belly_sash');
+  b.equip(pigsy, 0, null);
+  assert.equal(pigsy.hp, 1);
+});
+
+test('every skill changes something that exists', () => {
+  for (const [id, paths] of Object.entries(SKILLS)) {
+    for (const s of paths.flatMap((p) => p.skills)) {
+      assert.ok(s.stats || s.ability, s.id);
+      for (const [a, mods] of Object.entries(s.ability ?? {})) {
+        assert.ok(UNITS[id].abilities.includes(a), s.id);
+        for (const [k, v] of Object.entries(mods)) assert.ok(ABILITIES[a][k] + v > (k === 'cooldown' ? -1 : 0), s.id);
+      }
+    }
   }
 });
 

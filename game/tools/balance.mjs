@@ -2,6 +2,7 @@
 // The computer plays the heroes simply, so a person should do better than this.
 import { Battle } from '../src/rules/battle.js';
 import { chooseTurn } from '../src/rules/ai.js';
+import { SKILLS } from '../src/rules/data.js';
 
 const games = Number(process.argv[2] ?? 300);
 let wins = 0;
@@ -15,6 +16,8 @@ for (let seed = 1; seed <= games; seed++) {
   let n = 0;
   while (!b.result && n++ < 2000) {
     if (b.active.side === 'hero') heroTurns++;
+    // Spend merit on whatever is first available. Found treasures are left in the bag.
+    for (const u of b.units) for (const s of (SKILLS[u.id] ?? []).flatMap((p) => p.skills)) if (b.canLearn(u, s.id)) b.learn(u, s.id);
     const plan = chooseTurn(b);
     const events = [];
     if (plan.move) events.push(...b.move(plan.move));

@@ -1,11 +1,11 @@
 // Loads art and sound, and falls back to stand-ins for anything not made yet.
 // Art is listed in art/manifest.json, which the art scripts write. See docs/ASSETS.md.
 import { UNITS, ABILITIES, MAP } from '../rules/data.js';
-import { ROWS, FRAMES, frameSize, feet, unitSheet, tile } from './placeholders.js';
+import { ROWS, FRAMES, frameSize, feet, unitSheet, tile, loot } from './placeholders.js';
 
 const UNIT_ART = [...new Set(Object.entries(UNITS).map(([id, u]) => u.art ?? id))];
 const MUSIC = ['battle', 'boss', 'victory', 'defeat'];
-const SFX = [...new Set(Object.values(ABILITIES).map((a) => a.sfx)), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click'];
+const SFX = [...new Set(Object.values(ABILITIES).map((a) => a.sfx)), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click', 'chest'];
 const RATES = { idle: 6, move: 12, attack: 12, ability: 10, hurt: 14, defeat: 8 };
 
 // The ground, and what stands on it.
@@ -98,21 +98,24 @@ export function prepare(scene) {
       }));
     }
   }
+  for (const kind of ['chest', 'pouch']) textures.addCanvas(`standin-${kind}`, loot(kind));
   for (const kind of ['floor', 'water', 'rock']) textures.addCanvas(`standin-${kind}`, tile(kind));
+}
+
+// A tile or prop by name, or its stand-in: { key, image, anchor }.
+export function picture(scene, id, standin) {
+  const manifest = scene.cache.json.get('manifest') ?? {};
+  const a = manifest.tiles?.[id] ?? manifest.props?.[id];
+  const real = a && scene.textures.exists(`art-${id}`);
+  const key = real ? `art-${id}` : `standin-${standin}`;
+  return { key, image: scene.textures.get(key).getSourceImage(), anchor: real ? a.anchor : [32, 64] };
 }
 
 // The pictures for one hex: { ground, prop }, each { image, anchor }. Most hexes have no prop.
 export function hexArt(scene, { c, r }, throne) {
   const ch = MAP[r][c];
-  const manifest = scene.cache.json.get('manifest') ?? {};
   const roll = (c * 7 + r * 13 + ((c * r) % 5) * 3) % 24;
-  const pick = (names, standin) => {
-    const id = names[roll % names.length];
-    const a = manifest.tiles?.[id] ?? manifest.props?.[id];
-    const real = a && scene.textures.exists(`art-${id}`);
-    const key = real ? `art-${id}` : `standin-${standin}`;
-    return { key, image: scene.textures.get(key).getSourceImage(), anchor: real ? a.anchor : [32, 64] };
-  };
+  const pick = (names, standin) => picture(scene, names[roll % names.length], standin);
   if (ch === '~') return { ground: pick(WATER, 'water') };
   const names = throne ? ['cave_dais'] : ch === '.' && roll >= 21 ? DECORATED : PLAIN;
   return { ground: pick(names, 'floor'), prop: PROPS[ch] && pick(PROPS[ch], 'rock') };

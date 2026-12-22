@@ -163,9 +163,10 @@ const EFFECTS = {
   step: () => layers(0.09, [thump(150, 80, 0.07), 0, 0.7], [air(0.05, 900, 400, 61, 0.1), 0, 0.4]),
   defeat: () => layers(1.1, ...[69, 65, 62, 57].map((n, i) => [pluck(n, 0.8, 0.5), i * 0.12, 0.5]), [thump(110, 35, 0.6), 0.45, 0.9]),
   wave: () => layers(3, [metal(98, 3), 0, 1], [thump(90, 45, 0.6), 0, 0.6]),
+  chest: () => layers(1.2, [thump(180, 90, 0.12, 14), 0, 0.6], ...[74, 78, 81, 86].map((n, i) => [pluck(n, 0.8, 0.3), 0.12 + i * 0.07, 0.5])),
   click: () => layers(0.08, [thump(950, 700, 0.07, 40), 0, 0.8]),
 };
-const LOUDNESS = { step: 0.22, click: 0.3, wave: 0.75, 'hit-light': 0.45, hurt: 0.6, wind: 0.6, magic: 0.55, heal: 0.55 };
+const LOUDNESS = { chest: 0.55, step: 0.22, click: 0.3, wave: 0.75, 'hit-light': 0.45, hurt: 0.6, wind: 0.6, magic: 0.55, heal: 0.55 };
 
 export const effect = (name) => level(EFFECTS[name](), LOUDNESS[name] ?? 0.7);
 export const EFFECT_NAMES = Object.keys(EFFECTS);

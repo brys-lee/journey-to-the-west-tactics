@@ -1,11 +1,12 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, STATUS } from './rules/data.js';
+import { ABILITIES, BASICS, FINDS, ITEMS, LOOT, STATUS } from './rules/data.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
+import { Party, bonus } from './view/party.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
@@ -18,8 +19,18 @@ class Game {
     this.story = new Story(board, this.sound);
     this.hud = new Hud(board, {
       arm: (id) => this.arm(id),
+      basic: (id) => this.basic(id),
       end: () => this.endTurn(),
       mute: () => this.hud.setMuted(this.sound.toggle()),
+    });
+    this.party = new Party(board, {
+      changed: () => {
+        this.drawn = null;
+        board.refresh();
+        this.draw();
+        this.sound.play('heal');
+      },
+      open: () => this.openParty(),
     });
     this.yours = false;
     this.armed = null;
@@ -42,6 +53,13 @@ class Game {
     window.addEventListener('keydown', (e) => this.press(e));
   }
 
+  // Items and skills can be changed on the player's turn; at other times the page is for reading.
+  openParty(news) {
+    if (!this.battle || this.hud.panelOpen) return Promise.resolve();
+    const { active } = this.battle;
+    return this.party.show(this.battle, { uid: active?.uid, editable: this.yours || !!news, news });
+  }
+
   async run() {
     await this.story.load();
     await this.hud.showHelp(true);
@@ -56,8 +74,7 @@ class Game {
       this.sound.music(this.battle.result);
       await this.story.play(this.battle.result);
       await this.hud.showEnd(this.battle.result);
-      for (const p of this.board.pieces.values()) p.box.destroy();
-      this.board.pieces.clear();
+      this.board.clear();
     }
   }
 
@@ -121,6 +138,18 @@ class Game {
     this.draw();
   }
 
+  // Moving again needs a hex to be picked; the others happen at once.
+  basic(id) {
+    if (!this.yours || this.battle.basicBlocked(id)) return;
+    if (id !== 'again') {
+      this.doing(this.battle.basic(id));
+      return;
+    }
+    this.sound.play('click');
+    this.armed = this.armed === id ? null : id;
+    this.draw();
+  }
+
   use(id, hex) {
     this.doing(this.battle.act(id, hex));
   }
@@ -129,9 +158,9 @@ class Game {
   aim(hex) {
     const { battle } = this;
     const u = battle.active;
-    if (battle.acted || !hex) return null;
+    if (battle.acted || !hex || this.armed === 'again') return null;
     if (this.armed) {
-      const a = ABILITIES[this.armed];
+      const a = battle.ability(u, this.armed);
       const target = a.target === 'self' && distance(hex, u.pos) <= a.radius ? u.pos : hex;
       return { id: this.armed, hex: target, reason: battle.blocked(u, this.armed, target) };
     }
@@ -146,16 +175,21 @@ class Game {
     if (aim) {
       if (aim.reason) this.hud.hint(aim.reason);
       else this.use(aim.id, aim.hex);
+    } else if (this.armed === 'again') {
+      if (battle.moves(battle.active).has(key(hover))) this.doing(battle.basic('again', hover));
     } else if (!battle.moved && battle.moves(battle.active).has(key(hover))) {
       this.doing(battle.move(hover));
     }
   }
 
   press(e) {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.hud.panelOpen) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.hud.panelOpen || this.party.isOpen) return;
+    if (e.code === 'KeyP') this.openParty();
     if (e.code === 'KeyM') this.hud.setMuted(this.sound.toggle());
     if (e.code === 'KeyE') this.endTurn();
     if (e.code === 'Escape') this.arm(null);
+    const basic = Object.keys(BASICS).find((id) => e.code === `Key${BASICS[id].key}`);
+    if (basic) this.basic(basic);
     const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
     if (n && this.yours) {
       const id = this.battle.active.abilities[n[1] - 1];
@@ -171,7 +205,7 @@ class Game {
     const u = battle.active;
     hud.setWave(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.wave].join();
+    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.wave, battle.merit].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
@@ -184,12 +218,12 @@ class Game {
     let reason = null;
     let path = null;
     if (yours) {
-      if (armed) {
-        const a = ABILITIES[armed];
+      if (armed && armed !== 'again') {
+        const a = battle.ability(u, armed);
         marks.range = a.target === 'self'
           ? HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h))
           : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
-      } else if (!battle.moved) {
+      } else if (!battle.moved || armed) {
         const moves = battle.moves(u);
         marks.moves = [...moves.values()].map((m) => m.hex);
         if (hover && moves.has(key(hover))) path = battle.path(u, hover);
@@ -215,13 +249,27 @@ class Game {
 
   advice() {
     if (!this.yours) return '';
-    const { battle, armed } = this;
+    const { battle, armed, hover } = this;
+    const loot = !armed && hover && battle.lootAt(hover);
+    if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
+    if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];
       if (t === 'self') return `${desc} Click the marked area to use it, or Esc to cancel.`;
       return `${desc} Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel.`;
     }
-    return battle.moved ? 'Attack, use an ability, or end your turn.' : 'Move first if you want to. Attacking or using an ability ends your turn.';
+    return battle.moved ? 'Attack, use an ability, or move again, rest or fortify.' : 'Move first if you want to. Any action after that ends your turn.';
+  }
+
+  // What a hero found, as a title and what it does.
+  describe(e, u) {
+    if (e.find === 'treasure') return [ITEMS[e.item].name, `${bonus(ITEMS[e.item].stats)}. It's in the bag. Open Party to put it on a hero.`];
+    return [FINDS[e.find].name, {
+      iron: () => `${ITEMS[u.weapon].name} is stronger for good: +${e.amount} ${ITEMS[u.weapon].stats.str ? 'Strength' : 'Magic'} for ${u.name}.`,
+      peach: () => `${u.name} has ${e.amount} more health for good.`,
+      elixir: () => `${u.name} recovers up to ${e.amount} health.`,
+      merit: () => `+${e.amount} merit. Open Party to spend it on a skill.`,
+    }[e.find]()];
   }
 
   // ---- playing events back ----
@@ -279,6 +327,29 @@ class Game {
         await this.story.play('enrage');
       } else if (e.t === 'appear' || e.t === 'revive') {
         await board.arrive(u, e.pos);
+      } else if (e.t === 'loot') {
+        await board.addLoot(e.id, e.kind, e.pos);
+      } else if (e.t === 'found') {
+        sound.play('chest');
+        await board.openLoot(e.id, p.at);
+        p.hp = e.hp;
+        board.refresh();
+        const [title, text] = this.describe(e, u);
+        board.float(p, title, '#f0c95a');
+        hud.found(title, text);
+        this.drawn = null;
+        await board.wait(350);
+      } else if (e.t === 'basic') {
+        const a = BASICS[e.id];
+        hud.hint(`${u.name}: ${a.name}`);
+        sound.play(a.sfx);
+        board.burst(p.at, 0, e.id === 'rest' ? COLOURS.heal : 0xbfe3f5);
+        await board.wait(200);
+      } else if (e.t === 'reward') {
+        await board.wait(500);
+        sound.play('heal');
+        const found = e.item ? ` and found the ${ITEMS[e.item].name}` : '';
+        await this.openParty(`Wave beaten. You earned ${e.merit} merit${found}.`);
       } else if (e.t === 'wave') {
         await board.wait(300);
         sound.music(e.boss ? 'boss' : 'battle');

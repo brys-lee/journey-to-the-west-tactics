@@ -1,6 +1,5 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
-import { ABILITIES } from './data.js';
 import { key, neighbours, distance } from './hex.js';
 
 // How each kind of demon chooses whom to hurt. Higher is more tempting.
@@ -19,7 +18,7 @@ const plain = () => 1;
 const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4 };
 
 function worth(battle, u, id, hex, from) {
-  const a = ABILITIES[id];
+  const a = battle.ability(u, id);
   if (a.summon) return 14;
   const mind = MINDS[u.mind] ?? plain;
   let total = 0;
@@ -56,7 +55,7 @@ export function chooseTurn(battle) {
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
   const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex)];
-  const ranged = ABILITIES[u.abilities[0]].range > 1;
+  const ranged = battle.ability(u, u.abilities[0]).range > 1;
   const near = (h) => Math.min(...enemies.map((e) => distance(e.pos, h)));
 
   let best = null;
@@ -64,7 +63,7 @@ export function chooseTurn(battle) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const footing = (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1;
     for (const id of u.abilities) {
-      const a = ABILITIES[id];
+      const a = battle.ability(u, id);
       if (a.leap) continue;
       const spots = a.target === 'self' ? [from]
         : a.target === 'hex' ? neighbours(from)

@@ -6,7 +6,7 @@ import { RATE, EFFECT_NAMES, MUSIC_NAMES, effect, music, pluck } from '../src/vi
 const loudest = (s) => s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
 test('every ability and event has a stand-in sound that can be heard and does not clip', () => {
-  const needed = [...Object.values(ABILITIES).map((a) => a.sfx), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click'];
+  const needed = [...Object.values(ABILITIES).map((a) => a.sfx), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click', 'chest'];
   for (const n of needed) assert.ok(EFFECT_NAMES.includes(n), n);
   for (const n of EFFECT_NAMES) {
     const s = effect(n);

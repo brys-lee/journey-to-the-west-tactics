@@ -125,6 +125,35 @@ export function unitSheet(id) {
   return sheet;
 }
 
+// Loot, in the same 64 x 96 format as the other things that stand on a hex.
+export function loot(kind) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(240, 201, 90, 0.22)';
+  g.beginPath();
+  g.ellipse(32, 66, 22, 12, 0, 0, Math.PI * 2);
+  g.fill();
+  if (kind === 'chest') {
+    box(g, '#1a100c', 17, 45, 30, 27);
+    box(g, '#7a2a1c', 19, 47, 26, 9);
+    box(g, '#a33a26', 19, 47, 26, 3);
+    box(g, '#5e2017', 19, 58, 26, 12);
+    for (const x of [21, 40]) box(g, '#d9a441', x, 47, 3, 23);
+    box(g, '#d9a441', 19, 56, 26, 2);
+    box(g, '#f0c95a', 29, 54, 6, 7);
+    box(g, '#1a100c', 31, 57, 2, 2);
+  } else {
+    box(g, '#1a100c', 23, 55, 18, 17);
+    box(g, '#8a6236', 25, 59, 14, 11);
+    box(g, '#a97c48', 25, 59, 5, 11);
+    box(g, '#f0c95a', 26, 57, 12, 2);
+    box(g, '#a97c48', 28, 53, 8, 4);
+  }
+  return c;
+}
+
 // Tiles use the real format: 64 x 96, with the centre of a 64 x 32 hex at (32, 64).
 export function tile(kind) {
   const c = document.createElement('canvas');

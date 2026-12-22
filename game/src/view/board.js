@@ -2,7 +2,7 @@
 import * as Phaser from '../../lib/phaser.esm.min.js';
 import { MAP, WAVES } from '../rules/data.js';
 import { key, distance } from '../rules/hex.js';
-import { preload, prepare, hexArt } from './assets.js';
+import { preload, prepare, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, ACROSS, DOWN, centre, rows, heightOf, hexAt, paint } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a };
@@ -27,6 +27,7 @@ export class Board extends Phaser.Scene {
     super('board');
     this.onReady = onReady;
     this.pieces = new Map();
+    this.loot = new Map();
   }
 
   preload() {
@@ -136,6 +137,32 @@ export class Board extends Phaser.Scene {
     });
   }
 
+  // ---- loot ----
+
+  async addLoot(id, kind, hex) {
+    const { x, y } = centre(hex);
+    const { key: name, image, anchor } = picture(this, kind, kind);
+    const at = this.add.image(x, y - 26, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex)).setAlpha(0);
+    this.loot.set(id, at);
+    await this.tween(at, { y, alpha: 1, duration: 260, ease: 'Bounce.easeOut' });
+  }
+
+  async openLoot(id, hex) {
+    const at = this.loot.get(id);
+    this.loot.delete(id);
+    this.burst(hex, 0, 0xf0c95a);
+    await this.tween(at, { y: at.y - 18, alpha: 0, duration: 320, ease: 'Quad.easeOut' });
+    at.destroy();
+  }
+
+  // Takes everyone and everything off the board, ready for a new battle.
+  clear() {
+    for (const p of this.pieces.values()) p.box.destroy();
+    for (const l of this.loot.values()) l.destroy();
+    this.pieces.clear();
+    this.loot.clear();
+  }
+
   // ---- units ----
 
   addPiece(u, pos) {
@@ -180,8 +207,13 @@ export class Board extends Phaser.Scene {
     Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 
+  // Brings every health bar in line with the rules, once the animation has caught up.
   refresh() {
-    for (const p of this.pieces.values()) this.drawBar(p);
+    for (const p of this.pieces.values()) {
+      p.hp = p.u.hp;
+      p.shield = p.u.shield;
+      this.drawBar(p);
+    }
   }
 
   face(p, x) {

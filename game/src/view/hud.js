@@ -1,10 +1,10 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { ABILITIES, STATUS, WAVES } from '../rules/data.js';
+import { BASICS, STATUS, WAVES } from '../rules/data.js';
 import { drawFace } from './assets.js';
 
-const $ = (sel) => document.querySelector(sel);
+export const $ = (sel) => document.querySelector(sel);
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children.filter((c) => c != null));
   return node;
@@ -20,11 +20,11 @@ function healthBar(u) {
 
 const healthText = (u) => `${u.hp} / ${u.maxHp} health${u.shield ? `, ${u.shield} shield` : ''}`;
 
-const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+export const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 
 // The three things that tell abilities apart: how much, to whom, and how far.
-function headline(battle, u, id) {
-  const a = ABILITIES[id];
+export function headline(battle, u, id) {
+  const a = battle.ability(u, id);
   if (a.heal) return `Heals ${battle.healing(u, id)}`;
   if (a.shield) return `Blocks ${a.shield} damage`;
   if (a.summon) return 'Summons an ally';
@@ -37,7 +37,7 @@ function headline(battle, u, id) {
   return `${low === high ? low : `${low} to ${high}`} damage${a.effect ? ` + ${STATUS[a.effect.type].name}` : ''}`;
 }
 
-function whom(a) {
+export function whom(a) {
   if (a.summon) return 'On an empty hex';
   if (a.leap) return 'All demons where you land';
   if (a.target === 'self') return 'All demons';
@@ -45,7 +45,7 @@ function whom(a) {
   return a.radius === undefined ? '1 demon' : '1 demon and all beside it';
 }
 
-function reach(a) {
+export function reach(a) {
   if (a.target === 'self') return a.radius === 1 ? 'next to you' : `within ${a.radius} hexes`;
   if (a.leap) return `up to ${a.range} hexes away`;
   return a.range === 1 ? 'next to you' : `up to ${a.range} hexes away`;
@@ -55,7 +55,6 @@ export class Hud {
   constructor(board, on) {
     this.board = board;
     this.on = on;
-    $('#end').onclick = () => on.end();
     $('#help').onclick = () => this.showHelp();
     $('#mute').onclick = () => on.mute();
   }
@@ -91,7 +90,7 @@ export class Hud {
   setActive(battle, { armed, yours }) {
     const u = battle.active;
     const statuses = statusLine(u);
-    const left = battle.moved || u.status.bind ? 'attack or use an ability' : 'move, then attack';
+    const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
     $('#active').replaceChildren(
       el('h2', {}, u.name, el('small', { textContent: u.role })),
       healthBar(u),
@@ -99,9 +98,19 @@ export class Hud {
       el('p', { textContent: yours ? `Can ${left}` : 'Taking its turn' }),
       el('p', { textContent: statuses }),
     );
-    $('#end').disabled = !yours;
+    $('#party-open').textContent = battle.merit ? `Party (${battle.merit} merit)` : 'Party';
+    const basics = Object.entries(BASICS).map(([id, a]) => {
+      const reason = yours ? battle.basicBlocked(id) : 'Not your turn';
+      const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: a.key }));
+      b.setAttribute('aria-disabled', !!reason);
+      b.setAttribute('aria-pressed', armed === id);
+      b.onmouseenter = b.onfocus = () => this.explain(a, [reason ? `Not now: ${reason.toLowerCase()}.` : 'Ends your turn.']);
+      b.onmouseleave = b.onblur = () => this.detail();
+      return b;
+    });
+    $('#basics').replaceChildren(...basics, el('button', { type: 'button', id: 'end', disabled: !yours, onclick: () => this.on.end() }, 'End turn ', el('kbd', { textContent: 'E' })));
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : u.abilities.map((id, i) => {
-      const a = ABILITIES[id];
+      const a = battle.ability(u, id);
       const wait = u.cooldowns[id];
       const b = el('button', { type: 'button', onclick: () => this.on.arm(id) },
         el('b', {}, a.name, el('kbd', { textContent: i + 1 })),
@@ -123,17 +132,26 @@ export class Hud {
     const box = $('#detail');
     box.hidden = !id;
     if (!id) return;
-    const a = ABILITIES[id];
+    const a = battle.ability(u, id);
     const effects = [...(a.effects ?? (a.effect ? [a.effect] : [])), ...(a.selfEffect ? [a.selfEffect] : [])];
-    box.replaceChildren(
-      el('p', {}, el('strong', { textContent: `${a.name}. ` }), a.desc),
-      el('p', {}, el('strong', { textContent: 'Use it when: ' }), a.use),
+    this.explain(a, [
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
-      el('p', { className: 'quiet', textContent: [
+      [
         a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
         a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
         a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
-      ].filter(Boolean).join('. ') + '.' }),
+      ].filter(Boolean).join('. ') + '.',
+    ]);
+  }
+
+  // What something does, when to use it, then any further lines.
+  explain(a, more) {
+    const box = $('#detail');
+    box.hidden = false;
+    box.replaceChildren(
+      el('p', {}, el('strong', { textContent: `${a.name}. ` }), a.desc),
+      el('p', {}, el('strong', { textContent: 'Use it when: ' }), a.use),
+      ...more.map((m) => (typeof m === 'string' ? el('p', { className: 'quiet', textContent: m }) : m)),
     );
   }
 
@@ -175,6 +193,15 @@ export class Hud {
     tip.style.top = `${Math.max(80, Math.min(at.y - h / 2 - 20, innerHeight - h - 10))}px`;
   }
 
+  // A short note about something found, which doesn't stop play.
+  found(title, text) {
+    const f = $('#found');
+    clearTimeout(this.foundTimer);
+    f.replaceChildren(el('strong', { textContent: title }), el('span', { textContent: text }));
+    f.hidden = false;
+    this.foundTimer = setTimeout(() => { f.hidden = true; }, 6000);
+  }
+
   async banner(title, sub) {
     const b = $('#banner');
     b.replaceChildren(el('strong', { textContent: title }), el('span', { textContent: sub }));
@@ -202,12 +229,14 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Fast units get turns more often. The row of faces shows who is next.',
+      'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
+      'Open Party to see each hero\'s stats, items and skills. Every wave you beat earns merit to spend there.',
+      'Walk a hero over a chest to open it. Each wave hides new ones, and demons sometimes drop a pouch.',
       'Fallen heroes come back with half health when the next wave arrives. You lose only if all five fall.',
     ];
     return this.panel(
@@ -215,7 +244,7 @@ export class Hud {
       [
         first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Fight through three waves of its followers, then take it back." }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
-        el('p', {}, 'Keys: ', ...['1–4', 'E', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' end turn, ', ' cancel, ', ' sound'][i]])),
+        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' cancel, ', ' sound'][i]])),
       ].filter(Boolean),
       first ? 'Enter the cave' : 'Back to the battle',
     );

@@ -67,7 +67,7 @@ export const ABILITIES = {
     desc: 'A cut from the crescent blade.',
     use: 'You want steady damage every turn.' },
   ward: { name: 'River Ward', target: 'ally', range: 3, shield: 24, cooldown: 2, anim: 'ability', sfx: 'heal',
-    desc: 'A shield of water that soaks up 24 damage.',
+    desc: 'A shield of water that soaks up damage.',
     use: 'A hero is about to be attacked. Use it before the damage, not after.' },
   quicksand: { name: 'Flowing Sand', target: 'enemy', range: 3, radius: 1, hits: 'enemy', stat: 'mag', power: 2, effect: { type: 'slow', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'magic',
     desc: 'Slows the target and every demon beside it for 2 turns.',
@@ -83,17 +83,28 @@ export const ABILITIES = {
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
 
+// What anyone can do instead of attacking or using an ability. Like those, each one ends the turn.
+export const REST_FRACTION = 0.2;
+export const BASICS = {
+  again: { name: 'Move again', key: 'Q', sfx: 'step', desc: 'Move a second time instead of attacking.',
+    use: 'You need to cross the cave, or get someone out of danger.' },
+  rest: { name: 'Rest', key: 'R', sfx: 'heal', desc: 'Recover a fifth of full health, and shake off poison and slowness.',
+    use: 'A hero is hurt and nobody can heal them.' },
+  fortify: { name: 'Fortify', key: 'F', sfx: 'hit-light', desc: '+8 Defence and Spirit until the end of your next turn.',
+    use: 'Demons are about to reach you, or you are holding a narrow spot.' },
+};
+
 // The id is also the unit's name in art/manifest.json.
 export const UNITS = {
-  'monkey_king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 24, mag: 14, def: 12, spi: 12, spd: 14, move: 5, crit: 0.25,
+  'monkey_king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 18, mag: 14, def: 12, spi: 9, spd: 14, move: 5, crit: 0.25,
     abilities: ['staff', 'sweep', 'somersault', 'clone'] },
-  tripitaka: { name: 'Tripitaka', role: 'Healer', side: 'hero', hp: 66, str: 6, mag: 20, def: 8, spi: 16, spd: 10, move: 4, crit: 0.1,
+  tripitaka: { name: 'Tripitaka', role: 'Healer', side: 'hero', hp: 66, str: 6, mag: 16, def: 8, spi: 13, spd: 10, move: 4, crit: 0.1,
     abilities: ['sutra', 'heal', 'binding'] },
-  pigsy: { name: 'Pigsy', role: 'Tank', side: 'hero', hp: 124, str: 21, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15,
+  pigsy: { name: 'Pigsy', role: 'Tank', side: 'hero', hp: 110, str: 16, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15,
     abilities: ['rake', 'charge', 'boast'] },
-  'white_dragon_horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 24, def: 9, spi: 14, spd: 11, move: 5, crit: 0.15,
+  'white_dragon_horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 19, def: 9, spi: 14, spd: 10, move: 5, crit: 0.15,
     abilities: ['water', 'dragonfire'] },
-  sandy: { name: 'Sandy', role: 'Support', side: 'hero', hp: 96, str: 19, mag: 14, def: 13, spi: 13, spd: 9, move: 4, crit: 0.15,
+  sandy: { name: 'Sandy', role: 'Support', side: 'hero', hp: 96, str: 15, mag: 14, def: 10, spi: 13, spd: 9, move: 4, crit: 0.15,
     abilities: ['spade', 'ward', 'quicksand'] },
   clone: { name: 'Hair Clone', role: 'Summoned', side: 'hero', summoned: true, art: 'monkey_king', hp: 28, str: 16, mag: 6, def: 8, spi: 8, spd: 12, move: 5, crit: 0.15,
     abilities: ['staff'] },
@@ -108,6 +119,128 @@ export const UNITS = {
     abilities: ['fan', 'venom'] },
   'black_wind_demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
     abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
+};
+
+// Weapons belong to one hero. Treasures can be worn by anyone, two each.
+// Heroes' stats above are without their items.
+export const ITEMS = {
+  golden_staff: { name: 'As-You-Will Golden Staff', kind: 'weapon', stats: { str: 6 }, desc: 'The pillar that once measured the sea.' },
+  nine_ring_staff: { name: 'Nine-Ring Staff', kind: 'weapon', stats: { mag: 4 }, desc: 'A gift from Guanyin. Its rings warn off evil.' },
+  nine_tooth_rake: { name: 'Nine-Tooth Rake', kind: 'weapon', stats: { str: 5 }, desc: 'Forged in Heaven, now mostly smells of supper.' },
+  dragon_pearl: { name: 'Dragon Pearl', kind: 'weapon', stats: { mag: 5 }, desc: "The Dragon Prince's own power, held under the tongue." },
+  crescent_spade: { name: 'Crescent Spade', kind: 'weapon', stats: { str: 4 }, desc: 'A long staff with a moon-shaped blade.' },
+
+  golden_fillet: { name: 'Golden Fillet', kind: 'treasure', stats: { spi: 3 }, desc: 'It tightens when Tripitaka prays. It does focus the mind.' },
+  rosary: { name: 'Sandalwood Rosary', kind: 'treasure', stats: { spi: 3 }, desc: 'Worn smooth by a thousand li of prayer.' },
+  belly_sash: { name: 'Iron Belly Sash', kind: 'treasure', stats: { hp: 14 }, desc: 'Holds everything in.' },
+  jade_bridle: { name: 'Jade Bridle', kind: 'treasure', stats: { spd: 1 }, desc: 'Light as river mist.' },
+  skull_necklace: { name: 'Skull Necklace', kind: 'treasure', stats: { def: 3 }, desc: 'Nine reminders of who Sandy used to be.' },
+
+  wolf_fang: { name: 'Wolf-Fang Charm', kind: 'treasure', stats: { str: 3 }, desc: 'Taken from the gate guards.' },
+  elixir_gourd: { name: "Taoist's Elixir Gourd", kind: 'treasure', stats: { hp: 15, mag: 2 }, desc: 'Still half full.' },
+  snakeskin_boots: { name: 'Snakeskin Boots', kind: 'treasure', stats: { spd: 2 }, desc: 'The Scholar will not be needing these.' },
+
+  // Only found in chests and dropped by demons.
+  tiger_sash: { name: 'Tiger-Skin Sash', kind: 'treasure', stats: { def: 3, str: 1 }, desc: 'Still smells of tiger.' },
+  cloud_boots: { name: 'Cloud-Silk Boots', kind: 'treasure', stats: { move: 1 }, desc: 'Each step lands a little further than it should.' },
+  bronze_mirror: { name: 'Demon-Showing Mirror', kind: 'treasure', stats: { spi: 4 }, desc: 'Demons do not care for what they see in it.' },
+  lucky_coin: { name: 'Temple Coin', kind: 'treasure', stats: { crit: 0.1 }, desc: 'It always lands the right way up.' },
+  cinnabar_brush: { name: 'Cinnabar Brush', kind: 'treasure', stats: { mag: 3 }, desc: 'Writes charms that dry instantly.' },
+  jade_amulet: { name: 'Jade Amulet', kind: 'treasure', stats: { hp: 18 }, desc: 'Warm to the touch.' },
+  thunder_drum: { name: 'Thunder Drum', kind: 'treasure', stats: { str: 2, spd: 1 }, desc: 'Borrowed from the Lord of Thunder, who may want it back.' },
+};
+export const FINDABLE = ['tiger_sash', 'cloud_boots', 'bronze_mirror', 'lucky_coin', 'cinnabar_brush', 'jade_amulet', 'thunder_drum'];
+
+// Loot lies on a hex until a hero walks over it. Chests turn up at random with every wave,
+// and demons sometimes drop a pouch. The numbers after each find are its odds.
+export const CHESTS_PER_WAVE = 2;
+export const DROP_CHANCE = 0.3;
+export const LOOT = {
+  chest: { name: 'Chest', odds: { treasure: 50, iron: 25, peach: 15, merit: 10 } },
+  pouch: { name: 'Pouch', odds: { elixir: 50, merit: 30, treasure: 20 } },
+};
+export const FINDS = {
+  iron: { name: 'Star Iron', amount: 2 }, // added to the finder's weapon
+  peach: { name: 'Peach of Immortality', amount: 10 }, // more maximum health
+  elixir: { name: 'Elixir', amount: 25 }, // health back
+  merit: { name: 'Merit', amount: 1 },
+};
+
+export const STARTING_ITEMS = {
+  monkey_king: ['golden_staff', 'golden_fillet'],
+  tripitaka: ['nine_ring_staff', 'rosary'],
+  pigsy: ['nine_tooth_rake', 'belly_sash'],
+  white_dragon_horse: ['dragon_pearl', 'jade_bridle'],
+  sandy: ['crescent_spade', 'skull_necklace'],
+};
+
+// Merit is shared by the party and spent on skills. Each skill costs 1.
+export const STARTING_MERIT = 2;
+export const MERIT_PER_WAVE = 3;
+
+// Two paths for each hero. A skill needs the one before it on the same path.
+// stats adds to the hero; ability adds to one of the hero's abilities (a minus cooldown is faster).
+export const SKILLS = {
+  monkey_king: [
+    { name: 'Way of the Staff', skills: [
+      { id: 'heavy_staff', name: 'Heavier Staff', desc: 'Golden Staff does 3 more damage.', ability: { staff: { power: 3 } } },
+      { id: 'quick_sweep', name: 'Quick Sweep', desc: 'Staff Sweep recovers 1 turn sooner.', ability: { sweep: { cooldown: -1 } } },
+      { id: 'fiery_eyes', name: 'Fiery Eyes', desc: '+15% chance of a critical hit.', stats: { crit: 0.15 } },
+    ] },
+    { name: 'Way of the Cloud', skills: [
+      { id: 'cloud_step', name: 'Cloud Step', desc: 'Moves 1 hex further.', stats: { move: 1 } },
+      { id: 'thunder_landing', name: 'Thunder Landing', desc: 'Cloud Somersault does 5 more damage.', ability: { somersault: { power: 5 } } },
+      { id: 'many_hairs', name: 'Many Hairs', desc: 'Hair Clone recovers 2 turns sooner.', ability: { clone: { cooldown: -2 } } },
+    ] },
+  ],
+  tripitaka: [
+    { name: 'Path of Mercy', skills: [
+      { id: 'deep_prayer', name: 'Deeper Prayer', desc: 'Healing Prayer restores 8 more health.', ability: { heal: { heal: 8 } } },
+      { id: 'far_blessing', name: 'Far Blessing', desc: 'Healing Prayer reaches 2 hexes further.', ability: { heal: { range: 2 } } },
+      { id: 'serenity', name: 'Serenity', desc: '+12 Health and +3 Spirit.', stats: { hp: 12, spi: 3 } },
+    ] },
+    { name: 'Path of Scripture', skills: [
+      { id: 'bright_sutra', name: 'Brighter Sutra', desc: 'Sutra Light does 4 more damage.', ability: { sutra: { power: 4 } } },
+      { id: 'firm_binding', name: 'Firm Binding', desc: 'Binding Sutra recovers 1 turn sooner.', ability: { binding: { cooldown: -1 } } },
+      { id: 'swift_reading', name: 'Swift Reading', desc: '+2 Speed.', stats: { spd: 2 } },
+    ] },
+  ],
+  pigsy: [
+    { name: 'Path of Appetite', skills: [
+      { id: 'thick_hide', name: 'Thick Hide', desc: '+3 Defence.', stats: { def: 3 } },
+      { id: 'second_helping', name: 'Second Helping', desc: '+25 Health.', stats: { hp: 25 } },
+      { id: 'louder_boast', name: 'Louder Boast', desc: "Marshal's Boast recovers 1 turn sooner.", ability: { boast: { cooldown: -1 } } },
+    ] },
+    { name: 'Path of the Marshal', skills: [
+      { id: 'sharp_teeth', name: 'Sharpened Teeth', desc: 'Nine-Tooth Rake does 4 more damage.', ability: { rake: { power: 4 } } },
+      { id: 'deep_furrow', name: 'Deeper Furrow', desc: 'Furrow the Earth does 8 more damage.', ability: { charge: { power: 8 } } },
+      { id: 'heavenly_drill', name: 'Heavenly Drill', desc: '+2 Speed.', stats: { spd: 2 } },
+    ] },
+  ],
+  white_dragon_horse: [
+    { name: 'Path of the River', skills: [
+      { id: 'strong_current', name: 'Strong Current', desc: 'Water Bolt does 4 more damage.', ability: { water: { power: 4 } } },
+      { id: 'long_reach', name: 'Long Reach', desc: 'Water Bolt reaches 1 hex further.', ability: { water: { range: 1 } } },
+      { id: 'swift_hooves', name: 'Swift Hooves', desc: 'Moves 1 hex further.', stats: { move: 1 } },
+    ] },
+    { name: 'Path of the Flame', skills: [
+      { id: 'hot_flame', name: 'Hotter Flame', desc: 'Dragon Fire does 4 more damage.', ability: { dragonfire: { power: 4 } } },
+      { id: 'deep_breath', name: 'Deep Breath', desc: 'Dragon Fire recovers 1 turn sooner.', ability: { dragonfire: { cooldown: -1 } } },
+      { id: 'true_dragon', name: 'True Dragon', desc: '+4 Magic.', stats: { mag: 4 } },
+    ] },
+  ],
+  sandy: [
+    { name: 'Path of the River Guard', skills: [
+      { id: 'deep_ward', name: 'Deeper Ward', desc: 'River Ward blocks 10 more damage.', ability: { ward: { shield: 10 } } },
+      { id: 'flowing_ward', name: 'Flowing Ward', desc: 'River Ward recovers 1 turn sooner.', ability: { ward: { cooldown: -1 } } },
+      { id: 'river_skin', name: 'River Skin', desc: '+3 Defence and +3 Spirit.', stats: { def: 3, spi: 3 } },
+    ] },
+    { name: 'Path of the Sands', skills: [
+      { id: 'keen_crescent', name: 'Keen Crescent', desc: 'Crescent Spade does 4 more damage.', ability: { spade: { power: 4 } } },
+      { id: 'grinding_sand', name: 'Grinding Sand', desc: 'Flowing Sand does 6 more damage.', ability: { quicksand: { power: 6 } } },
+      { id: 'shifting_dunes', name: 'Shifting Dunes', desc: 'Flowing Sand recovers 1 turn sooner.', ability: { quicksand: { cooldown: -1 } } },
+    ] },
+  ],
 };
 
 export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
@@ -155,9 +288,10 @@ export const HERO_START = {
   tripitaka: { c: 8, r: 10 },
 };
 
+// found: the treasure left behind when the wave is beaten.
 export const WAVES = [
-  { name: 'The gate guards', units: [['wolf_demon', 3, 5], ['wolf_demon', 5, 3], ['wolf_demon', 4, 4], ['snake_demon', 3, 2]] },
-  { name: 'The Grey Wolf Taoist', units: [['grey_wolf_taoist', 3, 3], ['wolf_demon', 3, 5], ['wolf_demon', 6, 3], ['snake_demon', 4, 2]] },
-  { name: 'The White Snake Scholar', units: [['white_snake_scholar', 3, 2], ['snake_demon', 2, 4], ['snake_demon', 4, 2], ['wolf_demon', 4, 5], ['wolf_demon', 5, 4]] },
+  { name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', 3, 5], ['wolf_demon', 5, 3], ['wolf_demon', 4, 4], ['snake_demon', 3, 2]] },
+  { name: 'The Grey Wolf Taoist', found: 'elixir_gourd', units: [['grey_wolf_taoist', 3, 3], ['wolf_demon', 3, 5], ['wolf_demon', 6, 3], ['snake_demon', 4, 2]] },
+  { name: 'The White Snake Scholar', found: 'snakeskin_boots', units: [['white_snake_scholar', 3, 2], ['snake_demon', 2, 4], ['snake_demon', 4, 2], ['wolf_demon', 4, 5], ['wolf_demon', 5, 4]] },
   { name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', 2, 2], ['wolf_demon', 3, 4], ['wolf_demon', 5, 2]] },
 ];

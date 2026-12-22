@@ -57,6 +57,7 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 - The 64 x 32 tiles still work. The game stretches the top face from 32 to 40 tall, and paints the rock sides itself.
 - Neighbouring hexes sit 48 across and 20 down, or 40 straight down. Each height level lifts a hex by 13.
 - Used now: `cave_floor_1` to `4`, `cave_floor_cracked`, `cave_moss`, `cave_bones`, `cave_dais`, `cave_water_1` and `2`, `cave_stalagmite_1` and `2`, `cave_pillar`, `cave_brazier`, `cave_furnace`.
+- Needed, under `props` in the manifest: `chest` (a treasure chest) and `pouch` (a small bag that a demon drops). Same 64 x 96 size and `[32, 64]` anchor as the other props.
 - Not used yet: `cave_rubble`, `cave_chasm`, `cave_wind_vent`, `cave_wind`, `cave_ledge`, `cave_wall_1` and `2`.
 
 ## Dialogue: `story/black-wind-mountain.json`
@@ -102,6 +103,7 @@ Everything is MP3. Only use sound that is free to share, and keep a list of wher
 | `step` | Each hex walked |
 | `wave` | A new wave arrives |
 | `click` | An ability is picked |
+| `chest` | A chest or pouch is opened |
 
 - **Voices**, `sound/voice/<scene>-<line number>.mp3`, for example `intro-2.mp3`. Also add `"voice": true` to that line of dialogue.
 
