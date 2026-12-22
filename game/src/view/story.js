@@ -3,13 +3,20 @@
 // from the sample in game/src/story/. See docs/ASSETS.md.
 import { combine, pages, scenesAt } from '../story/script.js';
 import { drawFace } from './assets.js';
-import { paint } from './backdrops.js';
 import { el } from './hud.js';
 
 const SAMPLE = 'game/src/story/black-wind-mountain.sample.json';
 const OWN = 'story/black-wind-mountain.json';
-// Cut from Josh's art/previews/burning_temple.png, between the characters.
-const PICTURES = { burning_temple: 'game/src/story/burning_temple.png' };
+// Used until art/manifest.json has its own. All but the temple were made in Leonardo.ai; the temple is
+// cut from Josh's art/previews/burning_temple.png, between the characters.
+const picture = (file) => `game/src/story/${file}`;
+const BACKDROPS = {
+  monastery_fire: picture('monastery_fire.jpg'),
+  mountain: picture('mountain.jpg'),
+  dawn: picture('dawn.jpg'),
+  burning_temple: picture('burning_temple.png'),
+};
+const PORTRAITS = { guanyin: picture('guanyin.jpg') };
 const LETTER = 18; // milliseconds between letters
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +42,7 @@ export class Story {
     this.root.tabIndex = -1;
     const face = (side) => el('div', { className: `face ${side}` });
     this.parts = {
-      backdrop: el('canvas', { className: 'backdrop', width: 320, height: 180 }),
+      backdrop: el('img', { className: 'backdrop', alt: '' }),
       left: face('left'),
       right: face('right'),
       name: el('strong'),
@@ -55,7 +62,8 @@ export class Story {
     const cast = new Set(Object.values(this.story.scenes).flatMap((s) => s.lines.map((l) => l.who)));
     for (const who of cast) {
       const { portrait } = this.manifest.units?.[who] ?? {};
-      if (portrait) this.portraits[who] = el('img', { src: `art/${portrait}`, alt: '' });
+      const src = portrait ? `art/${portrait}` : PORTRAITS[who];
+      if (src) this.portraits[who] = el('img', { src, alt: '' });
     }
     await Promise.allSettled(Object.values(this.portraits).map((img) => img.decode()));
   }
@@ -74,8 +82,10 @@ export class Story {
     const scene = this.story.scenes[name];
     const all = pages(scene, (who) => this.portraits[who] || this.board.kit[who]);
     if (scene.music) this.sound.music(scene.music);
-    root.classList.toggle('painted', !!scene.backdrop);
-    const stop = scene.backdrop ? this.backdrop(scene.backdrop) : null;
+    const file = this.backdropFile(scene.backdrop);
+    if (scene.backdrop && !file) console.warn(`There is no backdrop called ${scene.backdrop}. See docs/ASSETS.md.`);
+    root.classList.toggle('painted', !!file);
+    if (file) parts.backdrop.src = file;
     parts.left.replaceChildren();
     parts.right.replaceChildren();
     root.showModal();
@@ -91,7 +101,6 @@ export class Story {
     }
     clearInterval(this.typing);
     root.close();
-    stop?.();
   }
 
   show(page) {
@@ -139,24 +148,10 @@ export class Story {
     this.typing = setInterval(() => upTo(Math.ceil((performance.now() - from) / LETTER)), LETTER);
   }
 
-  // A picture from the manifest's backdrops, or a stand-in drawn in code. Returns what stops it moving.
-  backdrop(name) {
-    const canvas = this.parts.backdrop;
+  // The manifest's picture of that name, or the one kept with the sample story.
+  backdropFile(name) {
     const art = this.manifest.backdrops?.[name];
-    const file = art ? `art/${art.file}` : PICTURES[name];
-    // The ones drawn in code are out of focus, as light and colour behind the portraits.
-    canvas.classList.toggle('soft', !file);
-    if (!file) return paint(canvas, name, still());
-    const image = new Image();
-    let live = true;
-    image.onload = () => {
-      if (!live) return;
-      canvas.width = image.width;
-      canvas.height = image.height;
-      canvas.getContext('2d').drawImage(image, 0, 0);
-    };
-    image.src = file;
-    return () => { live = false; };
+    return art ? `art/${art.file}` : BACKDROPS[name];
   }
 
   // Waits for the player: 1 to go on, -1 to go back, or 'skip'. The first press finishes a line still being typed.

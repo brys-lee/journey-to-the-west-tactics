@@ -107,7 +107,7 @@ Story screens can have a full-screen picture behind the portraits. Add them unde
 "backdrops": { "monastery_fire": { "file": "backdrops/monastery_fire.png" } }
 ```
 
-The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. Until they have pictures, the first three are blurred drawings made in code, and the last is a piece of `art/previews/burning_temple.png`.
+The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. It has pictures for them in `game/src/story/`, along with a portrait of Guanyin. The first three and Guanyin were made in Leonardo.ai on its free plan. Yours replace them when they are in the manifest.
 
 ## Dialogue: `story/black-wind-mountain.json`
 
