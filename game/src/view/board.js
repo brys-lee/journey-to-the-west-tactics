@@ -1,0 +1,682 @@
+// Draws the cave and the units, and plays back what happened in the rules as animation.
+import * as Phaser from '../../lib/phaser.esm.min.js';
+import { settings } from './settings.js';
+import { BARRIER, CAMPS, SEE } from '../rules/data.js';
+import { key, distance, neighbours } from '../rules/hex.js';
+import { preload, prepare, hexArt, picture } from './assets.js';
+import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
+
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, alarm: 0xe8513c };
+
+// The neighbour across each side of a hex, in the order of its corners.
+const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
+
+// The edges of the whole cave, in art pixels.
+const SPOTS = HEXES.map(centre);
+const LEFT = Math.min(...SPOTS.map((p) => p.x)) - 32;
+const RIGHT = Math.max(...SPOTS.map((p) => p.x)) + 32;
+const TOP = Math.min(...SPOTS.map((p) => p.y)) - DOWN;
+const BOTTOM = Math.max(...HEXES.map((h) => DOWN * rows(h))) + DOWN + SKIRT;
+
+// How much of the cave is on screen at once, in art pixels. The camera moves to show the rest.
+const VIEW = { width: 1150, height: 600 };
+
+// Things that stand on the ground are drawn back to front by row.
+const depthOf = (hex) => 100 + rows(hex) * 10;
+
+// Ground that rises in front of a lower hex has to be drawn over whoever stands behind it.
+const hides = (h) => [[1, 1], [0, 1], [1, 0]].some(([c, r]) => {
+  const behind = { c: h.c - c, r: h.r - r };
+  return behind.c >= 0 && behind.r >= 0 && heightOf(behind) < heightOf(h);
+});
+
+export class Board extends Phaser.Scene {
+  constructor(onReady) {
+    super('board');
+    this.onReady = onReady;
+    this.pieces = new Map();
+    this.loot = new Map();
+    this.wall = [];
+    this.known = new Set();
+  }
+
+  preload() {
+    preload(this);
+  }
+
+  create() {
+    prepare(this);
+    const [, throne] = CAMPS.at(-1).units[0];
+    // Most of the ground is one big picture under everything.
+    const ground = document.createElement('canvas');
+    ground.width = RIGHT - LEFT;
+    ground.height = BOTTOM - TOP;
+    const g = ground.getContext('2d');
+    this.raised = new Map();
+    this.raisedBorders = new Map();
+    this.standing = []; // everything that stands up from the ground, with its hex, to hide in the dark
+    for (const h of HEXES) {
+      const { x, y } = centre(h);
+      const art = hexArt(this, h, h.c === throne.c && h.r === throne.r);
+      if (!art.ground) continue;
+      paint(g, h, art.ground, x - LEFT, y - TOP);
+      if (hides(h)) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 240;
+        paint(c.getContext('2d'), h, art.ground, 32, 20);
+        const name = `ground-${key(h)}`;
+        this.textures.addCanvas(name, c);
+        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
+        this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
+        this.raisedBorders.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1.5));
+      }
+      if (art.prop) {
+        const { image, anchor } = art.prop;
+        const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
+        this.standing.push({ hex: h, at: prop });
+        // The black wind comes and goes.
+        if (/(wind|glow)$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+    }
+    // What shows is the ground with the unexplored parts cut out of it.
+    this.ground = ground;
+    this.mask = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    const shown = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    this.lit = this.textures.addCanvas('ground', shown);
+    this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
+    this.borders = this.add.graphics().setDepth(40);
+    this.marks = this.add.graphics().setDepth(50);
+    this.pathMarks = this.add.graphics().setDepth(90);
+    this.fit();
+    this.scale.on('resize', () => this.fit());
+    this.onReady(this);
+  }
+
+  // ---- the dark ----
+
+  // Lights the cave around a hex.
+  light(hex) {
+    const fresh = HEXES.filter((h) => !this.known.has(key(h)) && distance(h, hex) <= SEE);
+    if (!fresh.length) return;
+    for (const h of fresh) this.known.add(key(h));
+    this.shade();
+  }
+
+  // Draws only what has been explored, dimmer along the edge of the dark.
+  shade() {
+    const { known } = this;
+    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && HEXES.some((x) => x.c === n.c && x.r === n.r));
+    const rim = new Set(HEXES.filter((h) => known.has(key(h)) && edge(h)).map(key));
+    const m = this.mask.getContext('2d');
+    m.clearRect(0, 0, this.mask.width, this.mask.height);
+    m.lineWidth = 1.5;
+    // Back to front, so that near hexes cover far ones just as the ground does.
+    for (const h of HEXES) {
+      const { x, y } = centre(h);
+      trace(m, h, x - LEFT, y - TOP);
+      const seen = known.has(key(h));
+      if (!seen || rim.has(key(h))) {
+        m.globalCompositeOperation = 'destination-out';
+        m.fillStyle = '#000';
+        m.fill();
+        m.globalCompositeOperation = 'source-over';
+      }
+      if (!seen) continue;
+      m.fillStyle = m.strokeStyle = rim.has(key(h)) ? 'rgba(0, 0, 0, .45)' : '#000';
+      m.fill();
+      if (!rim.has(key(h))) m.stroke();
+    }
+    const g = this.lit.getContext('2d');
+    g.globalCompositeOperation = 'copy';
+    g.drawImage(this.ground, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(this.mask, 0, 0);
+    this.lit.refresh();
+    for (const { hex, at, solid } of this.standing) {
+      at.setVisible(known.has(key(hex)));
+      if (solid) at.setAlpha(rim.has(key(hex)) ? 0.45 : 1);
+    }
+    for (const w of this.wall) w.setVisible(known.has(key(w.hex)));
+    for (const p of this.pieces.values()) p.box.setVisible(known.has(key(p.at)));
+    this.changed?.();
+  }
+
+  // Picks a zoom that suits the window, and keeps looking at the same place.
+  fit() {
+    const dpr = window.devicePixelRatio || 1;
+    const top = 70 * dpr;
+    const bottom = (window.innerWidth <= 900 ? 200 : 140) * dpr;
+    const { width, height } = this.scale;
+    const room = Math.min(width / VIEW.width, (height - top - bottom) / VIEW.height);
+    // Pixel art is crispest at whole sizes, so use one when it is close to filling the space.
+    const whole = room % 1 > 0.93 ? Math.ceil(room) : Math.floor(room);
+    const zoom = whole / room > 0.9 ? whole : room;
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
+    // What can be seen between the top and bottom bars.
+    this.seen = { width: width / zoom, height: (height - top - bottom) / zoom, shift: (bottom - top) / 2 / zoom };
+    this.look(this.eye ?? { x: (LEFT + RIGHT) / 2, y: (TOP + BOTTOM) / 2 });
+  }
+
+  // Points the camera at a place, without going far past the edges of the cave.
+  look({ x, y }) {
+    const keep = (v, a, b, size) => (b - a <= size ? (a + b) / 2 : Math.min(b - size / 2, Math.max(a + size / 2, v)));
+    this.eye = { x: keep(x, LEFT - 60, RIGHT + 60, this.seen.width), y: keep(y, TOP - 70, BOTTOM + 20, this.seen.height) };
+    this.cameras.main.centerOn(this.eye.x, this.eye.y + this.seen.shift);
+    this.changed?.();
+  }
+
+  // Glides to a hex. With `loosely` it stays put when the hex is already comfortably in view.
+  async lookAt(hex, loosely) {
+    const to = centre(hex);
+    const { x, y } = this.eye;
+    const off = Math.max(Math.abs(to.x - x) / this.seen.width, Math.abs(to.y - 30 - y) / this.seen.height);
+    if (off < (loosely ? 0.3 : 0.08)) return;
+    this.glide?.stop();
+    this.gliding = new Promise((done) => {
+      this.glide = this.tweens.addCounter({
+        from: 0, to: 1, duration: 260 + Math.min(1, off) * 260, ease: 'Sine.easeInOut',
+        onUpdate: (t) => { const k = t.getValue(); this.look({ x: x + (to.x - x) * k, y: y + (to.y - 30 - y) * k }); },
+        onComplete: done, onStop: done,
+      });
+    });
+    await this.gliding;
+  }
+
+  // Points the camera at a place at once, for the small map.
+  jump(spot) {
+    this.glide?.stop();
+    this.look(spot);
+  }
+
+  // Moves the camera by a distance on the screen, for dragging and the arrow keys.
+  drag(dx, dy) {
+    this.glide?.stop();
+    const { zoom } = this.cameras.main;
+    this.look({ x: this.eye.x - dx / zoom, y: this.eye.y - dy / zoom });
+  }
+
+  // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
+  // (any higher would cover the middle of the hex behind). That is skipped when
+  // `floorOnly` is set or somebody stands on the hex right under the pointer.
+  hexUnder(pointer, floorOnly) {
+    const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const hex = hexAt(p.x, p.y);
+    const standing = ({ u }) => hex && u.pos.c === hex.c && u.pos.r === hex.r;
+    const pieces = [...this.pieces.values()];
+    if (floorOnly || pieces.some(standing)) return hex;
+    const body = pieces
+      .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 26 : 14) && p.y < q.box.y && p.y > q.box.y - 26)
+      .sort((a, b) => b.box.y - a.box.y)[0];
+    return body ? { ...body.u.pos } : hex;
+  }
+
+  // Where a hex is on the page, in CSS pixels.
+  onPage(hex) {
+    const { x, y } = centre(hex);
+    const v = this.cameras.main.worldView;
+    const k = this.cameras.main.zoom / (window.devicePixelRatio || 1);
+    return { x: (x - v.x) * k, y: (y - v.y) * k };
+  }
+
+  // ---- hex highlights ----
+
+  outline(hex, colour, fill, width) {
+    const g = this.raised.get(key(hex)) ?? this.marks;
+    const { x, y } = centre(hex);
+    const pts = CORNERS.map(([a, b]) => ({ x: x + a * 0.94, y: y + b * 0.94 }));
+    if (fill) g.fillStyle(colour, fill).fillPoints(pts, true);
+    if (width) g.lineStyle(width, colour, 0.9).strokePoints(pts, true);
+  }
+
+  mark({ active, moves = [], range = [], hits = [] }) {
+    this.marks.clear();
+    for (const g of this.raised.values()) g.clear();
+    for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
+    for (const h of range) this.outline(h, LINE.range, 0.16, 1);
+    for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
+    if (active) this.outline(active, LINE.active, 0, 2);
+  }
+
+  // Draws a line on the ground around the hexes where a fight would start, wherever
+  // somebody could walk in. It stays open where it runs into rock, water or the dark.
+  border(hexes, walkable) {
+    for (const g of [this.borders, ...this.raisedBorders.values()]) g.clear();
+    for (const h of HEXES.filter((x) => hexes.has(key(x)) && this.known.has(key(x)))) {
+      const g = this.raisedBorders.get(key(h)) ?? this.borders;
+      const { x, y } = centre(h);
+      const at = CORNERS.map(([a, b]) => ({ x: x + a * 0.95, y: y + b * 0.95 }));
+      g.fillStyle(LINE.alarm, 0.1).fillPoints(at, true);
+      ACROSS_SIDE.forEach(([c, r], i) => {
+        const next = { c: h.c + c, r: h.r + r };
+        if (hexes.has(key(next)) || !this.known.has(key(next)) || !walkable(next)) return;
+        const [p, q] = [at[i], at[(i + 1) % 6]];
+        g.lineStyle(5, LINE.alarm, 0.25).lineBetween(p.x, p.y, q.x, q.y);
+        g.lineStyle(2, LINE.alarm, 1).lineBetween(p.x, p.y, q.x, q.y);
+      });
+    }
+  }
+
+  markPath(path) {
+    const g = this.pathMarks.clear();
+    if (!path?.length) return;
+    path.forEach((h, i) => {
+      const { x, y } = centre(h);
+      g.fillStyle(LINE.path, 0.9).fillEllipse(x, y, i === path.length - 1 ? 18 : 8, i === path.length - 1 ? 9 : 4);
+    });
+  }
+
+  // ---- loot ----
+
+  async addLoot(id, kind, hex) {
+    const { x, y } = centre(hex);
+    const { key: name, image, anchor } = picture(this, kind, kind);
+    const at = this.add.image(x, y - 26, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex)).setAlpha(0);
+    this.loot.set(id, at);
+    await this.tween(at, { y, alpha: 1, duration: 260, ease: 'Bounce.easeOut' });
+  }
+
+  async openLoot(id, hex) {
+    const at = this.loot.get(id);
+    this.loot.delete(id);
+    this.burst(hex, 0, 0xf0c95a);
+    await this.tween(at, { y: at.y - 18, alpha: 0, duration: 320, ease: 'Quad.easeOut' });
+    at.destroy();
+  }
+
+  // Takes everyone and everything off the board, ready for a new battle.
+  clear() {
+    for (const p of this.pieces.values()) p.box.destroy();
+    for (const l of this.loot.values()) l.destroy();
+    this.pieces.clear();
+    this.loot.clear();
+    this.known.clear();
+  }
+
+  // The wall of black wind across the way to the throne.
+  raiseWall() {
+    for (const w of this.wall) w.destroy();
+    this.wall = BARRIER.flatMap((h, n) => {
+      const { x, y } = centre(h);
+      const { key: name, image, anchor } = picture(this, 'cave_wind', 'wind');
+      return [-18, 0, 18].map((dx, i) => {
+        const wisp = this.add.image(x + dx, y + (i === 1 ? 6 : -4), name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setScale(1, 1.5).setDepth(depthOf(h) + 2);
+        wisp.hex = h;
+        this.tweens.add({ targets: wisp, x: wisp.x + 6, alpha: 0.55, duration: 700 + i * 160, delay: n * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        return wisp;
+      });
+    });
+  }
+
+  async dropWall() {
+    await this.lookAt(BARRIER[Math.floor(BARRIER.length / 2)]);
+    this.cameras.main.shake(400, 0.004);
+    this.wall.forEach((w) => this.tweens.killTweensOf(w));
+    await this.tween(this.wall, { alpha: 0, y: '-=60', duration: 900, ease: 'Quad.easeIn' });
+    for (const w of this.wall) w.destroy();
+    this.wall = [];
+  }
+
+  // ---- units ----
+
+  addPiece(u, pos) {
+    const { x, y } = centre(pos);
+    const k = this.kit[u.art];
+    const sprite = this.add.sprite(0, 0, k.key, k.animated ? 0 : undefined).setScale(k.scale);
+    const shadow = this.add.ellipse(0, 0, u.boss ? 74 : 42, u.boss ? 34 : 20, 0x000000, 0.45);
+    const bar = this.add.graphics();
+    const box = this.add.container(x, y, [shadow, sprite, bar]).setDepth(depthOf(pos) + 1);
+    const piece = { box, at: { ...pos }, sprite, bar, u, k, top: (k.top - k.anchor[1]) * k.scale - 9, hp: u.hp, shield: u.shield };
+    this.turn(piece, u.side === 'demon', false);
+    if (u.summoned) sprite.setTint(0xb8d8ff);
+    this.pieces.set(u.uid, piece);
+    box.setVisible(this.known.has(key(pos)));
+    this.idle(piece);
+    this.drawBar(piece);
+    return piece;
+  }
+
+  // Faces a unit left or right, and away from the camera or towards it. Without a picture for each
+  // direction the one there is gets mirrored, and its anchor with it.
+  turn(p, left, up) {
+    p.left = left;
+    p.up = up;
+    if (p.k.sheets) {
+      const { size, anchor } = p.k.sheets;
+      p.view = `${up ? 'up' : 'down'}_${left ? 'left' : 'right'}`;
+      p.sprite.setOrigin(anchor[0] / size[0], anchor[1] / size[1]);
+      if (p.row) this.pose(p, p.row, p.sprite.anims.currentFrame?.index - 1 || 0);
+      return;
+    }
+    if (p.k.views) {
+      p.sprite.setTexture(`art-${p.u.art}-${up ? 'up' : 'down'}_${left ? 'left' : 'right'}`).setOrigin(p.k.anchor[0] / p.k.size[0], p.k.anchor[1] / p.k.size[1]);
+      return;
+    }
+    const ax = p.k.anchor[0] / p.k.size[0];
+    p.sprite.setFlipX(left).setOrigin(left ? 1 - ax : ax, p.k.anchor[1] / p.k.size[1]);
+  }
+
+  // Fades anyone tall who is standing in front of this hex, so that it can be seen.
+  reveal(hex) {
+    const at = hex && centre(hex);
+    for (const p of this.pieces.values()) {
+      const covers = at && rows(hex) < rows(p.at) && at.y < p.box.y && at.y > p.box.y + p.top && Math.abs(at.x - p.box.x) < (p.u.boss ? 56 : 30);
+      p.sprite.setAlpha(covers ? 0.45 : 1);
+    }
+  }
+
+  drawBar(p) {
+    this.showStatuses(p);
+    const w = p.u.boss ? 60 : 30;
+    const g = p.bar.clear();
+    g.fillStyle(0x000000, 0.85).fillRect(-w / 2 - 1, p.top - 1, w + 2, 5);
+    g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
+    if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
+    // One coloured pip for each status.
+    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a };
+    Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
+  }
+
+  // Brings every health bar in line with the rules, once the animation has caught up.
+  refresh() {
+    for (const p of this.pieces.values()) {
+      p.hp = p.u.hp;
+      p.shield = p.u.shield;
+      this.drawBar(p);
+    }
+  }
+
+  // Turns a unit towards a hex. Straight up, down or across keeps the other half of where it was facing.
+  face(p, hex) {
+    const across = (hex.c - hex.r) - (p.at.c - p.at.r);
+    const down = rows(hex) - rows(p.at);
+    this.turn(p, across ? across < 0 : p.left, down ? down < 0 : p.up);
+  }
+
+  tween(targets, props) {
+    return new Promise((done) => this.tweens.add({ targets, ...props, onComplete: done }));
+  }
+
+  wait(ms) {
+    return new Promise((done) => this.time.delayedCall(ms, done));
+  }
+
+  // Plays a row, facing the way the unit is facing.
+  pose(p, row, startFrame = 0) {
+    p.row = row;
+    p.sprite.play({ key: `${p.u.art}-${row}${p.k.sheets ? `-${p.view}` : ''}`, startFrame });
+  }
+
+  // Loops the art for each status, half of it behind the unit and half in front.
+  showStatuses(p) {
+    p.auras ??= new Map();
+    const now = [...Object.keys(p.u.status), ...(p.shield ? ['shield'] : [])].filter((s) => this.statuses[s]);
+    for (const [s, pair] of p.auras) {
+      if (now.includes(s)) continue;
+      pair.forEach((a) => a.destroy());
+      p.auras.delete(s);
+    }
+    for (const s of now) {
+      if (p.auras.has(s)) continue;
+      const e = this.statuses[s][p.u.boss ? 'boss' : 'normal'];
+      const name = `status-${s}${p.u.boss ? '-boss' : ''}`;
+      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, name).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
+      p.box.addAt(pair[0], 1);
+      p.box.addAt(pair[1], p.box.getIndex(p.sprite) + 1);
+      p.auras.set(s, pair);
+    }
+  }
+
+  // ---- poses: from an animation sheet when there is one, otherwise by moving the still picture ----
+
+  still(p) {
+    this.tweens.killTweensOf(p.sprite);
+    p.sprite.setPosition(0, 0).setAngle(0);
+  }
+
+  idle(p) {
+    if (p.k.animated) {
+      this.pose(p, 'idle', p.u.uid % 6);
+      return;
+    }
+    this.still(p);
+    this.tweens.add({ targets: p.sprite, y: -1.5, duration: 750, delay: (p.u.uid % 5) * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  // Plays a row once and then goes back to idle. Resolves at the moment of impact.
+  strike(p, row, id) {
+    if (p.k.animated) {
+      if (p.k.sheets?.moves[id]) row = id;
+      p.sprite.removeAllListeners('animationcomplete');
+      this.pose(p, row);
+      p.sprite.once('animationcomplete', () => this.idle(p));
+      return this.wait(row === 'hurt' ? 0 : p.k.lands?.(row) ?? 300);
+    }
+    this.still(p);
+    const way = p.left ? -1 : 1;
+    const steps = {
+      attack: [
+        { x: -7 * way, angle: -7 * way, duration: 170, ease: 'Quad.easeOut' },
+        { x: 16 * way, angle: 9 * way, duration: 110, ease: 'Quad.easeIn' },
+        { x: 0, angle: 0, duration: 200, ease: 'Quad.easeOut' },
+      ],
+      ability: [
+        { y: -10, duration: 240, ease: 'Quad.easeOut' },
+        { y: -8, duration: 130 },
+        { y: 0, duration: 140, ease: 'Quad.easeIn' },
+      ],
+      hurt: [
+        { x: -7 * way, angle: -9 * way, duration: 60 },
+        { x: 0, angle: 0, duration: 220, ease: 'Quad.easeOut' },
+      ],
+    }[row];
+    this.tweens.chain({ targets: p.sprite, tweens: steps, onComplete: () => this.idle(p) });
+    return this.wait(row === 'hurt' ? 0 : 280);
+  }
+
+  float(p, text, colour, big) {
+    const t = this.add.text(p.box.x, p.box.y + p.top - 3, text, {
+      fontFamily: 'Palatino Linotype, Palatino, Georgia, serif', fontSize: `${(big ? 24 : 17) * settings.text}px`, fontStyle: 'bold',
+      color: colour, stroke: '#0b1112', strokeThickness: 4,
+    }).setOrigin(0.5, 1).setDepth(5000).setResolution(4);
+    t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.tweens.add({ targets: t, y: t.y - 24, alpha: { from: 1, to: 0, delay: 500, duration: 400 }, duration: 900, onComplete: () => t.destroy() });
+  }
+
+  // Standing units look towards the camera. They only turn their backs to walk or strike that way.
+  relax() {
+    for (const p of this.pieces.values()) this.turn(p, p.left, false);
+  }
+
+  // The whole party on the move, with the camera on whoever leads.
+  // A unit has come to a new hex: heroes light it up, and demons can walk out of the dark.
+  settle(p) {
+    if (p.u.side === 'hero') this.light(p.at);
+    p.box.setVisible(p.u.side === 'hero' || this.known.has(key(p.at)));
+    this.changed?.();
+  }
+
+  async march(walks, onStep) {
+    await Promise.all(walks.filter((w) => w.path.length).map(async ({ p, path }, i) => {
+      await this.wait(i * 90);
+      await this.walk(p, path, i ? null : onStep, 115);
+    }));
+  }
+
+  async walk(p, path, onStep, pace = 175) {
+    if (p.k.animated) this.pose(p, 'move');
+    else this.still(p);
+    for (const h of path) {
+      const { x, y } = centre(h);
+      this.face(p, h);
+      p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
+      onStep?.();
+      this.lookAt(h, true);
+      if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.left ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
+      await this.tween(p.box, { x, y, duration: pace });
+      p.box.setDepth(depthOf(h) + 1);
+      p.at = { ...h };
+      this.settle(p);
+    }
+    this.idle(p);
+  }
+
+  async leap(p, hex) {
+    const { x, y } = centre(hex);
+    this.face(p, hex);
+    if (p.k.animated) {
+      this.pose(p, p.k.sheets?.moves.somersault ? 'somersault' : 'ability');
+    } else {
+      this.still(p);
+      this.tweens.add({ targets: p.sprite, angle: p.left ? -360 : 360, duration: 420 });
+    }
+    p.box.setDepth(4000);
+    this.lookAt(hex, true);
+    const rise = Math.min(p.box.y, y) - 90;
+    await this.tween(p.box, { x: (p.box.x + x) / 2, y: rise, duration: 230, ease: 'Quad.easeOut' });
+    await this.tween(p.box, { x, y, duration: 200, ease: 'Quad.easeIn' });
+    p.box.setDepth(depthOf(hex) + 1);
+    p.at = { ...hex };
+    this.settle(p);
+    this.idle(p);
+    this.cameras.main.shake(140, 0.005);
+  }
+
+  // Lifts a unit by magic and sets it down somewhere else.
+  async carry(p, hex) {
+    const { x, y } = centre(hex);
+    p.box.setDepth(4000);
+    this.lookAt(hex, true);
+    const rise = Math.min(p.box.y, y) - 60;
+    await this.tween(p.box, { y: p.box.y - 60, duration: 260, ease: 'Sine.easeOut' });
+    await this.tween(p.box, { x, y: rise, duration: 380, ease: 'Sine.easeInOut' });
+    await this.tween(p.box, { y, duration: 170, ease: 'Quad.easeIn' });
+    p.box.setDepth(depthOf(hex) + 1);
+    p.at = { ...hex };
+    this.settle(p);
+    this.cameras.main.shake(140, 0.005);
+  }
+
+  // A burst of rings and motes, so that each ability reads before its own art exists.
+  burst(hex, radius, colour, id) {
+    const { x, y } = centre(hex);
+    const e = this.effects[id];
+    if (e) {
+      const s = this.add.sprite(x, y, `effect-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
+      s.play(`effect-${id}`).once('animationcomplete', () => s.destroy());
+      return;
+    }
+    const size = 44 + radius * 100;
+    const ring = this.add.ellipse(x, y, size, size * 0.625, colour, 0.3).setStrokeStyle(2.5, colour).setDepth(95).setScale(0.2);
+    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 450, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+    for (let i = 0; i < 8 + radius * 8; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = (Math.random() * size) / 2;
+      const m = this.add.rectangle(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.625, 4, 4, colour).setDepth(4500);
+      this.tweens.add({ targets: m, y: m.y - 20 - Math.random() * 34, alpha: 0, duration: 350 + Math.random() * 350, onComplete: () => m.destroy() });
+    }
+  }
+
+  // A god answers: the cave darkens, and something comes down on each hex. kind is the favour's id.
+  async heaven(kind, hexes, colour) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const view = this.cameras.main.worldView;
+    const night = this.add.rectangle(view.centerX, view.centerY, view.width * 2, view.height * 2, 0x05040c).setAlpha(0).setDepth(4400);
+    await this.tween(night, { alpha: 0.62, duration: 350 });
+    const add = (o) => o.setBlendMode(Phaser.BlendModes.ADD).setDepth(4450);
+    const fade = (o, more) => this.tweens.add({ targets: o, alpha: 0, ...more, onComplete: () => o.destroy() });
+    const top = view.y - 40;
+    hexes.forEach((h, i) => {
+      const { x, y } = centre(h);
+      const delay = Math.min(i * 70, 420);
+      this.time.delayedCall(delay, () => {
+        // The ground lights up under every kind.
+        const ring = add(this.add.ellipse(x, y, 90, 56, colour, 0.45)).setScale(0.3);
+        fade(ring, { scale: 1.3, duration: 900, ease: 'Quad.easeOut' });
+        if (kind === 'thunder') {
+          for (let n = 0; n < (calm ? 1 : 3); n++) {
+            this.time.delayedCall(n * 120, () => {
+              const g = add(this.add.graphics());
+              const points = [{ x: x + (Math.random() - 0.5) * 120, y: top }];
+              for (let t = 1; t < 9; t++) points.push({ x: x + (1 - t / 9) * (Math.random() - 0.5) * 150, y: top + ((y - top) * t) / 9 });
+              points.push({ x, y });
+              for (const [w, c, a] of [[16, colour, 0.25], [7, colour, 0.7], [2.5, 0xffffff, 1]]) g.lineStyle(w, c, a).strokePoints(points);
+              fade(g, { duration: 340 });
+            });
+          }
+        } else if (kind === 'march') {
+          // Spears of light, one after another.
+          for (let n = 0; n < 6; n++) {
+            const dx = (Math.random() - 0.5) * 50;
+            const dy = (Math.random() - 0.5) * 24;
+            const spear = add(this.add.rectangle(x + dx + 60, top - n * 40, 5, 74, n % 2 ? 0xffffff : colour)).setRotation(0.14);
+            this.tweens.add({ targets: spear, x: x + dx, y: y + dy - 34, delay: n * 70, duration: 230, ease: 'Quad.easeIn', onComplete: () => fade(spear, { delay: 160, duration: 260 }) });
+          }
+        } else {
+          // Light from above for the healer and the shield, and a falling sea for the dragon.
+          const wide = kind === 'flood' ? 62 : 46;
+          for (const [w, a] of [[wide, 0.28], [wide * 0.6, 0.4], [wide * 0.2, 0.7]]) {
+            const beam = add(this.add.rectangle(x, top, w, y - top, w < 15 ? 0xffffff : colour, a)).setOrigin(0.5, 0).setScale(1, 0);
+            this.tweens.add({ targets: beam, scaleY: 1, duration: 260, ease: 'Quad.easeIn', onComplete: () => fade(beam, { scaleX: kind === 'flood' ? 2.2 : 0.2, delay: 260, duration: 520 }) });
+          }
+          for (let n = 0; n < 16; n++) {
+            const a = Math.random() * Math.PI * 2;
+            const far = 12 + Math.random() * 40;
+            const mote = add(this.add.rectangle(x + (kind === 'flood' ? 0 : Math.cos(a) * far), y, 4, 4, n % 3 ? colour : 0xffffff)).setAlpha(0);
+            const to = kind === 'flood' ? { x: x + Math.cos(a) * far * 2, y: y + Math.sin(a) * far - 14 } : { y: y - 50 - Math.random() * 60 };
+            this.tweens.add({ targets: mote, ...to, alpha: { from: 1, to: 0 }, delay: 260 + Math.random() * 260, duration: 700, onComplete: () => mote.destroy() });
+          }
+        }
+      });
+    });
+    if (!calm && ['thunder', 'march', 'flood'].includes(kind)) this.time.delayedCall(240, () => this.cameras.main.shake(520, 0.009));
+    await this.wait(1000 + Math.min(hexes.length * 70, 420));
+    fade(night, { duration: 450 });
+  }
+
+  async bolt(from, to, colour, id) {
+    const a = centre(from);
+    const b = centre(to);
+    const e = this.bolts[id];
+    const m = e ? this.add.sprite(a.x, a.y - 30, `bolt-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
+      .setRotation(Math.atan2(b.y + 4 - a.y, b.x - a.x)).setDepth(4500).play(`bolt-${id}`) : this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
+    await this.tween(m, { x: b.x, y: b.y - 26, duration: 80 + distance(from, to) * 45 });
+    m.destroy();
+  }
+
+  hurt(p) {
+    this.strike(p, 'hurt');
+    p.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    this.time.delayedCall(80, () => {
+      if (!p.sprite.active) return;
+      p.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      if (p.u.summoned) p.sprite.setTint(0xb8d8ff);
+    });
+  }
+
+  async fall(p) {
+    this.pieces.delete(p.u.uid);
+    p.bar.clear();
+    if (p.k.animated) {
+      p.sprite.removeAllListeners('animationcomplete');
+      this.pose(p, 'defeat');
+      await this.wait(700);
+    } else {
+      this.still(p);
+      await this.tween(p.sprite, { angle: p.left ? 85 : -85, y: -6, duration: 480, ease: 'Bounce.easeOut' });
+    }
+    await this.tween(p.box, { alpha: 0, duration: 250 });
+    p.box.destroy();
+  }
+
+  async arrive(u, pos) {
+    await this.lookAt(pos, true);
+    const p = this.addPiece(u, pos);
+    p.box.setAlpha(0);
+    this.burst(pos, 0, u.side === 'hero' ? 0xdca94a : 0x52616b);
+    await this.tween(p.box, { alpha: 1, duration: 260 });
+  }
+}
+
+export { Phaser };

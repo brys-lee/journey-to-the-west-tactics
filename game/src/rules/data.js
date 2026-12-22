@@ -1,0 +1,369 @@
+// Everything about the battle that you might want to tune: heroes, demons, abilities, map, demon camps.
+
+// Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking, high ground and critical hits.
+export const CRIT_MULTIPLIER = 1.5;
+export const FLANK_MULTIPLIER = 1.25;
+export const BEHIND_MULTIPLIER = 1.5;
+export const HIGH_GROUND_MULTIPLIER = 1.15;
+export const REVIVE_FRACTION = 0.5;
+export const REGROUP_FRACTION = 0.4;
+
+export const STATUS = {
+  bind: { name: 'Bound', desc: "Can't move" },
+  slow: { name: 'Slowed', desc: 'Half speed' },
+  taunt: { name: 'Taunted', desc: 'Must attack Pigsy if it can' },
+  guard: { name: 'Guarded', desc: '+8 Defence and Spirit' },
+  frenzy: { name: 'Frenzied', desc: '+6 Strength and Magic' },
+  poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
+};
+
+// A radius that takes in the whole cave.
+export const EVERYWHERE = 99;
+
+// target: enemy | ally | self | hex (an empty hex)
+// radius: also hits everyone within this many hexes of the target
+// cooldown: how many of the unit's own turns must pass before it can be used again
+// desc and use: what it does and when to pick it, shown to the player
+// anim: which animation row plays (attack | ability); sfx: file name in sound/sfx
+export const ABILITIES = {
+  staff: { name: 'Golden Staff', target: 'enemy', range: 1, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'A blow from the staff that calmed the sea.',
+    use: 'You want one demon down. It hits hardest, and you can use it every turn.' },
+  sweep: { name: 'Staff Sweep', target: 'self', radius: 1, hits: 'enemy', range: 0, stat: 'str', power: 6, cooldown: 2, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'Hits every demon next to you.',
+    use: 'You are standing between two or more demons.' },
+  somersault: { name: 'Cloud Somersault', target: 'hex', range: 6, leap: true, radius: 1, hits: 'enemy', stat: 'str', power: 4, cooldown: 3, anim: 'ability', sfx: 'leap',
+    desc: 'Leap over anything to an empty hex and strike every demon beside it.',
+    use: 'You need to reach demons at the back, escape a corner, or gain high ground.' },
+  clone: { name: 'Hair Clone', target: 'hex', range: 1, summon: 'clone', cooldown: 5, anim: 'ability', sfx: 'magic',
+    desc: 'Pluck a hair and blow. A clone fights for you, and helps you flank.',
+    use: 'You want someone on the far side of a demon, so that your next attacks hit from behind.' },
+
+  sutra: { name: 'Sutra Light', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic',
+    desc: 'Holy light that burns demons from a distance.',
+    use: 'Nobody needs healing. Stay well back while you use it.' },
+  heal: { name: 'Healing Prayer', target: 'ally', range: 3, heal: 18, cooldown: 1, anim: 'ability', sfx: 'heal',
+    desc: 'Restores health to a hero.',
+    use: 'A hero is hurt. Heal early, as Tripitaka can do it every other turn.' },
+  binding: { name: 'Binding Sutra', target: 'enemy', range: 4, stat: 'mag', power: 2, effect: { type: 'bind', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'magic',
+    desc: "Light damage, and the demon can't move on its next turn.",
+    use: 'A strong demon is about to reach someone fragile.' },
+
+  rake: { name: 'Nine-Tooth Rake', target: 'enemy', range: 1, stat: 'str', power: 9, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'A swing of the iron rake.',
+    use: 'You want steady damage every turn.' },
+  charge: { name: 'Furrow the Earth', target: 'enemy', range: 1, stat: 'str', power: 22, cooldown: 3, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'One enormous overhead blow.',
+    use: "A tough demon needs to go down. This is Pigsy's biggest hit." },
+  boast: { name: "Marshal's Boast", target: 'self', radius: 3, hits: 'enemy', range: 0, effect: { type: 'taunt', turns: 1 }, selfEffect: { type: 'guard', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'roar',
+    desc: 'Demons within 3 hexes must come for Pigsy, who braces for them.',
+    use: 'Demons are chasing Tripitaka or the Dragon Horse.' },
+
+  water: { name: 'Water Bolt', target: 'enemy', range: 4, stat: 'mag', power: 6, anim: 'attack', sfx: 'magic',
+    desc: 'A lance of river water.',
+    use: 'You want to hit one demon safely from far away.' },
+  dragonfire: { name: 'Dragon Fire', target: 'enemy', range: 4, radius: 1, hits: 'enemy', stat: 'mag', power: 9, cooldown: 3, anim: 'ability', sfx: 'fire',
+    desc: 'Burns the target and every demon beside it.',
+    use: 'Demons are bunched together.' },
+  current: { name: 'Dragon Current', target: 'enemy', range: 4, stat: 'mag', power: -9, throw: 3, cooldown: 3, anim: 'ability', sfx: 'magic',
+    desc: 'A coil of river water lifts one demon and sets it down on a tile you choose, up to 3 hexes away. The boss is too heavy to move more than 1.',
+    use: 'There are burning coals nearby to drop it on, or a demon needs taking away from a friend.' },
+
+  spade: { name: 'Crescent Spade', target: 'enemy', range: 1, stat: 'str', power: 8, anim: 'attack', sfx: 'hit-light',
+    desc: 'A cut from the crescent blade.',
+    use: 'You want steady damage every turn.' },
+  ward: { name: 'River Ward', target: 'ally', range: 3, shield: 24, cooldown: 2, anim: 'ability', sfx: 'heal',
+    desc: 'A shield of water that soaks up damage.',
+    use: 'A hero is about to be attacked. Use it before the damage, not after.' },
+  quicksand: { name: 'Flowing Sand', target: 'enemy', range: 3, radius: 1, hits: 'enemy', stat: 'mag', power: 2, effect: { type: 'slow', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'magic',
+    desc: 'Slows the target and every demon beside it for 2 turns.',
+    use: 'You want the demons to act half as often, above all the boss.' },
+
+  // Learned from the skill web.
+  sixarms: { name: 'Three Heads, Six Arms', target: 'self', radius: 1, hits: 'enemy', range: 0, stat: 'str', power: 8, selfEffect: { type: 'frenzy', turns: 3 }, cooldown: 5, anim: 'ability', sfx: 'roar',
+    desc: 'Strike every demon next to you, then hit much harder for 3 turns.',
+    use: 'A long fight is starting, or the boss is in reach.' },
+  mantra: { name: 'Mantra of Mercy', target: 'self', radius: 2, hits: 'ally', range: 0, heal: 14, cooldown: 4, anim: 'ability', sfx: 'heal',
+    desc: 'Heals every hero within 2 hexes.',
+    use: 'Several heroes near you are hurt.' },
+  feast: { name: 'Feast', target: 'self', range: 0, heal: 45, cooldown: 4, anim: 'ability', sfx: 'heal',
+    desc: 'Eat something from the bag and recover a great deal of health.',
+    use: 'Pigsy is below half health and still has demons to hold.' },
+  tidalwave: { name: 'Tidal Wave', target: 'enemy', range: 4, radius: 2, hits: 'enemy', stat: 'mag', power: 5, effect: { type: 'slow', turns: 1 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: 'Crashes over everything within 2 hexes of the target and slows it.',
+    use: 'A whole camp is coming at you.' },
+  skullstorm: { name: 'Storm of Skulls', target: 'enemy', range: 4, stat: 'str', power: 16, effect: { type: 'poison', turns: 2 }, cooldown: 3, anim: 'attack', sfx: 'wind',
+    desc: 'Nine skulls fly at one demon and leave it poisoned.',
+    use: 'You need to hurt someone you can\'t reach.' },
+
+  skythrow: { name: 'Thrown Staff', target: 'enemy', range: 4, stat: 'str', power: 5, cooldown: 2, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'Hurl the staff at a demon and call it back.',
+    use: 'Lava or a chasm lies between you and a demon.' },
+  fixing: { name: 'Fixing Spell', target: 'enemy', range: 3, stat: 'mag', power: -6, effect: { type: 'bind', turns: 2 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: 'One word, and a demon is rooted to the spot for 2 turns.',
+    use: 'A demon is standing on burning coals, or you want it kept out of the fight.' },
+  lotus: { name: 'Lotus Step', target: 'ally', range: 4, throw: 3, cooldown: 2, anim: 'ability', sfx: 'heal',
+    desc: 'A lotus opens under one hero and carries them to a hex you choose, up to 3 away, over anything.',
+    use: 'Someone needs to get out of trouble, over the lava, or up to high ground.' },
+  bell: { name: 'Golden Bell', target: 'ally', range: 3, shield: 16, cure: true, cooldown: 2, anim: 'ability', sfx: 'heal',
+    desc: 'Shields a hero, and rids them of poison, slowness and binding.',
+    use: 'Snakes have poisoned someone, or a hero is stuck.' },
+  barge: { name: 'Shoulder Barge', target: 'enemy', range: 1, stat: 'str', power: 2, throw: 2, cooldown: 3, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'Knocks a demon to a hex you choose, up to 2 away. The boss budges only 1.',
+    use: 'There are burning coals close by, or a demon is standing over a friend.' },
+  stamp: { name: 'Mudslide', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'str', power: 0, effect: { type: 'slow', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'hit-heavy',
+    desc: 'Stamps the ground to mud, hurting and slowing every demon within 2 hexes.',
+    use: 'You are holding a bridge or a narrow way.' },
+  dragonleap: { name: 'Dragon Leap', target: 'hex', range: 5, leap: true, radius: 1, hits: 'enemy', stat: 'mag', power: 3, cooldown: 3, anim: 'ability', sfx: 'leap',
+    desc: 'Leap over anything to an empty hex, scalding every demon beside it.',
+    use: 'You want to cross the lava or a chasm, or get away to high ground.' },
+  mist: { name: 'Sea Mist', target: 'ally', range: 4, radius: 1, hits: 'ally', effect: { type: 'guard', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'wind',
+    desc: 'Mist hides a hero and every hero beside them, who are guarded for 2 turns.',
+    use: 'Your heroes are standing together and about to be hit.' },
+  whirlpool: { name: 'Whirlpool', target: 'enemy', range: 3, radius: 1, hits: 'enemy', stat: 'mag', power: -2, effect: { type: 'bind', turns: 1 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: "Holds a demon and every demon beside it, so that they can't move on their next turn.",
+    use: 'Demons are coming up a slope or over a bridge together.' },
+  chant: { name: 'River Chant', target: 'ally', range: 3, effect: { type: 'frenzy', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'roar',
+    desc: 'A rowing song from the Flowing Sands. One hero hits much harder for 2 turns.',
+    use: 'Your strongest hero is next to the demon you want down.' },
+
+  // Heavenly favours. Each hero has one god to call on, once the favour bar is full.
+  // from: who answers. revive: fallen heroes get up with this share of their health. cure: takes off harmful statuses.
+  thunder: { name: 'Thunder of Heaven', from: 'The Duke of Thunder', target: 'enemy', range: 6, radius: 1, hits: 'enemy', stat: 'str', power: 32, anim: 'ability', sfx: 'thunder',
+    desc: 'Lightning strikes a demon and every demon beside it, harder than any staff.',
+    use: 'The boss is hurt, or a strong demon has to fall this turn.' },
+  mercy: { name: "Guanyin's Mercy", from: 'The Bodhisattva Guanyin', target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, heal: 34, revive: 0.5, cure: true, anim: 'ability', sfx: 'heaven',
+    desc: 'Heals every hero wherever they are, cures them, and brings the fallen back with half their health.',
+    use: 'Someone has fallen, or everyone is hurt.' },
+  march: { name: 'Army of the Heavenly River', from: "Pigsy's old army", target: 'self', radius: 4, hits: 'enemy', range: 0, stat: 'str', power: 20, effect: { type: 'taunt', turns: 2 }, selfEffect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heaven',
+    desc: 'Celestial spears rain on every demon within 4 hexes. They turn on Pigsy, who stands guarded.',
+    use: 'Demons have surrounded the party, and Pigsy is healthy enough to take their anger.' },
+  flood: { name: "The Dragon King's Flood", from: 'The Dragon King of the West Sea', target: 'self', radius: 5, hits: 'enemy', range: 0, stat: 'mag', power: 20, effect: { type: 'slow', turns: 2 }, anim: 'ability', sfx: 'heaven',
+    desc: 'The sea itself breaks over every demon within 5 hexes and slows them for 2 turns.',
+    use: 'A whole camp is in reach.' },
+  curtain: { name: "The Jade Emperor's Curtain", from: 'The Jade Emperor', target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, shield: 40, effect: { type: 'guard', turns: 2 }, anim: 'ability', sfx: 'heaven',
+    desc: 'A curtain of jade light shields every hero from 40 damage and guards them for 2 turns.',
+    use: 'The boss has just grown angry, or the whole party is about to be hit.' },
+
+  // Potions. The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
+  // share: heals this part of the target's full health.
+  red_elixir: { potion: true, name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores 25 health to a hero up to 2 hexes away.',
+    use: 'Someone is hurt and Tripitaka is busy.' },
+  peach: { potion: true, name: 'Peach of Immortality', target: 'ally', range: 2, share: 0.5, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores half of full health to a hero up to 2 hexes away.',
+    use: 'Someone with a lot of health, such as Pigsy, is close to falling.' },
+  tea: { potion: true, name: 'Clear-Mind Tea', target: 'ally', range: 2, heal: 10, cure: true, anim: 'ability', sfx: 'heal', art: 'heal',
+    desc: 'Restores 10 health and washes away poison, slowness and binding.',
+    use: 'Snakes have poisoned someone, or a hero is stuck.' },
+  tiger_wine: { potion: true, name: 'Tiger-Bone Wine', target: 'ally', range: 2, effect: { type: 'frenzy', turns: 3 }, anim: 'ability', sfx: 'roar', art: 'chant',
+    desc: 'A hero hits much harder for 3 turns.',
+    use: 'A long fight is starting and your strongest hero is about to reach it.' },
+  turtle_soup: { potion: true, name: 'Black Turtle Soup', target: 'ally', range: 2, effect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heal', art: 'mist',
+    desc: 'A hero is guarded for 3 turns.',
+    use: 'One hero has to stand in the way of a whole camp.' },
+  incense: { potion: true, name: 'Sleeping Incense', target: 'enemy', range: 4, effect: { type: 'bind', turns: 2 }, anim: 'ability', sfx: 'magic', art: 'fixing',
+    desc: "One demon can't move for 2 turns.",
+    use: 'A strong demon should stay where it is while you deal with the others.' },
+  viper_jar: { potion: true, name: 'Jar of Vipers', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'poison', turns: 3 }, anim: 'attack', sfx: 'magic', art: 'skullstorm',
+    desc: 'Poisons a demon and every demon beside it for 3 turns.',
+    use: 'Tough demons are standing together at the start of a fight.' },
+  mud_jar: { potion: true, name: 'Jar of River Mud', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'slow', turns: 2 }, anim: 'attack', sfx: 'magic', art: 'quicksand',
+    desc: 'Slows a demon and every demon beside it for 2 turns.',
+    use: 'A camp is rushing at you, or the boss acts too often.' },
+
+  bite: { name: 'Bite', target: 'enemy', range: 1, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
+  spit: { name: 'Venom Spit', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', desc: '' },
+  cinder: { name: 'Cinder Talisman', target: 'enemy', range: 4, stat: 'mag', power: 7, anim: 'attack', sfx: 'fire', desc: '' },
+  elixir: { name: 'Elixir of Frenzy', target: 'ally', range: 4, heal: 8, effect: { type: 'frenzy', turns: 2 }, cooldown: 2, anim: 'ability', sfx: 'magic', desc: '' },
+  fan: { name: 'Bone Fan', target: 'enemy', range: 2, stat: 'mag', power: 8, anim: 'attack', sfx: 'hit-light', desc: '' },
+  venom: { name: 'White Snake Coil', target: 'enemy', range: 3, stat: 'mag', power: 4, effects: [{ type: 'bind', turns: 1 }, { type: 'poison', turns: 2 }], cooldown: 2, anim: 'ability', sfx: 'magic', desc: '' },
+  spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
+};
+
+export const POTIONS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].potion);
+// What the party sets out with.
+export const STARTING_PACK = { red_elixir: 2, tiger_wine: 1, mud_jar: 1 };
+
+// How many abilities a hero takes into a fight. The first is always their weapon.
+export const ABILITY_SLOTS = 4;
+
+// How a hero fills the favour bar. It carries over from fight to fight.
+export const FAVOUR = { full: 100, hit: 10, help: 10, defeat: 12, hurt: 10 };
+
+// What anyone can do instead of attacking or using an ability. Like those, each one ends the turn.
+export const REST_FRACTION = 0.2;
+export const BASICS = {
+  again: { name: 'Move again', sfx: 'step', desc: 'Move a second time instead of attacking.',
+    use: 'You need to cross the cave, or get someone out of danger.' },
+  rest: { name: 'Rest', sfx: 'heal', desc: 'Recover a fifth of full health, and shake off poison and slowness.',
+    use: 'A hero is hurt and nobody can heal them.' },
+  fortify: { name: 'Fortify', sfx: 'hit-light', desc: '+8 Defence and Spirit until the end of your next turn.',
+    use: 'Demons are about to reach you, or you are holding a narrow spot.' },
+};
+
+// The id is also the unit's name in art/manifest.json.
+export const UNITS = {
+  'monkey_king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 18, mag: 14, def: 12, spi: 9, spd: 14, move: 5, crit: 0.25,
+    abilities: ['staff', 'sweep', 'somersault', 'clone'], blessing: 'thunder' },
+  tripitaka: { name: 'Tripitaka', role: 'Healer', side: 'hero', hp: 66, str: 6, mag: 16, def: 8, spi: 13, spd: 10, move: 4, crit: 0.1,
+    abilities: ['sutra', 'heal', 'binding'], blessing: 'mercy' },
+  pigsy: { name: 'Pigsy', role: 'Tank', side: 'hero', hp: 110, str: 16, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15,
+    abilities: ['rake', 'charge', 'boast'], blessing: 'march' },
+  'white_dragon_horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 19, def: 9, spi: 14, spd: 10, move: 5, crit: 0.15,
+    abilities: ['water', 'dragonfire', 'current'], blessing: 'flood' },
+  sandy: { name: 'Sandy', role: 'Support', side: 'hero', hp: 96, str: 15, mag: 14, def: 10, spi: 13, spd: 9, move: 4, crit: 0.15,
+    abilities: ['spade', 'ward', 'quicksand'], blessing: 'curtain' },
+  clone: { name: 'Hair Clone', role: 'Summoned', side: 'hero', summoned: true, art: 'monkey_king', hp: 28, str: 16, mag: 6, def: 8, spi: 8, spd: 12, move: 5, crit: 0.15,
+    abilities: ['staff'] },
+
+  wolf_demon: { name: 'Wolf Demon', role: 'Minion', side: 'demon', hp: 44, str: 20, mag: 5, def: 9, spi: 7, spd: 11, move: 4, crit: 0.1, mind: 'pack',
+    abilities: ['bite'] },
+  snake_demon: { name: 'Snake Demon', role: 'Minion', side: 'demon', hp: 36, str: 8, mag: 20, def: 7, spi: 10, spd: 9, move: 3, crit: 0.1, mind: 'sniper',
+    abilities: ['spit'] },
+  'grey_wolf_taoist': { name: 'Grey Wolf Taoist', role: 'Lieutenant', side: 'demon', hp: 92, str: 14, mag: 23, def: 11, spi: 14, spd: 10, move: 4, crit: 0.1, mind: 'sniper',
+    abilities: ['cinder', 'elixir'] },
+  'white_snake_scholar': { name: 'White Snake Scholar', role: 'Lieutenant', side: 'demon', hp: 98, str: 14, mag: 24, def: 11, spi: 14, spd: 12, move: 4, crit: 0.15, mind: 'cunning',
+    abilities: ['fan', 'venom'] },
+  'black_wind_demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
+    abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
+};
+
+// Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
+// and demons sometimes drop a pouch. The numbers after each find are its odds.
+export const CHESTS = 9;
+export const DROP_CHANCE = 0.3;
+export const LOOT = {
+  chest: { name: 'Chest', odds: {
+    treasure: 46, red_elixir: 9, peach: 9, tea: 5, tiger_wine: 4, turtle_soup: 4, incense: 3, viper_jar: 2, mud_jar: 2,
+    common_scroll: 6, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 1.5, heavenly_scroll: 0.5, merit: 1 } },
+  pouch: { name: 'Pouch', odds: {
+    treasure: 25, red_elixir: 24, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 0.8, heavenly_scroll: 0.2, merit: 1 } },
+};
+export const MERIT_FIND = 1;
+
+// Scrolls strengthen a hero's weapon for good, if they work. One that fails is used up, and the weapon is unharmed.
+export const SCROLLS = {
+  common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', chance: 1, amount: 1, desc: 'Careful, ordinary handwriting.' },
+  uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', chance: 0.7, amount: 2, desc: 'The ink is still arguing with itself.' },
+  rare_scroll: { name: 'Rare Weapon Scroll', rarity: 'rare', chance: 0.45, amount: 3, desc: 'Read it aloud, and stand well clear.' },
+  epic_scroll: { name: 'Epic Weapon Scroll', rarity: 'epic', chance: 0.3, amount: 4, desc: 'It hums, and it does not always like the reader.' },
+  heavenly_scroll: { name: 'Heavenly Weapon Scroll', rarity: 'heavenly', chance: 0.15, amount: 6, desc: 'Written by someone who has never had to try twice.' },
+};
+
+// Each hero has their own merit, and spends it on skills, which are in skills.js.
+export const STARTING_MERIT = 1;
+export const MERIT_PER_CAMP = 2; // to every hero, fallen or not
+
+export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
+
+// What each kind of ground does. walk: can be stood on, with cost the movement it takes to enter.
+// sight: false stops ranged attacks. turn: what happens to a hero who starts a turn there.
+// burn: what anyone loses by stopping there, and again for each turn started there.
+export const GROUND = {
+  '.': { walk: true },
+  '=': { walk: true, name: 'Bridge', desc: 'The only way across, so a good place to hold.' },
+  ',': { walk: true, cost: 2, name: 'Rubble', desc: 'Takes 2 movement to climb over.' },
+  m: { walk: true, turn: 8, name: 'Healing lotus', desc: 'A hero who starts a turn here recovers 8 health.' },
+  v: { walk: true, turn: -6, name: 'Black wind', desc: 'A hero who starts a turn here loses 6 health. Demons are used to it.' },
+  l: { walk: true, burn: 20, name: 'Burning coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
+  '~': { name: 'Lava stream', desc: "Can't be crossed on foot, but you can attack over it." },
+  o: { name: 'Chasm', desc: "Can't be crossed on foot, but you can attack over it." },
+  '#': { sight: false },
+  '^': { sight: false },
+  I: { sight: false },
+  b: { sight: false },
+  f: { sight: false },
+  ' ': {},
+};
+
+// The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and
+// units can step up or down one height at a time. A hex touches the ones directly above and below it
+// (two lines away) and the four diagonal ones. Blank space is empty darkness.
+// # cave wall   ^ stalagmite   I pillar   b brazier   f furnace   and the ground listed above
+const CAVE = [
+  '                                                        #7',
+  '                                              #8  #7  #8  #8  #9',
+  '                                            #7  #7  .6  .6  #9  #8  #8  #7',
+  '                                          #8  .6  .6  .7  f7  .6  #8  #7  #8',
+  '                                        #8  .6  ^6  b7  .7  .7  b6  .6  .6',
+  '                                      #7  .6  .6  .6  .7  .7  .6  .6  .6',
+  '                                        .6  .6  .6  .7  l7  l7  v6  I6  .6',
+  '                                          .6  I6  .6  .7  .7  .6  .6  .6',
+  '                                #6  #7      .6  .6  .6  .6  .6  .6  .6',
+  '                                  #7  .5      .6  .6  l6  l6  l6  .6',
+  '                            #6  .5  b5  m5  .5  .6                  .6',
+  '                          #6  .5  .5  .5  .5  .6  .6          .3  .5      #6',
+  '                    #5  #7  .5  .5  .5  l5  .5  .6          .3      .5  #5  #5',
+  '          #7  #6  #6  #7  .5  .5  ^5  .5  .5  ,5  .5  .3  .3  .3  .3  .4  .3  #5',
+  '        #6  #7  .4  .4      .5  .5  .5  l5  ^5  .5  b3  .3  .3  .3  ,3  ^3  .3',
+  '          .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  m3',
+  '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
+  '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
+  '        m5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
+  '      .4  .4  ,4  .4  .4  .4  ~4          .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
+  '            .4  .4  .4  .4  .4  ~3              .3  .3  .3  l3  .3  ^3  .3',
+  '          .4  .4  .4  .4          ~2              .3  .3  .3  .3  .3  .3  .3',
+  '            .4                      .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
+  '          .2              .1      ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
+  '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
+  '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  l2  .2  .2',
+  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  .2  .2  ,2  l2  b3  .2  #5',
+  '      .1  .1  .1  .1  .1  .1  =1  .1  ,1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .3  .3  .2',
+  '    .1  .1  .1  .1  .1  .1  .1  ~1  .1  .1  l2  .1  .1  .1  .1  .2  ^2  .2  ^2  .3  .2',
+  '      .1  .1  ^1  .1  .1  .1  .1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
+  '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
+  '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
+  '                .1  .1  m1  ~1                  .1',
+  '              .1      .1  ~1',
+];
+
+// A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
+const places = CAVE.flatMap((line, row) => (line.match(/../g) ?? []).flatMap((cell, col) => (cell.trim() ? [{ cell, col, row }] : [])));
+const firstC = Math.min(...places.map((p) => (p.row + p.col) / 2));
+const firstR = Math.min(...places.map((p) => (p.row - p.col) / 2));
+const spot = (col, row) => ({ c: (row + col) / 2 - firstC, r: (row - col) / 2 - firstR });
+
+// The same cave as rows of { c, r } hexes, which is how the rules see it. See hex.js.
+const across = Math.max(...places.map((p) => spot(p.col, p.row).c)) + 1;
+const down = Math.max(...places.map((p) => spot(p.col, p.row).r)) + 1;
+const layer = (blank, letter) => {
+  const out = Array.from({ length: down }, () => Array(across).fill(blank));
+  for (const p of places) out[spot(p.col, p.row).r][spot(p.col, p.row).c] = p.cell[letter];
+  return out.map((l) => l.join(''));
+};
+export const MAP = layer(' ', 0);
+export const HEIGHTS = layer('0', 1);
+
+export const HERO_START = {
+  monkey_king: spot(7, 27),
+  pigsy: spot(8, 28),
+  sandy: spot(6, 28),
+  white_dragon_horse: spot(5, 27),
+  tripitaka: spot(4, 28),
+};
+
+// The cave is dark until a hero has been within SEE hexes.
+export const SEE = 8;
+
+// Where the demons wait. They notice the party when a hero comes within SIGHT steps of anyone in the camp.
+// found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
+// the way to the throne.
+export const SIGHT = 6;
+// Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
+export const PLACE_STEPS = 2;
+export const PLACE_GAP = 3;
+export const CAMP_FINDS = 2; // items from the pool, on top of what the camp guards
+export const CAMP_GROWTH = { hp: 0.25, power: 4 }; // added for each camp already beaten
+export const CAMPS = [
+  { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
+  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
+  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
+  { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
+  { id: 'throne', name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
+];
+
+// A wall of black wind stands on these hexes until every leader with a seal is beaten.
+export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(33, 9), spot(34, 10)];
