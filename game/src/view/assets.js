@@ -27,6 +27,7 @@ export function preload(scene) {
       const a = manifest.units?.[id];
       if (!a) continue;
       scene.load.image(`art-${id}`, `art/${a.file}`);
+      for (const [view, file] of Object.entries(a.views ?? {})) scene.load.image(`art-${id}-${view}`, `art/${file}`);
       if (a.sheet) scene.load.spritesheet(`sheet-${id}`, `art/${a.sheet}`, { frameWidth: a.size[0], frameHeight: a.size[1] });
       if (a.portrait) scene.load.image(`portrait-${id}`, `art/${a.portrait}`);
     }
@@ -58,7 +59,7 @@ function measure(image, w, h) {
   return { top, middle: n ? head.reduce((t, r) => t + r.sum, 0) / n : w / 2 };
 }
 
-// Works out how to draw every unit: { key, scale, anchor, size, top, middle, animated }.
+// Works out how to draw every unit: { key, scale, anchor, size, top, middle, animated, views }.
 export function prepare(scene) {
   const { textures, anims } = scene;
   const manifest = scene.cache.json.get('manifest') ?? {};
@@ -87,6 +88,8 @@ export function prepare(scene) {
     const anchor = real ? a.anchor : [size[0] / 2, feet(id)];
     scene.kit[id] = {
       key, size, anchor, scale: real ? 1 : 2, animated: !!sheet,
+      // Pictures from four directions: down_left, down_right, up_left and up_right.
+      views: real && !sheet && Object.keys(a.views ?? {}).length === 4 && Object.keys(a.views).every((v) => textures.exists(`art-${id}-${v}`)),
       ...measure(textures.get(key).getSourceImage(), ...size),
     };
     if (sheet) {

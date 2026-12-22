@@ -173,7 +173,8 @@ export class Board extends Phaser.Scene {
     const bar = this.add.graphics();
     const box = this.add.container(x, y, [shadow, sprite, bar]).setDepth(depthOf(pos) + 1);
     const piece = { box, at: { ...pos }, sprite, bar, u, k, top: (k.top - k.anchor[1]) * k.scale - 9, hp: u.hp, shield: u.shield };
-    this.turn(piece, u.side === 'demon');
+    // The two sides start out facing each other.
+    this.turn(piece, u.side === 'demon', u.side === 'hero');
     if (u.summoned) sprite.setTint(0xb8d8ff);
     this.pieces.set(u.uid, piece);
     this.idle(piece);
@@ -181,8 +182,15 @@ export class Board extends Phaser.Scene {
     return piece;
   }
 
-  // Faces a unit left or right. The anchor mirrors with the picture.
-  turn(p, left) {
+  // Faces a unit left or right, and away from the camera or towards it. Without a picture for each
+  // direction the one there is gets mirrored, and its anchor with it.
+  turn(p, left, up) {
+    p.left = left;
+    p.up = up;
+    if (p.k.views) {
+      p.sprite.setTexture(`art-${p.u.art}-${up ? 'up' : 'down'}_${left ? 'left' : 'right'}`).setOrigin(p.k.anchor[0] / p.k.size[0], p.k.anchor[1] / p.k.size[1]);
+      return;
+    }
     const ax = p.k.anchor[0] / p.k.size[0];
     p.sprite.setFlipX(left).setOrigin(left ? 1 - ax : ax, p.k.anchor[1] / p.k.size[1]);
   }
@@ -216,8 +224,11 @@ export class Board extends Phaser.Scene {
     }
   }
 
-  face(p, x) {
-    if (Math.abs(x - p.box.x) > 1) this.turn(p, x < p.box.x);
+  // Turns a unit towards a hex. Straight up, down or across keeps the other half of where it was facing.
+  face(p, hex) {
+    const across = (hex.c - hex.r) - (p.at.c - p.at.r);
+    const down = rows(hex) - rows(p.at);
+    this.turn(p, across ? across < 0 : p.left, down ? down < 0 : p.up);
   }
 
   tween(targets, props) {
@@ -252,7 +263,7 @@ export class Board extends Phaser.Scene {
       return this.wait(row === 'hurt' ? 0 : 300);
     }
     this.still(p);
-    const way = p.sprite.flipX ? -1 : 1;
+    const way = p.left ? -1 : 1;
     const steps = {
       attack: [
         { x: -7 * way, angle: -7 * way, duration: 170, ease: 'Quad.easeOut' },
@@ -287,10 +298,10 @@ export class Board extends Phaser.Scene {
     else this.still(p);
     for (const h of path) {
       const { x, y } = centre(h);
-      this.face(p, x);
+      this.face(p, h);
       p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
       onStep?.();
-      if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.sprite.flipX ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
+      if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.left ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
       await this.tween(p.box, { x, y, duration: 175 });
       p.box.setDepth(depthOf(h) + 1);
       p.at = { ...h };
@@ -300,12 +311,12 @@ export class Board extends Phaser.Scene {
 
   async leap(p, hex) {
     const { x, y } = centre(hex);
-    this.face(p, x);
+    this.face(p, hex);
     if (p.k.animated) {
       p.sprite.play(`${p.u.art}-ability`);
     } else {
       this.still(p);
-      this.tweens.add({ targets: p.sprite, angle: p.sprite.flipX ? -360 : 360, duration: 420 });
+      this.tweens.add({ targets: p.sprite, angle: p.left ? -360 : 360, duration: 420 });
     }
     p.box.setDepth(4000);
     const rise = Math.min(p.box.y, y) - 90;
@@ -358,7 +369,7 @@ export class Board extends Phaser.Scene {
       await this.wait(700);
     } else {
       this.still(p);
-      await this.tween(p.sprite, { angle: p.sprite.flipX ? 85 : -85, y: -6, duration: 480, ease: 'Bounce.easeOut' });
+      await this.tween(p.sprite, { angle: p.left ? 85 : -85, y: -6, duration: 480, ease: 'Bounce.easeOut' });
     }
     await this.tween(p.box, { alpha: 0, duration: 250 });
     p.box.destroy();

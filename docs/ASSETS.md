@@ -10,20 +10,20 @@ Josh's format in `art/README.md` and `art/manifest.json` is the one the game fol
 
 ### Characters
 
-Add each one under `units` in the manifest, with these names. Everyone faces right.
+Add each one under `units` in the manifest, with these names. The game uses the four pictures under `views` (`down_left`, `down_right`, `up_left`, `up_right`), and turns each character the way they walk or strike.
 
 | Name | Who | Art |
 | --- | --- | --- |
 | `monkey_king` | Fighter | Done |
 | `black_wind_demon` | Boss | Done |
-| `tripitaka` | Healer, a monk with a ringed staff | Needed |
-| `pigsy` | Tank, with a nine-tooth rake | Needed |
-| `white_dragon_horse` | Mage | Needed |
-| `sandy` | Support, with a crescent-blade staff | Needed |
-| `wolf_demon` | Minion, claws and teeth | Needed |
-| `snake_demon` | Minion, spits venom | Needed |
-| `grey_wolf_taoist` | Lieutenant, a wolf in Taoist robes who brews elixirs | Needed |
-| `white_snake_scholar` | Lieutenant, a pale scholar in white with a fan | Needed |
+| `tripitaka` | Healer, a monk with a ringed staff | Done |
+| `pigsy` | Tank, with a nine-tooth rake | Done |
+| `white_dragon_horse` | Mage | Done |
+| `sandy` | Support, with a crescent-blade staff | Done |
+| `wolf_demon` | Minion, claws and teeth | Done |
+| `snake_demon` | Minion, spits venom | Done |
+| `grey_wolf_taoist` | Lieutenant, a wolf in Taoist robes who brews elixirs | Done |
+| `white_snake_scholar` | Lieutenant, a pale scholar in white with a fan | Done |
 
 With one standing picture, the game animates it by moving, tilting and flashing it.
 

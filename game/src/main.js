@@ -291,7 +291,7 @@ class Game {
         if (e.leap) {
           await board.leap(p, e.hex);
         } else {
-          board.face(p, centre(e.hex).x);
+          board.face(p, e.hex);
           await board.strike(p, a.anim);
           if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour);
         }
