@@ -1,0 +1,66 @@
+# Art
+
+Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_scene.png` shows it all together at double size.
+
+| Folder | What is in it |
+| --- | --- |
+| `characters/heroes/`, `characters/enemies/` | A folder per character, with one standing picture for each of four directions |
+| `characters/.../<name>/sheets/` | The same characters moving, from the same four directions |
+| `effects/` | Animated abilities, things that fly, and statuses |
+| `portraits/` | A calm face for dialogue, 256 x 256. Made in Leonardo.ai, so the code here does not redraw them |
+| `tiles/` | Flat ground hexes |
+| `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
+| `source/` | The Python code that draws everything |
+
+## Names and sizes
+
+File names are lower case with underscores, such as `characters/heroes/monkey_king/down_left.png`. `manifest.json` lists every file with its size and anchor.
+
+| Picture | Frame | Anchor (the point that goes on the centre of the hex) |
+| --- | --- | --- |
+| Heroes and most enemies | 96 x 96 | 48, 80 |
+| Black Wind Demon | 192 x 176 | 96, 150 |
+| Tiles and props | 64 x 96 | 32, 64 |
+
+- Every character has four pictures, named for the way they face on screen: `down_left`, `down_right`, `up_left` and `up_right`. In the manifest they are under `views`, and all four share one size and anchor.
+- Don't mirror them. Each direction is drawn separately, so the weapon stays in the same hand and the light always comes from the upper left.
+- `file` in the manifest is the `down_right` picture, for code that only loads one.
+- Scale by whole numbers only, with smoothing off (`pixelArt: true` in Phaser).
+
+## Animations
+
+Every sheet has 6 frames across. `manifest.json` lists each one with its frame size, anchor and speed (`rate`, in frames per second).
+
+**Characters.** A character's `sheets` entry has a sheet for each direction under `views`, with 6 rows: idle, move, attack, ability, hurt and defeat. Idle and move loop. Blows and spells land on frame 4, and the last defeat frame can be held.
+
+- Frames are larger than the standing pictures, so a swung staff isn't cut off: 192 x 144 with the anchor at 96, 108, or 352 x 256 with the anchor at 176, 200 for the Black Wind Demon. Read `size` and `anchor` from `sheets`, not from the character.
+- Three abilities have a movement of their own, under `moves`: `sweep` and `somersault` for Monkey King, and `charge` for Pigsy. Play these in place of the attack or ability row.
+
+**Abilities.** `effects` has one strip for each ability, plus `rest` and `fortify`. Play it once with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them, when the blow lands. Draw the ones marked `under` beneath the characters, and the rest on top.
+
+**Things that fly.** `projectiles` has a loop for each ability thrown from a distance. They point right, so turn them towards the target. When one arrives, play the ability's effect.
+
+**Statuses.** `statuses` has a loop for each status and one for the River Ward shield. The top row goes behind the character and the bottom row in front. The Black Wind Demon uses the larger `boss` version.
+
+## Building the map
+
+Hexes are flat-topped, 64 wide and 32 tall. For column `q` and row `r`, the centre of a hex is:
+
+    x = 48 * q
+    y = 32 * r + 16 * (q % 2)
+
+Draw in two passes, or floor tiles will cut off the feet of units behind them:
+
+1. All ground tiles, from the smallest `y` to the largest.
+2. Props and units together, from the smallest `y` to the largest. On the same hex, draw the prop first.
+
+`kind` in the manifest is a suggestion for the rules: floor, rough, water, hazard, high, pit or blocked. A unit on `cave_ledge` is drawn 16 pixels higher (`lift`). `cave_wind` goes on top of `cave_wind_vent`.
+
+## Changing the art
+
+Edit the files in `source/` (`cast.py` for characters, `animate.py` for how they move, `effects.py` for abilities and statuses), then run:
+
+    pip install -r art/source/requirements.txt
+    python art/source/export.py
+
+This takes a few minutes. It redraws every picture except the portraits, so change the code rather than painting over a PNG.
