@@ -1,0 +1,316 @@
+{
+  "units": {
+    "monkey_king": {
+      "file": "characters/heroes/monkey_king.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ]
+    },
+    "black_wind_demon": {
+      "file": "characters/enemies/black_wind_demon.png",
+      "size": [
+        144,
+        144
+      ],
+      "anchor": [
+        72,
+        122
+      ]
+    }
+  },
+  "tiles": {
+    "cave_floor_1": {
+      "file": "tiles/cave_floor_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_2": {
+      "file": "tiles/cave_floor_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_3": {
+      "file": "tiles/cave_floor_3.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_4": {
+      "file": "tiles/cave_floor_4.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_cracked": {
+      "file": "tiles/cave_floor_cracked.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_moss": {
+      "file": "tiles/cave_moss.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_bones": {
+      "file": "tiles/cave_bones.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_dais": {
+      "file": "tiles/cave_dais.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_rubble": {
+      "file": "tiles/cave_rubble.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "rough",
+      "lift": 0
+    },
+    "cave_water_1": {
+      "file": "tiles/cave_water_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "water",
+      "lift": 0
+    },
+    "cave_water_2": {
+      "file": "tiles/cave_water_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "water",
+      "lift": 0
+    },
+    "cave_wind_vent": {
+      "file": "tiles/cave_wind_vent.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_chasm": {
+      "file": "tiles/cave_chasm.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "pit",
+      "lift": 0
+    }
+  },
+  "props": {
+    "cave_wind": {
+      "file": "props/cave_wind.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_ledge": {
+      "file": "props/cave_ledge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "high",
+      "lift": 16
+    },
+    "cave_wall_1": {
+      "file": "props/cave_wall_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_wall_2": {
+      "file": "props/cave_wall_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_stalagmite_1": {
+      "file": "props/cave_stalagmite_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_stalagmite_2": {
+      "file": "props/cave_stalagmite_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_pillar": {
+      "file": "props/cave_pillar.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_brazier": {
+      "file": "props/cave_brazier.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_furnace": {
+      "file": "props/cave_furnace.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    }
+  }
+}
