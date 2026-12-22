@@ -5,6 +5,7 @@ Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_s
 | Folder | What is in it |
 | --- | --- |
 | `characters/heroes/`, `characters/enemies/` | A folder per character, with one standing picture for each of four directions |
+| `portraits/` | A calm face for dialogue, 256 x 256. Made in Leonardo.ai, so the code here does not redraw them |
 | `tiles/` | Flat ground hexes |
 | `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
 | `source/` | The Python code that draws everything |
@@ -45,4 +46,4 @@ Edit the files in `source/`, then run:
     pip install -r art/source/requirements.txt
     python art/source/export.py
 
-This redraws every picture, so change the code rather than painting over a PNG.
+This redraws every picture except the portraits, so change the code rather than painting over a PNG.

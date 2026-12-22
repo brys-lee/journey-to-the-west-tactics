@@ -87,6 +87,9 @@ def main():
         manifest["units"][name] = {
             "file": views[FRONT], "size": list(im.size), "anchor": list(unit_anchor(name)), "views": views,
         }
+        portrait = f"portraits/{name}.png"  # made in Leonardo.ai, not drawn here
+        if (ART / portrait).exists():
+            manifest["units"][name]["portrait"] = portrait
     for group, items in (("tiles", TILES), ("props", PROPS)):
         for name, (draw, kind) in items.items():
             pictures[group][name] = im = draw()

@@ -15,7 +15,8 @@
         "down_right": "characters/heroes/monkey_king/down_right.png",
         "up_left": "characters/heroes/monkey_king/up_left.png",
         "up_right": "characters/heroes/monkey_king/up_right.png"
-      }
+      },
+      "portrait": "portraits/monkey_king.png"
     },
     "tripitaka": {
       "file": "characters/heroes/tripitaka/down_right.png",
@@ -32,7 +33,8 @@
         "down_right": "characters/heroes/tripitaka/down_right.png",
         "up_left": "characters/heroes/tripitaka/up_left.png",
         "up_right": "characters/heroes/tripitaka/up_right.png"
-      }
+      },
+      "portrait": "portraits/tripitaka.png"
     },
     "pigsy": {
       "file": "characters/heroes/pigsy/down_right.png",
@@ -49,7 +51,8 @@
         "down_right": "characters/heroes/pigsy/down_right.png",
         "up_left": "characters/heroes/pigsy/up_left.png",
         "up_right": "characters/heroes/pigsy/up_right.png"
-      }
+      },
+      "portrait": "portraits/pigsy.png"
     },
     "white_dragon_horse": {
       "file": "characters/heroes/white_dragon_horse/down_right.png",
@@ -66,7 +69,8 @@
         "down_right": "characters/heroes/white_dragon_horse/down_right.png",
         "up_left": "characters/heroes/white_dragon_horse/up_left.png",
         "up_right": "characters/heroes/white_dragon_horse/up_right.png"
-      }
+      },
+      "portrait": "portraits/white_dragon_horse.png"
     },
     "sandy": {
       "file": "characters/heroes/sandy/down_right.png",
@@ -83,7 +87,8 @@
         "down_right": "characters/heroes/sandy/down_right.png",
         "up_left": "characters/heroes/sandy/up_left.png",
         "up_right": "characters/heroes/sandy/up_right.png"
-      }
+      },
+      "portrait": "portraits/sandy.png"
     },
     "wolf_demon": {
       "file": "characters/enemies/wolf_demon/down_right.png",
@@ -168,7 +173,8 @@
         "down_right": "characters/enemies/black_wind_demon/down_right.png",
         "up_left": "characters/enemies/black_wind_demon/up_left.png",
         "up_right": "characters/enemies/black_wind_demon/up_right.png"
-      }
+      },
+      "portrait": "portraits/black_wind_demon.png"
     }
   },
   "tiles": {
