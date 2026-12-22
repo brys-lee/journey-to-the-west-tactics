@@ -1,15 +1,15 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, MAP, STATUS } from './rules/data.js';
+import { ABILITIES, STATUS } from './rules/data.js';
 import { key, same, distance } from './rules/hex.js';
-import { Board, Phaser, centre, hexAt } from './view/board.js';
+import { Board, Phaser } from './view/board.js';
+import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
 const COLOURS = { 'hit-heavy': 0xe6dfcc, 'hit-light': 0xe6dfcc, magic: 0x9fd4e8, fire: 0xf08a3c, heal: 0x8fd6a0, leap: 0xf0c95a, roar: 0xe58f86, wind: 0x59676e };
-const ALL_HEXES = MAP.flatMap((line, r) => [...line].map((_, c) => ({ c, r })));
 
 class Game {
   constructor(board) {
@@ -187,8 +187,8 @@ class Game {
       if (armed) {
         const a = ABILITIES[armed];
         marks.range = a.target === 'self'
-          ? ALL_HEXES.filter((h) => distance(h, u.pos) <= a.radius && battle.tile(h) !== '#')
-          : ALL_HEXES.filter((h) => battle.tile(h) !== '#' && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
+          ? HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h))
+          : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
       } else if (!battle.moved) {
         const moves = battle.moves(u);
         marks.moves = [...moves.values()].map((m) => m.hex);
@@ -205,6 +205,7 @@ class Game {
     }
     board.mark(marks);
     board.markPath(path);
+    board.reveal(hover);
     // The bar below already describes whoever is acting.
     const about = over === u && !hit ? null : over;
     hud.tip(about && board.onPage(hover), about, hit, reason);
@@ -236,7 +237,7 @@ class Game {
         await board.walk(p, e.path, () => sound.play('step'));
       } else if (e.t === 'ability') {
         const a = ABILITIES[e.id];
-        const from = hexAt(p.box.x, p.box.y - 8);
+        const from = p.at;
         const colour = COLOURS[a.sfx];
         hud.hint(`${u.name}: ${a.name}`);
         sound.play(a.sfx);

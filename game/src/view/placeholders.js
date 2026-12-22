@@ -1,23 +1,23 @@
-// Stand-in art, drawn in code with the same frames and sizes as the real files in docs/ASSETS.md.
-// Each one is used only while its real file is missing from the art folder.
+// Stand-in art, drawn in code. Each piece is used only while art/manifest.json has no real one.
+// Characters are drawn small and shown at twice the size, which matches the real 96 x 96 pictures.
 
 export const ROWS = ['idle', 'move', 'attack', 'ability', 'hurt', 'defeat'];
 export const FRAMES = 6;
-export const frameSize = (id) => (id === 'black-wind-demon' ? 80 : 48);
+export const frameSize = (id) => (id === 'black_wind_demon' ? 80 : 48);
 // Where the feet sit, measured down from the top of the frame.
-export const feet = (id) => (id === 'black-wind-demon' ? 72 : 42);
+export const feet = (id) => (id === 'black_wind_demon' ? 72 : 42);
 
 const LOOKS = {
-  'monkey-king': { body: humanoid, robe: '#c98a2b', trim: '#b3301f', skin: '#c79264', fur: '#7a4a22', crown: '#f0c95a', weapon: 'staff', ears: true },
+  'monkey_king': { body: humanoid, robe: '#c98a2b', trim: '#b3301f', skin: '#c79264', fur: '#7a4a22', crown: '#f0c95a', weapon: 'staff', ears: true },
   tripitaka: { body: humanoid, robe: '#d9c9a0', trim: '#b3301f', skin: '#e2b48a', fur: '#d8a02f', hat: '#d8a02f', weapon: 'ringstaff' },
   pigsy: { body: humanoid, robe: '#39434e', trim: '#8a6a3c', skin: '#d99c92', fur: '#2a2526', weapon: 'rake', wide: 5, ears: true },
-  'dragon-horse': { body: horse, robe: '#dfe7ea', trim: '#5fa7b8', skin: '#dfe7ea', fur: '#8fc6d2' },
+  'white_dragon_horse': { body: horse, robe: '#dfe7ea', trim: '#5fa7b8', skin: '#dfe7ea', fur: '#8fc6d2' },
   sandy: { body: humanoid, robe: '#2f5870', trim: '#c9b98d', skin: '#7f9c94', fur: '#a3432b', weapon: 'spade', wide: 1 },
-  wolf: { body: humanoid, robe: '#4b3b33', trim: '#2c2320', skin: '#7c756f', fur: '#565049', weapon: 'claw', ears: true, muzzle: true },
-  snake: { body: serpent, robe: '#5b7a3a', trim: '#c7b45c', skin: '#5b7a3a' },
-  'grey-wolf-taoist': { body: humanoid, robe: '#6b6f86', trim: '#d0a94c', skin: '#a5a4a2', fur: '#85837f', weapon: 'talisman', ears: true, muzzle: true, long: true },
-  'white-snake-scholar': { body: humanoid, robe: '#e4e6df', trim: '#6b9a86', skin: '#cfd9c6', fur: '#20262a', weapon: 'fan', long: true },
-  'black-wind-demon': { body: humanoid, robe: '#1c2024', trim: '#b3301f', skin: '#33302f', fur: '#15171a', weapon: 'spear', ears: true, muzzle: true, wide: 6, scale: 1.6, cape: '#c23b2c' },
+  wolf_demon: { body: humanoid, robe: '#4b3b33', trim: '#2c2320', skin: '#7c756f', fur: '#565049', weapon: 'claw', ears: true, muzzle: true },
+  snake_demon: { body: serpent, robe: '#5b7a3a', trim: '#c7b45c', skin: '#5b7a3a' },
+  'grey_wolf_taoist': { body: humanoid, robe: '#6b6f86', trim: '#d0a94c', skin: '#a5a4a2', fur: '#85837f', weapon: 'talisman', ears: true, muzzle: true, long: true },
+  'white_snake_scholar': { body: humanoid, robe: '#e4e6df', trim: '#6b9a86', skin: '#cfd9c6', fur: '#20262a', weapon: 'fan', long: true },
+  'black_wind_demon': { body: humanoid, robe: '#1c2024', trim: '#b3301f', skin: '#33302f', fur: '#15171a', weapon: 'spear', ears: true, muzzle: true, wide: 6, scale: 1.6, cape: '#c23b2c' },
 };
 
 function pose(row, f) {
@@ -125,46 +125,32 @@ export function unitSheet(id) {
   return sheet;
 }
 
-// Tiles are 48 x 64: the walkable top face spans y 28 to 56, its front edge 56 to 64,
-// and anything standing on the hex uses the space above.
-export function tile(name) {
+// Tiles use the real format: 64 x 96, with the centre of a 64 x 32 hex at (32, 64).
+export function tile(kind) {
   const c = document.createElement('canvas');
-  c.width = 48;
-  c.height = 64;
+  c.width = 64;
+  c.height = 96;
   const g = c.getContext('2d');
-  const n = Number(name.at(-1)) || 0;
   const hex = (y, colour) => {
     g.fillStyle = colour;
-    // Row by row, so that the edges stay hard and neighbours meet without gaps.
-    // It starts one row early, under the tile behind, to hide the seam.
-    for (let i = -1; i < 28; i++) {
-      const inset = Math.min(12, Math.floor((Math.abs(i - 13.5) * 12) / 14));
-      g.fillRect(inset, y + i, 48 - inset * 2, 1);
+    for (let i = 0; i < 32; i++) {
+      const inset = Math.floor(Math.abs(i - 15.5));
+      g.fillRect(inset, y + i, 64 - inset * 2, 1);
     }
   };
-  let s = n * 977 + 13;
-  const rnd = (m) => {
-    s = (s * 1103515245 + 12345) % 2147483648;
-    return Math.floor((s / 2147483648) * m);
-  };
-  if (name === 'pool') {
-    hex(36, '#0c1416');
-    hex(31, '#16292e');
-    for (let i = 0; i < 6; i++) box(g, '#2b4a51', 10 + rnd(24), 36 + rnd(18), 3 + rnd(5), 1);
+  if (kind === 'water') {
+    hex(48, '#16292e');
     return c;
   }
-  hex(36, '#131c1d');
-  hex(34, '#1a2526');
-  hex(28, '#33423f');
-  for (let i = 0; i < 16; i++) box(g, i % 2 ? '#3d4f4a' : '#2a3836', 9 + rnd(28), 30 + rnd(24), 1 + rnd(4), 1);
-  if (name.startsWith('rock')) {
-    const peak = n === 1 ? 14 : 21;
-    for (let y = peak; y < 54; y++) {
-      const half = Math.min(20, 5 + (y - peak) * 0.8 + ((y * 7 + n * 3) % 3));
-      box(g, '#1d2829', 24 - half, y, half * 2, 1);
-      box(g, '#4b5d5a', 24 - half, y, Math.max(2, half * 0.7), 1);
-      box(g, '#364644', 24 - half * 0.35, y, half * 0.5, 1);
-    }
+  if (kind === 'floor') {
+    hex(58, '#131c1d');
+    hex(48, '#33423f');
+    return c;
+  }
+  for (let y = 26; y < 76; y++) {
+    const half = Math.min(27, 6 + (y - 26) * 0.9);
+    box(g, '#1d2829', 32 - half, y, half * 2, 1);
+    box(g, '#4b5d5a', 32 - half, y, half * 0.7, 1);
   }
   return c;
 }

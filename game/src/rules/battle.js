@@ -1,8 +1,8 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, HEROES, MAP, HERO_START, WAVES,
-  CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, REVIVE_FRACTION, WAVE_HEAL_FRACTION,
+  ABILITIES, UNITS, HEROES, MAP, HEIGHTS, HERO_START, WAVES,
+  CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, WAVE_HEAL_FRACTION,
 } from './data.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
 
@@ -33,8 +33,18 @@ export class Battle {
   tile(h) {
     return MAP[h.r]?.[h.c] ?? '#';
   }
+  solid(h) {
+    return !'.~'.includes(this.tile(h));
+  }
   walkable(h) {
     return this.tile(h) === '.';
+  }
+  height(h) {
+    return Number(HEIGHTS[h.r][h.c]);
+  }
+  // Neighbours a unit could step to: floor, and no more than one level up or down.
+  stepsFrom(h) {
+    return neighbours(h).filter((n) => this.walkable(n) && Math.abs(this.height(n) - this.height(h)) <= 1);
   }
   alive(side) {
     return this.units.filter((u) => u.hp > 0 && (!side || u.side === side));
@@ -84,8 +94,8 @@ export class Battle {
       const h = queue.shift();
       const { cost } = seen.get(key(h));
       if (cost >= u.move || (cost > 0 && watched(h))) continue;
-      for (const n of neighbours(h)) {
-        if (seen.has(key(n)) || !this.walkable(n)) continue;
+      for (const n of this.stepsFrom(h)) {
+        if (seen.has(key(n))) continue;
         const other = this.unitAt(n);
         if (other && other.side !== u.side) continue;
         seen.set(key(n), { hex: n, cost: cost + 1, from: key(h) });
@@ -131,7 +141,8 @@ export class Battle {
     if (!at) return 'Nobody there';
     if (a.target === 'enemy' && at.side === u.side) return 'Needs an enemy';
     if (a.target === 'ally' && at.side !== u.side) return 'Needs an ally';
-    if (between(from, hex).some((h) => this.tile(h) === '#')) return 'Rock is in the way';
+    const tall = Math.max(this.height(from), this.height(hex)) + 2;
+    if (between(from, hex).some((h) => this.solid(h) || this.height(h) >= tall)) return 'Something solid is in the way';
     return null;
   }
 
@@ -166,7 +177,8 @@ export class Battle {
         const resist = this.stat(target, a.stat === 'str' ? 'def' : 'spi');
         const base = Math.max(1, this.stat(u, a.stat) + a.power - resist);
         out.flank = a.radius === undefined ? this.flank(u, target, from) : 'none';
-        const mult = { none: 1, flank: FLANK_MULTIPLIER, behind: BEHIND_MULTIPLIER }[out.flank];
+        out.high = this.height(from) > this.height(target.pos);
+        const mult = { none: 1, flank: FLANK_MULTIPLIER, behind: BEHIND_MULTIPLIER }[out.flank] * (out.high ? HIGH_GROUND_MULTIPLIER : 1);
         out.damage = Math.round(base * mult);
         out.critDamage = Math.round(base * mult * CRIT_MULTIPLIER);
         out.critChance = u.crit;

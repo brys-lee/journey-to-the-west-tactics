@@ -11,7 +11,7 @@ A single-player, turn-based tactics game based on Journey to the West, made by B
 | `story/` | Dialogue, plot and credits text |
 | `sound/` | Music and sound effects |
 
-Art, story and sound files are picked up by name. [docs/ASSETS.md](docs/ASSETS.md) lists every name, size and format.
+The game picks up art, story and sound files by itself. [docs/ASSETS.md](docs/ASSETS.md) lists the names, sizes and formats.
 
 ## Playing it on your computer
 

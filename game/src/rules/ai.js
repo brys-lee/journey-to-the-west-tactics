@@ -12,7 +12,7 @@ const MINDS = {
   // The Scholar goes for the healer first.
   cunning: (t) => (t.id === 'tripitaka' ? 1.6 : 1),
   // The Black Wind Demon wants to beat the Monkey King in person.
-  proud: (t) => (t.id === 'monkey-king' ? 1.7 : 1),
+  proud: (t) => (t.id === 'monkey_king' ? 1.7 : 1),
 };
 const plain = () => 1;
 
@@ -36,14 +36,14 @@ function worth(battle, u, id, hex, from) {
   return total;
 }
 
-// Steps from everywhere to the nearest target, walking around rock and pools.
+// Steps from everywhere to the nearest target, walking around rock, water and cliffs.
 function stepsTo(battle, targets) {
   const steps = new Map(targets.map((t) => [key(t.pos), 0]));
   const queue = targets.map((t) => t.pos);
   while (queue.length) {
     const h = queue.shift();
-    for (const n of neighbours(h)) {
-      if (steps.has(key(n)) || !battle.walkable(n)) continue;
+    for (const n of battle.stepsFrom(h)) {
+      if (steps.has(key(n))) continue;
       steps.set(key(n), steps.get(key(h)) + 1);
       queue.push(n);
     }

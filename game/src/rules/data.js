@@ -1,9 +1,10 @@
 // Everything about the battle that you might want to tune: heroes, demons, abilities, map, waves.
 
-// Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking and critical hits.
+// Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking, high ground and critical hits.
 export const CRIT_MULTIPLIER = 1.5;
 export const FLANK_MULTIPLIER = 1.25;
 export const BEHIND_MULTIPLIER = 1.5;
+export const HIGH_GROUND_MULTIPLIER = 1.15;
 export const REVIVE_FRACTION = 0.5;
 export const WAVE_HEAL_FRACTION = 0.2;
 
@@ -66,61 +67,81 @@ export const ABILITIES = {
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
 
-// The id is also the file name of the unit's art: art/units/<id>.png and art/portraits/<id>.png
+// The id is also the unit's name in art/manifest.json.
 export const UNITS = {
-  'monkey-king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 24, mag: 14, def: 12, spi: 12, spd: 14, move: 5, crit: 0.25,
+  'monkey_king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 24, mag: 14, def: 12, spi: 12, spd: 14, move: 5, crit: 0.25,
     abilities: ['staff', 'sweep', 'somersault', 'clone'] },
   tripitaka: { name: 'Tripitaka', role: 'Healer', side: 'hero', hp: 66, str: 6, mag: 20, def: 8, spi: 16, spd: 10, move: 4, crit: 0.1,
     abilities: ['sutra', 'heal', 'binding'] },
   pigsy: { name: 'Pigsy', role: 'Tank', side: 'hero', hp: 124, str: 21, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15,
     abilities: ['rake', 'charge', 'boast'] },
-  'dragon-horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 24, def: 9, spi: 14, spd: 11, move: 5, crit: 0.15,
+  'white_dragon_horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 24, def: 9, spi: 14, spd: 11, move: 5, crit: 0.15,
     abilities: ['water', 'dragonfire'] },
   sandy: { name: 'Sandy', role: 'Support', side: 'hero', hp: 96, str: 19, mag: 14, def: 13, spi: 13, spd: 9, move: 4, crit: 0.15,
     abilities: ['spade', 'ward', 'quicksand'] },
-  clone: { name: 'Hair Clone', role: 'Summoned', side: 'hero', summoned: true, art: 'monkey-king', hp: 28, str: 16, mag: 6, def: 8, spi: 8, spd: 12, move: 5, crit: 0.15,
+  clone: { name: 'Hair Clone', role: 'Summoned', side: 'hero', summoned: true, art: 'monkey_king', hp: 28, str: 16, mag: 6, def: 8, spi: 8, spd: 12, move: 5, crit: 0.15,
     abilities: ['staff'] },
 
-  wolf: { name: 'Wolf Demon', role: 'Minion', side: 'demon', hp: 44, str: 20, mag: 5, def: 9, spi: 7, spd: 11, move: 4, crit: 0.1, mind: 'pack',
+  wolf_demon: { name: 'Wolf Demon', role: 'Minion', side: 'demon', hp: 44, str: 20, mag: 5, def: 9, spi: 7, spd: 11, move: 4, crit: 0.1, mind: 'pack',
     abilities: ['bite'] },
-  snake: { name: 'Snake Demon', role: 'Minion', side: 'demon', hp: 36, str: 8, mag: 20, def: 7, spi: 10, spd: 9, move: 3, crit: 0.1, mind: 'sniper',
+  snake_demon: { name: 'Snake Demon', role: 'Minion', side: 'demon', hp: 36, str: 8, mag: 20, def: 7, spi: 10, spd: 9, move: 3, crit: 0.1, mind: 'sniper',
     abilities: ['spit'] },
-  'grey-wolf-taoist': { name: 'Grey Wolf Taoist', role: 'Lieutenant', side: 'demon', hp: 92, str: 14, mag: 23, def: 11, spi: 14, spd: 10, move: 4, crit: 0.1, mind: 'sniper',
+  'grey_wolf_taoist': { name: 'Grey Wolf Taoist', role: 'Lieutenant', side: 'demon', hp: 92, str: 14, mag: 23, def: 11, spi: 14, spd: 10, move: 4, crit: 0.1, mind: 'sniper',
     abilities: ['cinder', 'elixir'] },
-  'white-snake-scholar': { name: 'White Snake Scholar', role: 'Lieutenant', side: 'demon', hp: 98, str: 14, mag: 24, def: 11, spi: 14, spd: 12, move: 4, crit: 0.15, mind: 'cunning',
+  'white_snake_scholar': { name: 'White Snake Scholar', role: 'Lieutenant', side: 'demon', hp: 98, str: 14, mag: 24, def: 11, spi: 14, spd: 12, move: 4, crit: 0.15, mind: 'cunning',
     abilities: ['fan', 'venom'] },
-  'black-wind-demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
-    abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf', 'wolf'] } },
+  'black_wind_demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
+    abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
 };
 
-export const HEROES = ['monkey-king', 'tripitaka', 'pigsy', 'dragon-horse', 'sandy'];
+export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
 
-// . floor   # rock (blocks movement and sight)   ~ black pool (blocks movement only)
+// The map is a diamond. The first letter of the first row is the back corner, rows run down to the
+// left, and letters within a row run down to the right.
+// . floor   ~ water (blocks movement only)
+// These block movement and sight: # cave wall   ^ stalagmite   I pillar   b brazier   f furnace
 export const MAP = [
-  '####...##...###',
-  '##.....#......#',
-  '#..#.......#..#',
-  '......~~......#',
-  '..#...~~...#...',
-  '...........#...',
-  '..#....#.......',
-  '......~~..#....',
-  '#.........#...#',
-  '##..#......#..#',
-  '####...##...###',
+  '#############',
+  '#f..b...I....',
+  '#............',
+  '#..........^.',
+  '#b...........',
+  '#.......~~...',
+  '#..^...~~~...',
+  '#......~.....',
+  '#I....^......',
+  '#.........^..',
+  '#...^........',
+  '#..........^.',
+];
+
+// How high each hex stands. Units can step up or down one level at a time.
+export const HEIGHTS = [
+  '7766665565555',
+  '6444321112222',
+  '7444321111222',
+  '6444221001112',
+  '6332211000011',
+  '6222110000000',
+  '5111100000000',
+  '5110000000000',
+  '5211000000000',
+  '5221000000000',
+  '5321100000000',
+  '5322100000000',
 ];
 
 export const HERO_START = {
-  'monkey-king': { c: 4, r: 5 },
-  pigsy: { c: 4, r: 3 },
-  sandy: { c: 3, r: 6 },
-  'dragon-horse': { c: 1, r: 3 },
-  tripitaka: { c: 1, r: 5 },
+  monkey_king: { c: 8, r: 8 },
+  pigsy: { c: 6, r: 9 },
+  sandy: { c: 10, r: 7 },
+  white_dragon_horse: { c: 11, r: 9 },
+  tripitaka: { c: 8, r: 10 },
 };
 
 export const WAVES = [
-  { name: 'The gate guards', units: [['wolf', 11, 3], ['wolf', 10, 5], ['wolf', 11, 7], ['snake', 12, 5]] },
-  { name: 'The Grey Wolf Taoist', units: [['grey-wolf-taoist', 13, 5], ['wolf', 10, 2], ['wolf', 11, 8], ['snake', 12, 4]] },
-  { name: 'The White Snake Scholar', units: [['white-snake-scholar', 13, 5], ['snake', 12, 3], ['snake', 12, 7], ['wolf', 10, 4], ['wolf', 10, 6]] },
-  { name: 'The Black Wind Demon', boss: true, units: [['black-wind-demon', 12, 5], ['wolf', 12, 3], ['wolf', 12, 7]] },
+  { name: 'The gate guards', units: [['wolf_demon', 3, 5], ['wolf_demon', 5, 3], ['wolf_demon', 4, 4], ['snake_demon', 3, 2]] },
+  { name: 'The Grey Wolf Taoist', units: [['grey_wolf_taoist', 3, 3], ['wolf_demon', 3, 5], ['wolf_demon', 6, 3], ['snake_demon', 4, 2]] },
+  { name: 'The White Snake Scholar', units: [['white_snake_scholar', 3, 2], ['snake_demon', 2, 4], ['snake_demon', 4, 2], ['wolf_demon', 4, 5], ['wolf_demon', 5, 4]] },
+  { name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', 2, 2], ['wolf_demon', 3, 4], ['wolf_demon', 5, 2]] },
 ];

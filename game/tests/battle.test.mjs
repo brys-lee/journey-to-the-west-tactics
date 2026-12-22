@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
 import { chooseTurn } from '../src/rules/ai.js';
-import { ABILITIES, UNITS, MAP, WAVES, HERO_START } from '../src/rules/data.js';
+import { ABILITIES, UNITS, MAP, HEIGHTS, WAVES, HERO_START } from '../src/rules/data.js';
 import { key, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A battle holding only the units a test needs, with the first one about to act.
@@ -29,13 +29,14 @@ test('every hex has six neighbours one step away, and opposite sides are three a
 });
 
 test('the map is a full rectangle and every unit starts on floor it can walk from', () => {
-  assert.ok(MAP.every((l) => l.length === MAP[0].length));
+  assert.ok([...MAP, ...HEIGHTS].every((l) => l.length === MAP[0].length));
+  assert.equal(HEIGHTS.length, MAP.length);
   const b = new Battle(1);
   const seen = new Set([key(HERO_START.tripitaka)]);
   const queue = [HERO_START.tripitaka];
   while (queue.length) {
-    for (const n of neighbours(queue.shift())) {
-      if (b.walkable(n) && !seen.has(key(n))) {
+    for (const n of b.stepsFrom(queue.shift())) {
+      if (!seen.has(key(n))) {
         seen.add(key(n));
         queue.push(n);
       }
@@ -52,14 +53,14 @@ test('every unit only has abilities that exist', () => {
 test('the fastest unit acts first and fast units act more often', () => {
   const b = new Battle(1);
   b.start();
-  assert.equal(b.active.id, 'monkey-king');
+  assert.equal(b.active.id, 'monkey_king');
   const order = b.order(60).map((u) => u.id);
   const turns = (id) => order.filter((x) => x === id).length;
-  assert.ok(turns('monkey-king') > turns('pigsy'));
+  assert.ok(turns('monkey_king') > turns('pigsy'));
 });
 
 test('stepping next to an enemy ends the move', () => {
-  const [b, hero] = arena(['monkey-king', 2, 5], ['wolf', 4, 5]);
+  const [b, hero] = arena(['monkey_king', 2, 5], ['wolf_demon', 4, 5]);
   const moves = b.moves(hero);
   for (const m of moves.values()) {
     const path = b.path(hero, m.hex);
@@ -69,17 +70,17 @@ test('stepping next to an enemy ends the move', () => {
 });
 
 test('a bound unit cannot move but can act', () => {
-  const [b, hero, wolf] = arena(['monkey-king', 3, 5], ['wolf', 4, 5]);
+  const [b, hero, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5]);
   hero.status.bind = { turns: 1 };
   assert.equal(b.moves(hero).size, 0);
   assert.equal(b.blocked(hero, 'staff', wolf.pos), null);
 });
 
 test('an ally on the opposite side gives +50%, at an angle +25%', () => {
-  const target = { c: 4, r: 5 };
+  const target = { c: 8, r: 9 };
   const ring = neighbours(target);
   const damage = (allySide) => {
-    const [b, hero, wolf] = arena(['monkey-king', ring[0].c, ring[0].r], ['wolf', 4, 5], ['sandy', ring[allySide].c, ring[allySide].r]);
+    const [b, hero, wolf] = arena(['monkey_king', ring[0].c, ring[0].r], ['wolf_demon', 8, 9], ['sandy', ring[allySide].c, ring[allySide].r]);
     return b.preview(hero, 'staff', wolf.pos)[0];
   };
   const base = damage(1);
@@ -90,7 +91,7 @@ test('an ally on the opposite side gives +50%, at an angle +25%', () => {
 
 test('the preview is what happens', () => {
   for (let seed = 1; seed < 40; seed++) {
-    const [b, , wolf] = arena(['monkey-king', 3, 5], ['wolf', 4, 5], ['snake', 11, 5]);
+    const [b, , wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5], ['snake_demon', 11, 5]);
     b.random = () => seed / 40;
     const [p] = b.preview(b.active, 'staff', wolf.pos);
     const hit = b.act('staff', wolf.pos).find((e) => e.t === 'damage');
@@ -99,12 +100,23 @@ test('the preview is what happens', () => {
 });
 
 test('rock blocks a ranged attack', () => {
-  const [b, hero, wolf] = arena(['dragon-horse', 7, 5], ['wolf', 7, 8]);
-  assert.equal(b.blocked(hero, 'water', wolf.pos), 'Rock is in the way');
+  const [b, hero, wolf] = arena(['white_dragon_horse', 5, 8], ['wolf_demon', 8, 8]);
+  assert.equal(b.blocked(hero, 'water', wolf.pos), 'Something solid is in the way');
+});
+
+test('units cannot climb two levels at once, and hit harder from above', () => {
+  // The platform edge: 3,3 is level 4 and 4,3 is level 2.
+  const [b, hero, wolf] = arena(['monkey_king', 4, 3], ['wolf_demon', 9, 9]);
+  assert.ok(!b.stepsFrom(hero.pos).some((n) => key(n) === '3,3'));
+  wolf.pos = { c: 5, r: 3 };
+  const level = b.preview(hero, 'staff', wolf.pos)[0];
+  assert.equal(level.high, false);
+  wolf.pos = { c: 5, r: 4 };
+  assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, Math.round(level.damage * 1.15));
 });
 
 test('a shield soaks damage before health', () => {
-  const [b, hero] = arena(['sandy', 3, 5], ['wolf', 9, 5]);
+  const [b, hero] = arena(['sandy', 3, 5], ['wolf_demon', 9, 5]);
   hero.shield = 10;
   b.hurt(hero, 15);
   assert.equal(hero.hp, hero.maxHp - 5);
@@ -112,7 +124,7 @@ test('a shield soaks damage before health', () => {
 });
 
 test('clearing a wave brings the next one and revives the fallen at half health', () => {
-  const [b, , pigsy, wolf] = arena(['monkey-king', 3, 5], ['pigsy', 2, 4], ['wolf', 4, 5]);
+  const [b, , pigsy, wolf] = arena(['monkey_king', 3, 5], ['pigsy', 2, 4], ['wolf_demon', 4, 5]);
   b.hurt(pigsy, 999);
   wolf.hp = 1;
   const events = b.act('staff', wolf.pos);
@@ -122,25 +134,25 @@ test('clearing a wave brings the next one and revives the fallen at half health'
 });
 
 test('beating the boss wins even with minions left; losing all heroes loses even with a clone left', () => {
-  const [b, , boss] = arena(['monkey-king', 3, 5], ['black-wind-demon', 4, 5], ['wolf', 9, 5]);
+  const [b, , boss] = arena(['monkey_king', 3, 5], ['black_wind_demon', 4, 5], ['wolf_demon', 9, 5]);
   boss.hp = 1;
   assert.deepEqual(b.act('staff', boss.pos).at(-1), { t: 'end', result: 'victory' });
 
-  const [b2, hero] = arena(['tripitaka', 3, 5], ['clone', 2, 5], ['wolf', 4, 5]);
+  const [b2, hero] = arena(['tripitaka', 3, 5], ['clone', 2, 5], ['wolf_demon', 4, 5]);
   b2.hurt(hero, 999);
   assert.deepEqual(b2.settle(), [{ t: 'end', result: 'defeat' }]);
 });
 
 test('the boss enrages once at half health and calls two wolves', () => {
-  const [b, , boss] = arena(['monkey-king', 3, 5], ['black-wind-demon', 6, 6]);
+  const [b, , boss] = arena(['monkey_king', 3, 5], ['black_wind_demon', 6, 6]);
   b.hurt(boss, 160);
   b.hurt(boss, 10);
-  assert.equal(b.alive('demon').filter((u) => u.id === 'wolf').length, 2);
+  assert.equal(b.alive('demon').filter((u) => u.id === 'wolf_demon').length, 2);
   assert.ok(boss.status.frenzy);
 });
 
 test('a taunted demon goes for Pigsy instead of an easier target', () => {
-  const [b, wolf, , pigsy] = arena(['wolf', 5, 6], ['tripitaka', 4, 5], ['pigsy', 6, 6]);
+  const [b, wolf, , pigsy] = arena(['wolf_demon', 5, 6], ['tripitaka', 4, 5], ['pigsy', 6, 6]);
   assert.deepEqual(chooseTurn(b).hex, { c: 4, r: 5 });
   wolf.status.taunt = { turns: 1, by: pigsy.uid };
   assert.deepEqual(chooseTurn(b).hex, pigsy.pos);

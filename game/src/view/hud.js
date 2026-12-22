@@ -98,6 +98,7 @@ export class Hud {
         lines.push(el('div', { textContent: `${Math.round(hit.critChance * 100)}% chance of a critical ${hit.critDamage}` }));
         if (hit.flank === 'behind') lines.push(el('div', { textContent: 'From behind: +50%' }));
         if (hit.flank === 'flank') lines.push(el('div', { textContent: 'Flanking: +25%' }));
+        if (hit.high) lines.push(el('div', { textContent: 'High ground: +15%' }));
         if (hit.kills) lines.push(el('div', { className: 'kill', textContent: 'This defeats it' }));
       }
       if (hit.heal !== undefined) lines.push(el('div', { className: 'big', textContent: `Heals ${hit.heal}` }));
@@ -145,10 +146,11 @@ export class Hud {
   showHelp(first) {
     const rules = [
       'Each hero can move once and act once on their turn, in either order. Fast units get turns more often. The row of faces shows who is next.',
-      'Click a teal hex to move. Click a demon in reach to attack, or pick an ability first. Hover over a target to see the result before you commit, because there is no undo.',
+      'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Hover over a target to see the result before you commit, because there is no undo.',
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
-      'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can block a tunnel.',
+      'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
+      'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Fallen heroes come back with half health when the next wave arrives. You lose only if all five fall.',
     ];
     return this.panel(

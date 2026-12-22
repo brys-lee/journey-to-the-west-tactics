@@ -1,23 +1,26 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
-import { MAP } from '../rules/data.js';
-import { distance, roundCube } from '../rules/hex.js';
-import { preload, fillGaps } from './assets.js';
-import { frameSize, feet } from './placeholders.js';
+import { MAP, WAVES } from '../rules/data.js';
+import { key, distance } from '../rules/hex.js';
+import { preload, prepare, hexArt } from './assets.js';
+import { HEXES, CORNERS, ACROSS, DOWN, centre, rows, heightOf, hexAt, paint } from './terrain.js';
 
-const PIXEL = 2; // art is drawn at twice its file size
-const COL = 72;
-const ROW = 56;
-const LINE = { move: 0x6fb7a6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xdca94a };
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a };
 
-export const centre = ({ c, r }) => ({ x: c * COL, y: r * ROW + (c & 1 ? ROW / 2 : 0) });
-const depthOf = (y) => 100 + y;
+// The edges of the whole diamond, in art pixels.
+const LEFT = -ACROSS * (MAP.length - 1) - 32;
+const RIGHT = ACROSS * (MAP[0].length - 1) + 32;
+const TOP = -112;
+const BOTTOM = DOWN * (MAP.length + MAP[0].length - 2) + DOWN + 26;
 
-export function hexAt(x, y) {
-  const q = x / COL;
-  const h = roundCube(q, y / ROW - q / 2);
-  return MAP[h.r]?.[h.c] ? h : null;
-}
+// Things that stand on the ground are drawn back to front by row.
+const depthOf = (hex) => 100 + rows(hex) * 10;
+
+// Ground that rises in front of a lower hex has to be drawn over whoever stands behind it.
+const hides = (h) => [[1, 1], [0, 1], [1, 0]].some(([c, r]) => {
+  const behind = { c: h.c - c, r: h.r - r };
+  return behind.c >= 0 && behind.r >= 0 && heightOf(behind) < heightOf(h);
+});
 
 export class Board extends Phaser.Scene {
   constructor(onReady) {
@@ -31,17 +34,37 @@ export class Board extends Phaser.Scene {
   }
 
   create() {
-    fillGaps(this);
-    MAP.forEach((line, r) => [...line].forEach((ch, c) => {
-      const pick = (c * 7 + r * 13 + ((c * r) % 5));
-      const name = ch === '#' ? `rock-${(pick % 2) + 1}` : ch === '~' ? 'pool' : `floor-${(pick % 3) + 1}`;
-      const { x, y } = centre({ c, r });
-      const img = this.add.image(x, y, `tile-${name}`).setOrigin(0.5, 42 / 64).setScale(PIXEL);
-      // Floor lies under everything; rock stands among the units.
-      img.setDepth(ch === '#' ? depthOf(y) : y / 100);
-    }));
+    prepare(this);
+    const [, throneC, throneR] = WAVES.at(-1).units[0];
+    // Most of the ground is one big picture under everything.
+    const ground = document.createElement('canvas');
+    ground.width = RIGHT - LEFT;
+    ground.height = BOTTOM - TOP;
+    const g = ground.getContext('2d');
+    this.raised = new Map();
+    for (const h of HEXES) {
+      const { x, y } = centre(h);
+      const art = hexArt(this, h, h.c === throneC && h.r === throneR);
+      paint(g, h, art.ground, x - LEFT, y - TOP);
+      if (hides(h)) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 160;
+        paint(c.getContext('2d'), h, art.ground, 32, 20);
+        const name = `ground-${key(h)}`;
+        this.textures.addCanvas(name, c);
+        this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2);
+        this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
+      }
+      if (art.prop) {
+        const { image, anchor } = art.prop;
+        this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
+      }
+    }
+    this.textures.addCanvas('ground', ground);
+    this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
     this.marks = this.add.graphics().setDepth(50);
-    this.pathMarks = this.add.graphics().setDepth(51);
+    this.pathMarks = this.add.graphics().setDepth(90);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
@@ -50,18 +73,19 @@ export class Board extends Phaser.Scene {
   // Zoom so that the whole cave sits between the top and bottom bars.
   fit() {
     const dpr = window.devicePixelRatio || 1;
-    const top = 84 * dpr;
-    const bottom = 166 * dpr;
+    const top = 70 * dpr;
+    const bottom = 140 * dpr;
     const { width, height } = this.scale;
-    const w = MAP[0].length * COL + 40;
-    const h = MAP.length * ROW + 90;
-    const zoom = Math.min(width / w, (height - top - bottom) / h);
+    const room = Math.min(width / (RIGHT - LEFT), (height - top - bottom) / (BOTTOM - TOP));
+    // Pixel art is crispest at whole sizes, so use one when it is close to filling the space.
+    const whole = room % 1 > 0.93 ? Math.ceil(room) : Math.floor(room);
+    const zoom = whole / room > 0.9 ? whole : room;
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    cam.centerOn(((MAP[0].length - 1) * COL) / 2, ((MAP.length - 1) * ROW) / 2 - 8 + (bottom - top) / 2 / zoom);
+    cam.centerOn((LEFT + RIGHT) / 2, (TOP + BOTTOM) / 2 + (bottom - top) / 2 / zoom);
   }
 
-  // The hex under the pointer. Pointing at a unit's body, up to the chest, counts as pointing at its hex
+  // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
   // (any higher would cover the middle of the hex behind). That is skipped when
   // `floorOnly` is set or somebody stands on the hex right under the pointer.
   hexUnder(pointer, floorOnly) {
@@ -71,7 +95,7 @@ export class Board extends Phaser.Scene {
     const pieces = [...this.pieces.values()];
     if (floorOnly || pieces.some(standing)) return hex;
     const body = pieces
-      .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 38 : 20) && p.y < q.box.y && p.y > q.box.y - 48)
+      .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 26 : 14) && p.y < q.box.y && p.y > q.box.y - 26)
       .sort((a, b) => b.box.y - a.box.y)[0];
     return body ? { ...body.u.pos } : hex;
   }
@@ -86,19 +110,21 @@ export class Board extends Phaser.Scene {
 
   // ---- hex highlights ----
 
-  outline(g, hex, colour, fill, width = 2) {
+  outline(hex, colour, fill, width) {
+    const g = this.raised.get(key(hex)) ?? this.marks;
     const { x, y } = centre(hex);
-    const pts = [[-24, -27], [24, -27], [47, 0], [24, 27], [-24, 27], [-47, 0]].map(([a, b]) => ({ x: x + a, y: y + b }));
+    const pts = CORNERS.map(([a, b]) => ({ x: x + a * 0.94, y: y + b * 0.94 }));
     if (fill) g.fillStyle(colour, fill).fillPoints(pts, true);
     if (width) g.lineStyle(width, colour, 0.9).strokePoints(pts, true);
   }
 
   mark({ active, moves = [], range = [], hits = [] }) {
-    const g = this.marks.clear();
-    for (const h of moves) this.outline(g, h, LINE.move, 0.2, 1);
-    for (const h of range) this.outline(g, h, LINE.range, 0.16, 1);
-    for (const h of hits) this.outline(g, h, LINE.hit, 0.35, 2);
-    if (active) this.outline(g, active, LINE.active, 0, 3);
+    this.marks.clear();
+    for (const g of this.raised.values()) g.clear();
+    for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
+    for (const h of range) this.outline(h, LINE.range, 0.16, 1);
+    for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
+    if (active) this.outline(active, LINE.active, 0, 2);
   }
 
   markPath(path) {
@@ -106,7 +132,7 @@ export class Board extends Phaser.Scene {
     if (!path?.length) return;
     path.forEach((h, i) => {
       const { x, y } = centre(h);
-      g.fillStyle(LINE.path, 0.9).fillEllipse(x, y, i === path.length - 1 ? 26 : 12, i === path.length - 1 ? 13 : 6);
+      g.fillStyle(LINE.path, 0.9).fillEllipse(x, y, i === path.length - 1 ? 18 : 8, i === path.length - 1 ? 9 : 4);
     });
   }
 
@@ -114,29 +140,44 @@ export class Board extends Phaser.Scene {
 
   addPiece(u, pos) {
     const { x, y } = centre(pos);
-    const size = frameSize(u.art);
-    const sprite = this.add.sprite(0, 0, `unit-${u.art}`, 0).setScale(PIXEL).setOrigin(0.5, feet(u.art) / size);
-    sprite.setFlipX(u.side === 'demon');
-    if (u.summoned) sprite.setTint(0xb8d8ff).setAlpha(0.85);
-    const shadow = this.add.ellipse(0, 0, size * 1.15, size * 0.5, 0x000000, 0.45);
+    const k = this.kit[u.art];
+    const sprite = this.add.sprite(0, 0, k.key, k.animated ? 0 : undefined).setScale(k.scale);
+    const shadow = this.add.ellipse(0, 0, u.boss ? 74 : 42, u.boss ? 34 : 20, 0x000000, 0.45);
     const bar = this.add.graphics();
-    const box = this.add.container(x, y + 8, [shadow, sprite, bar]).setDepth(depthOf(y));
-    const piece = { box, sprite, bar, u, top: -feet(u.art) * PIXEL + 2, hp: u.hp, shield: u.shield };
+    const box = this.add.container(x, y, [shadow, sprite, bar]).setDepth(depthOf(pos) + 1);
+    const piece = { box, at: { ...pos }, sprite, bar, u, k, top: (k.top - k.anchor[1]) * k.scale - 9, hp: u.hp, shield: u.shield };
+    this.turn(piece, u.side === 'demon');
+    if (u.summoned) sprite.setTint(0xb8d8ff);
     this.pieces.set(u.uid, piece);
-    sprite.play({ key: `${u.art}-idle`, startFrame: u.uid % 6 });
+    this.idle(piece);
     this.drawBar(piece);
     return piece;
   }
 
+  // Faces a unit left or right. The anchor mirrors with the picture.
+  turn(p, left) {
+    const ax = p.k.anchor[0] / p.k.size[0];
+    p.sprite.setFlipX(left).setOrigin(left ? 1 - ax : ax, p.k.anchor[1] / p.k.size[1]);
+  }
+
+  // Fades anyone tall who is standing in front of this hex, so that it can be seen.
+  reveal(hex) {
+    const at = hex && centre(hex);
+    for (const p of this.pieces.values()) {
+      const covers = at && rows(hex) < rows(p.at) && at.y < p.box.y && at.y > p.box.y + p.top && Math.abs(at.x - p.box.x) < (p.u.boss ? 56 : 30);
+      p.sprite.setAlpha(covers ? 0.45 : 1);
+    }
+  }
+
   drawBar(p) {
-    const w = p.u.boss ? 90 : 46;
+    const w = p.u.boss ? 60 : 30;
     const g = p.bar.clear();
-    g.fillStyle(0x000000, 0.85).fillRect(-w / 2 - 1, p.top - 1, w + 2, 7);
-    g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 5);
-    if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 4, Math.min(w, (w * p.shield) / 24), 3);
+    g.fillStyle(0x000000, 0.85).fillRect(-w / 2 - 1, p.top - 1, w + 2, 5);
+    g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
+    if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
     // One coloured pip for each status.
     const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a };
-    Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 9, p.top + 8, 7, 5));
+    Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 
   refresh() {
@@ -144,7 +185,7 @@ export class Board extends Phaser.Scene {
   }
 
   face(p, x) {
-    if (Math.abs(x - p.box.x) > 1) p.sprite.setFlipX(x < p.box.x);
+    if (Math.abs(x - p.box.x) > 1) this.turn(p, x < p.box.x);
   }
 
   tween(targets, props) {
@@ -155,68 +196,114 @@ export class Board extends Phaser.Scene {
     return new Promise((done) => this.time.delayedCall(ms, done));
   }
 
+  // ---- poses: from an animation sheet when there is one, otherwise by moving the still picture ----
+
+  still(p) {
+    this.tweens.killTweensOf(p.sprite);
+    p.sprite.setPosition(0, 0).setAngle(0);
+  }
+
+  idle(p) {
+    if (p.k.animated) {
+      p.sprite.play({ key: `${p.u.art}-idle`, startFrame: p.u.uid % 6 });
+      return;
+    }
+    this.still(p);
+    this.tweens.add({ targets: p.sprite, y: -1.5, duration: 750, delay: (p.u.uid % 5) * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   // Plays a row once and then goes back to idle. Resolves at the moment of impact.
   strike(p, row) {
-    const { sprite, u } = p;
-    sprite.play(`${u.art}-${row}`);
-    sprite.once('animationcomplete', () => p.sprite.play(`${u.art}-idle`));
-    return this.wait(row === 'hurt' ? 0 : 300);
+    if (p.k.animated) {
+      p.sprite.play(`${p.u.art}-${row}`);
+      p.sprite.once('animationcomplete', () => this.idle(p));
+      return this.wait(row === 'hurt' ? 0 : 300);
+    }
+    this.still(p);
+    const way = p.sprite.flipX ? -1 : 1;
+    const steps = {
+      attack: [
+        { x: -7 * way, angle: -7 * way, duration: 170, ease: 'Quad.easeOut' },
+        { x: 16 * way, angle: 9 * way, duration: 110, ease: 'Quad.easeIn' },
+        { x: 0, angle: 0, duration: 200, ease: 'Quad.easeOut' },
+      ],
+      ability: [
+        { y: -10, duration: 240, ease: 'Quad.easeOut' },
+        { y: -8, duration: 130 },
+        { y: 0, duration: 140, ease: 'Quad.easeIn' },
+      ],
+      hurt: [
+        { x: -7 * way, angle: -9 * way, duration: 60 },
+        { x: 0, angle: 0, duration: 220, ease: 'Quad.easeOut' },
+      ],
+    }[row];
+    this.tweens.chain({ targets: p.sprite, tweens: steps, onComplete: () => this.idle(p) });
+    return this.wait(row === 'hurt' ? 0 : 280);
   }
 
   float(p, text, colour, big) {
-    const t = this.add.text(p.box.x, p.box.y + p.top - 6, text, {
-      fontFamily: 'Palatino Linotype, Palatino, Georgia, serif', fontSize: big ? '34px' : '24px', fontStyle: 'bold',
-      color: colour, stroke: '#0b1112', strokeThickness: 5,
-    }).setOrigin(0.5, 1).setDepth(5000).setResolution(2);
+    const t = this.add.text(p.box.x, p.box.y + p.top - 3, text, {
+      fontFamily: 'Palatino Linotype, Palatino, Georgia, serif', fontSize: big ? '24px' : '17px', fontStyle: 'bold',
+      color: colour, stroke: '#0b1112', strokeThickness: 4,
+    }).setOrigin(0.5, 1).setDepth(5000).setResolution(4);
     t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.tweens.add({ targets: t, y: t.y - 36, alpha: { from: 1, to: 0, delay: 500, duration: 400 }, duration: 900, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, y: t.y - 24, alpha: { from: 1, to: 0, delay: 500, duration: 400 }, duration: 900, onComplete: () => t.destroy() });
   }
 
   async walk(p, path, onStep) {
-    p.sprite.play(`${p.u.art}-move`);
+    if (p.k.animated) p.sprite.play(`${p.u.art}-move`);
+    else this.still(p);
     for (const h of path) {
       const { x, y } = centre(h);
       this.face(p, x);
-      p.box.setDepth(depthOf(Math.max(y, p.box.y - 8)));
+      p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
       onStep?.();
-      await this.tween(p.box, { x, y: y + 8, duration: 170 });
-      p.box.setDepth(depthOf(y));
+      if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.sprite.flipX ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
+      await this.tween(p.box, { x, y, duration: 175 });
+      p.box.setDepth(depthOf(h) + 1);
+      p.at = { ...h };
     }
-    p.sprite.play(`${p.u.art}-idle`);
+    this.idle(p);
   }
 
   async leap(p, hex) {
     const { x, y } = centre(hex);
     this.face(p, x);
-    p.sprite.play(`${p.u.art}-ability`);
+    if (p.k.animated) {
+      p.sprite.play(`${p.u.art}-ability`);
+    } else {
+      this.still(p);
+      this.tweens.add({ targets: p.sprite, angle: p.sprite.flipX ? -360 : 360, duration: 420 });
+    }
     p.box.setDepth(4000);
-    const rise = Math.min(p.box.y, y) - 150;
+    const rise = Math.min(p.box.y, y) - 90;
     await this.tween(p.box, { x: (p.box.x + x) / 2, y: rise, duration: 230, ease: 'Quad.easeOut' });
-    await this.tween(p.box, { x, y: y + 8, duration: 200, ease: 'Quad.easeIn' });
-    p.box.setDepth(depthOf(y));
-    p.sprite.play(`${p.u.art}-idle`);
+    await this.tween(p.box, { x, y, duration: 200, ease: 'Quad.easeIn' });
+    p.box.setDepth(depthOf(hex) + 1);
+    p.at = { ...hex };
+    this.idle(p);
     this.cameras.main.shake(140, 0.005);
   }
 
   // A burst of rings and motes, so that each ability reads before its own art exists.
   burst(hex, radius, colour) {
     const { x, y } = centre(hex);
-    const size = 60 + radius * 150;
-    const ring = this.add.ellipse(x, y, size, size / 2, colour, 0.3).setStrokeStyle(4, colour).setDepth(60).setScale(0.2);
+    const size = 44 + radius * 100;
+    const ring = this.add.ellipse(x, y, size, size * 0.625, colour, 0.3).setStrokeStyle(2.5, colour).setDepth(95).setScale(0.2);
     this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 450, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     for (let i = 0; i < 8 + radius * 8; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = (Math.random() * size) / 2;
-      const m = this.add.rectangle(x + Math.cos(a) * d, y + (Math.sin(a) * d) / 2, 6, 6, colour).setDepth(4500);
-      this.tweens.add({ targets: m, y: m.y - 30 - Math.random() * 50, alpha: 0, duration: 350 + Math.random() * 350, onComplete: () => m.destroy() });
+      const m = this.add.rectangle(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.625, 4, 4, colour).setDepth(4500);
+      this.tweens.add({ targets: m, y: m.y - 20 - Math.random() * 34, alpha: 0, duration: 350 + Math.random() * 350, onComplete: () => m.destroy() });
     }
   }
 
   async bolt(from, to, colour) {
     const a = centre(from);
     const b = centre(to);
-    const m = this.add.ellipse(a.x, a.y - 40, 18, 18, colour).setStrokeStyle(4, 0xffffff, 0.6).setDepth(4500);
-    await this.tween(m, { x: b.x, y: b.y - 34, duration: 80 + distance(from, to) * 45 });
+    const m = this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
+    await this.tween(m, { x: b.x, y: b.y - 26, duration: 80 + distance(from, to) * 45 });
     m.destroy();
   }
 
@@ -233,9 +320,14 @@ export class Board extends Phaser.Scene {
   async fall(p) {
     this.pieces.delete(p.u.uid);
     p.bar.clear();
-    p.sprite.removeAllListeners('animationcomplete');
-    p.sprite.play(`${p.u.art}-defeat`);
-    await this.wait(700);
+    if (p.k.animated) {
+      p.sprite.removeAllListeners('animationcomplete');
+      p.sprite.play(`${p.u.art}-defeat`);
+      await this.wait(700);
+    } else {
+      this.still(p);
+      await this.tween(p.sprite, { angle: p.sprite.flipX ? 85 : -85, y: -6, duration: 480, ease: 'Bounce.easeOut' });
+    }
     await this.tween(p.box, { alpha: 0, duration: 250 });
     p.box.destroy();
   }

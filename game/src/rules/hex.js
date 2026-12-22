@@ -1,22 +1,21 @@
-// Hex maths. The map uses flat-top hexes in columns; odd columns sit half a hex lower.
-// A hex is written { c, r } (column, row) and keyed as "c,r".
+// Hex maths. The map is a diamond of flat-top hexes seen corner-on. A hex is written { c, r }:
+// c runs from the back corner down to the right, r from the back corner down to the left.
+// It is keyed as "c,r".
 
 export const key = (h) => `${h.c},${h.r}`;
 export const same = (a, b) => a.c === b.c && a.r === b.r;
 
-const toCube = ({ c, r }) => {
-  const z = r - (c - (c & 1)) / 2;
-  return { x: c, y: -c - z, z };
-};
-const fromCube = ({ x, z }) => ({ c: x, r: z + (x - (x & 1)) / 2 });
+const toCube = ({ c, r }) => ({ x: c, y: r - c, z: -r });
+// Adding 0 turns -0 into 0.
+const fromCube = ({ x, z }) => ({ c: x + 0, r: 0 - z });
 
 // Clockwise from straight up, so directions n and n+3 are opposite each other.
 const DIRS = [
-  { x: 0, y: 1, z: -1 },
-  { x: 1, y: 0, z: -1 },
-  { x: 1, y: -1, z: 0 },
-  { x: 0, y: -1, z: 1 },
   { x: -1, y: 0, z: 1 },
+  { x: 0, y: -1, z: 1 },
+  { x: 1, y: -1, z: 0 },
+  { x: 1, y: 0, z: -1 },
+  { x: 0, y: 1, z: -1 },
   { x: -1, y: 1, z: 0 },
 ];
 
@@ -48,7 +47,7 @@ export function direction(from, to) {
   return best;
 }
 
-export function roundCube(x, z) {
+function roundCube(x, z) {
   const y = -x - z;
   let rx = Math.round(x);
   const ry = Math.round(y);
