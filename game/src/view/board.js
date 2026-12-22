@@ -330,7 +330,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(pos);
     const k = this.kit[u.art];
     const sprite = this.add.sprite(0, 0, k.key, k.animated ? 0 : undefined).setScale(k.scale);
-    const shadow = this.add.ellipse(0, 0, u.boss ? 74 : 42, u.boss ? 34 : 20, 0x000000, 0.45);
+    const shadow = this.add.ellipse(0, 0, u.boss ? 60 : 34, u.boss ? 26 : 15, 0x000000, 0.25);
     const bar = this.add.graphics();
     const box = this.add.container(x, y, [shadow, sprite, bar]).setDepth(depthOf(pos) + 1);
     const piece = { box, at: { ...pos }, sprite, bar, u, k, top: (k.top - k.anchor[1]) * k.scale - 9, hp: u.hp, shield: u.shield };

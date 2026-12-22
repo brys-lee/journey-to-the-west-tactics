@@ -3,6 +3,7 @@
 // from the sample in game/src/story/. See docs/ASSETS.md.
 import { combine, pages, scenesAt } from '../story/script.js';
 import { drawFace } from './assets.js';
+import { cutOut } from './cutout.js';
 import { el } from './hud.js';
 
 const SAMPLE = 'game/src/story/black-wind-mountain.sample.json';
@@ -16,7 +17,7 @@ const BACKDROPS = {
   dawn: picture('dawn.jpg'),
   burning_temple: picture('burning_temple.png'),
 };
-const PORTRAITS = { guanyin: picture('guanyin.jpg') };
+const PORTRAITS = { guanyin: picture('guanyin.png') };
 const LETTER = 18; // milliseconds between letters
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,12 +61,14 @@ export class Story {
     // Fetched ahead, so that no one appears late to their own line.
     this.portraits = {};
     const cast = new Set(Object.values(this.story.scenes).flatMap((s) => s.lines.map((l) => l.who)));
-    for (const who of cast) {
+    await Promise.allSettled([...cast].map(async (who) => {
       const { portrait } = this.manifest.units?.[who] ?? {};
       const src = portrait ? `art/${portrait}` : PORTRAITS[who];
-      if (src) this.portraits[who] = el('img', { src, alt: '' });
-    }
-    await Promise.allSettled(Object.values(this.portraits).map((img) => img.decode()));
+      if (!src) return;
+      const img = el('img', { src });
+      await img.decode();
+      this.portraits[who] = cutOut(img);
+    }));
   }
 
   get manifest() {
@@ -122,7 +125,7 @@ export class Story {
   // Josh's portrait, or the character's battle picture until there is one.
   face(who) {
     if (this.portraits[who]) return this.portraits[who];
-    const canvas = el('canvas', { width: 256, height: 256 });
+    const canvas = el('canvas', { width: 256, height: 256, className: 'sprite' });
     drawFace(this.board, canvas, who);
     return canvas;
   }

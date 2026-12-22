@@ -84,7 +84,7 @@ Each file has 6 frames across and 2 rows. The top row goes behind the character 
 
 ### Portraits (optional)
 
-Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. On the story screens its edges fade out, so give it a nearly black background and keep the face near the middle.
+Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. The story screens cut the character out, so that no dark square shows. Either give the picture a clear background, or paint one plain dark colour behind the character with no glow, gradient or shadow, and the game removes it. The character should look to the right, and be cut off only by the left and bottom edges.
 
 ### The map
 
