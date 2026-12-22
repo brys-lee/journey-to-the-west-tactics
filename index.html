@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journey to the West Tactics</title>
+  <meta name="claude:search" content="A single-player turn-based tactics game played on an isometric hex map in a demon cave. Lead the Monkey King, Tripitaka, Pigsy, the White Dragon Horse and Sandy through three waves of demons and a boss. Dark fantasy pixel art, similar to Final Fantasy Tactics or XCOM.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+  <div id="board"></div>
+
+  <header id="top" hidden>
+    <div id="wave"><strong></strong><span></span></div>
+    <ol id="order" aria-label="Turn order, next to act first"></ol>
+    <nav>
+      <button id="mute" type="button">Sound on</button>
+      <button id="help" type="button">How to play</button>
+    </nav>
+  </header>
+
+  <footer id="bottom" hidden>
+    <section id="active"></section>
+    <section id="abilities" aria-label="Abilities"></section>
+    <button id="end" type="button">End turn <kbd>E</kbd></button>
+  </footer>
+
+  <div id="hint" role="status"></div>
+  <div id="tip" hidden></div>
+  <div id="banner" hidden></div>
+  <div id="dialogue" hidden>
+    <canvas width="128" height="128"></canvas>
+    <div><strong></strong><p></p><small>Click or press Space. Esc skips.</small></div>
+  </div>
+  <dialog id="panel"></dialog>
+
+  <script type="module" src="game/src/main.js"></script>
+</body>
+</html>
