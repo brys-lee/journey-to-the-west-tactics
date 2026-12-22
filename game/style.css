@@ -55,9 +55,14 @@ button:disabled kbd { color: inherit; }
 }
 #top > *, #bottom > * { pointer-events: auto; }
 #top { top: 0; justify-content: space-between; }
-#wave { min-width: 210px; }
-#wave strong { display: block; font-size: 19px; font-weight: 600; }
-#wave span { color: var(--ash); font-size: 15px; }
+#goals { position: relative; min-width: 210px; }
+#goals ul { position: absolute; top: 58px; left: 0; width: 300px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.35; text-shadow: 0 1px 3px #000; }
+#goals li { margin-bottom: 4px; padding-left: 20px; position: relative; }
+#goals li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 8px; height: 8px; border: 1px solid var(--gold); transform: rotate(45deg); }
+#goals .done { color: var(--ash); }
+#goals .done::before { background: var(--gold); }
+#goals strong { display: block; font-size: 19px; font-weight: 600; }
+#goals span { color: var(--ash); font-size: 15px; }
 #top nav { display: flex; gap: 8px; }
 #top nav button { padding: 5px 10px; font-size: 15px; white-space: nowrap; }
 
@@ -254,7 +259,8 @@ button:disabled kbd { color: inherit; }
   #basics { display: flex; }
   #basics button { padding: 8px; font-size: 15px; }
   #over { bottom: 200px; }
-  #wave { min-width: 0; }
+  #goals { min-width: 0; }
+  #goals ul { width: 210px; font-size: 14px; }
   #order li:nth-child(n + 5) { display: none; }
 }
 @media (max-width: 820px) {

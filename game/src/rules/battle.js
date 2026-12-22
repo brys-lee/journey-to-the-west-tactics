@@ -1,8 +1,8 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, ITEMS, SKILLS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS_PER_WAVE, DROP_CHANCE, LOOT, FINDS, MERIT_PER_WAVE, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, WAVES,
-  CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, WAVE_HEAL_FRACTION,
+  ABILITIES, UNITS, ITEMS, SKILLS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, BARRIER, SIGHT,
+  CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
 
@@ -17,12 +17,14 @@ function randomFrom(seed) {
 }
 
 export class Battle {
-  constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, waves: WAVES }) {
+  constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
     this.random = randomFrom(seed);
     this.units = [];
     this.now = 0;
-    this.wave = -1;
+    // Every camp is hidden, then awake once it is found, then beaten.
+    this.camps = place.camps.map((c) => ({ ...c, state: 'hidden' }));
+    this.barrier = new Set(place.barrier.map(key));
     this.active = null;
     this.result = null;
     this.count = 0;
@@ -45,7 +47,7 @@ export class Battle {
     return this.ground(h).sight === false;
   }
   walkable(h) {
-    return !!this.ground(h).walk;
+    return !!this.ground(h).walk && !this.barrier.has(key(h));
   }
   height(h) {
     return Number(this.place.heights[h.r][h.c]);
@@ -96,6 +98,20 @@ export class Battle {
   }
 
   // ---- movement ----
+
+  // Steps from everywhere to the nearest of these hexes, walking around rock, water and cliffs.
+  stepsTo(targets) {
+    const steps = new Map(targets.map((h) => [key(h), 0]));
+    const queue = [...targets];
+    for (const h of queue) {
+      for (const n of this.stepsFrom(h)) {
+        if (steps.has(key(n))) continue;
+        steps.set(key(n), steps.get(key(h)) + 1);
+        queue.push(n);
+      }
+    }
+    return steps;
+  }
 
   // Every hex the unit can stop on: Map of key -> { hex, cost, from }.
   // Zone of control: stepping next to an enemy ends the move there.
@@ -275,31 +291,30 @@ export class Battle {
   // ---- loot ----
 
   lootAt(h) {
-    return this.loot.find((l) => same(l.pos, h));
+    return this.loot.find((l) => !l.hidden && same(l.pos, h));
   }
 
   // Leaves a chest or pouch on a hex, unless something already lies there.
   leave(kind, pos) {
-    if (this.lootAt(pos)) return [];
+    if (this.loot.some((l) => same(l.pos, pos))) return [];
     const l = { id: ++this.count, kind, pos: { ...pos } };
     this.loot.push(l);
     return [{ t: 'loot', id: l.id, kind, pos: { ...pos } }];
   }
 
-  // Random chests, on hexes the heroes can walk to but have to go a little out of their way for.
+  // Random chests, spread over every hex the party could ever walk to. They stay unseen until someone comes near.
   hideChests() {
-    const events = [];
-    const heroes = this.alive('hero');
-    const reach = new Map(heroes.slice(0, 1).map((u) => [key(u.pos), u.pos]));
-    for (const h of reach.values()) for (const n of this.stepsFrom(h)) if (!reach.has(key(n))) reach.set(key(n), n);
-    for (let i = 0; i < CHESTS_PER_WAVE; i++) {
-      const spots = [...reach.values()].filter((h) => {
-        const near = Math.min(...heroes.map((u) => distance(u.pos, h)));
-        return this.tile(h) === '.' && !this.unitAt(h) && near >= 3 && near <= 12 && this.loot.every((l) => distance(l.pos, h) >= 4);
-      });
-      if (spots.length) events.push(...this.leave('chest', spots[Math.floor(this.random() * spots.length)]));
+    const { barrier } = this;
+    this.barrier = new Set();
+    const start = this.units[0].pos;
+    const spots = [...this.stepsTo([start]).keys()].map((k) => k.split(',').map(Number)).map(([c, r]) => ({ c, r }));
+    this.barrier = barrier;
+    for (let i = 0; i < CHESTS; i++) {
+      const free = spots.filter((h) => this.tile(h) === '.' && !barrier.has(key(h)) && distance(start, h) >= 4 && this.loot.every((l) => distance(l.pos, h) >= 4));
+      if (!free.length) break;
+      this.leave('chest', free[Math.floor(this.random() * free.length)]);
+      this.loot.at(-1).hidden = true;
     }
-    return events;
   }
 
   // Heroes pick up whatever they walk over. Hair clones have no pockets.
@@ -333,11 +348,105 @@ export class Battle {
   // ---- taking a turn ----
 
   start() {
-    return [...this.nextWave(), ...this.nextTurn()];
+    this.hideChests();
+    return this.nextTurn();
+  }
+
+  // With no demons about, the party walks together instead of taking turns.
+  get exploring() {
+    return !this.result && !this.alive('demon').length;
+  }
+
+  // The way for the party to walk to a hex, or null. It goes round black wind where it can.
+  route(from, to) {
+    if (!this.walkable(to)) return null;
+    const cost = (h) => (this.ground(h).cost ?? 1) + (this.ground(h).turn < 0 ? 4 : 0);
+    const seen = new Map([[key(from), { hex: from, cost: 0, from: null }]]);
+    const queue = [from];
+    while (queue.length) {
+      queue.sort((a, b) => seen.get(key(a)).cost - seen.get(key(b)).cost);
+      const h = queue.shift();
+      if (same(h, to)) break;
+      for (const n of this.stepsFrom(h)) {
+        const total = seen.get(key(h)).cost + cost(n);
+        if (total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
+        if (!seen.has(key(n))) queue.push(n);
+        seen.set(key(n), { hex: n, cost: total, from: key(h) });
+      }
+    }
+    const out = [];
+    for (let s = seen.get(key(to)); s?.from; s = seen.get(s.from)) out.unshift(s.hex);
+    return out.length ? out : null;
+  }
+
+  // Leads the whole party to a hex, stopping early when demons come into view.
+  travel(to) {
+    const lead = this.active;
+    const way = this.exploring && this.route(lead.pos, to);
+    if (!way) throw new Error("The party can't walk there");
+    const camps = this.camps.filter((c) => c.state === 'hidden').map((c) => this.stepsTo(c.units.map(([, pos]) => pos)));
+    const seen = way.findIndex((h) => camps.some((steps) => steps.get(key(h)) <= SIGHT));
+    const path = seen < 0 ? way : way.slice(0, seen + 1);
+    const end = path.at(-1);
+    const walks = [{ u: lead, path: [lead.pos, ...path] }];
+    // The others gather behind the leader, on the hexes just walked if there's room.
+    const behind = new Set([key(lead.pos), ...path.map(key)]);
+    const ahead = seen < 0 ? null : camps.find((steps) => steps.get(key(end)) <= SIGHT);
+    const party = this.alive('hero');
+    lead.pos = { ...end };
+    const taken = new Set([key(end)]);
+    const near = [...this.stepsTo([end])].filter(([, n]) => n > 0 && n < 9).map(([k, n]) => {
+      const [c, r] = k.split(',').map(Number);
+      const closer = ahead && ahead.get(k) < ahead.get(key(end)) ? 6 : 0;
+      return { hex: { c, r }, rank: n - (behind.has(k) ? 0.5 : 0) + closer + (this.ground({ c, r }).turn < 0 ? 9 : 0) };
+    }).sort((a, b) => a.rank - b.rank);
+    for (const u of party.filter((x) => x !== lead)) {
+      const { hex } = near.find((x) => !taken.has(key(x.hex)));
+      taken.add(key(hex));
+      walks.push({ u, path: [u.pos, ...(this.route(u.pos, hex) ?? [])] });
+      u.pos = { ...hex };
+    }
+    return [
+      { t: 'travel', walks: walks.map((w) => ({ uid: w.u.uid, path: w.path.slice(1) })) },
+      ...this.uncover(walks.flatMap((w) => w.path)),
+      ...walks.flatMap((w) => this.collect(w.u, w.path)),
+      ...(this.exploring ? [] : this.nextTurn()),
+    ];
+  }
+
+  // Finds the camps and chests near where heroes have been.
+  uncover(places = this.alive('hero').map((u) => u.pos)) {
+    const events = [];
+    for (const l of this.loot.filter((x) => x.hidden && places.some((h) => distance(h, x.pos) <= SIGHT))) {
+      l.hidden = false;
+      events.push({ t: 'loot', id: l.id, kind: l.kind, pos: { ...l.pos } });
+    }
+    const heroes = this.alive('hero');
+    for (const camp of this.camps.filter((c) => c.state === 'hidden')) {
+      const steps = this.stepsTo(camp.units.map(([, pos]) => pos));
+      if (!heroes.some((u) => steps.get(key(u.pos)) <= SIGHT)) continue;
+      // The first camp to be found starts a fight, so everyone's turns count from now.
+      if (this.exploring) for (const u of heroes) u.next = this.now + 1000 / this.stat(u, 'spd');
+      camp.state = 'awake';
+      events.push({ t: 'camp', id: camp.id });
+      for (const [id, pos] of camp.units) {
+        const u = this.add(id, pos);
+        u.camp = camp.id;
+        events.push(this.appear(u));
+      }
+    }
+    return events;
   }
 
   nextTurn() {
     const events = [];
+    if (this.exploring) {
+      // Whoever acted last leads the way, or the first hero still standing.
+      if (!(this.active?.side === 'hero' && this.active.hp > 0)) [this.active] = this.alive('hero');
+      this.moved = false;
+      this.acted = false;
+      return [{ t: 'explore' }];
+    }
     while (!this.result) {
       this.active = null;
       const u = this.order(1)[0];
@@ -373,7 +482,7 @@ export class Battle {
     const start = u.pos;
     u.pos = { ...to };
     this.moved = true;
-    return [{ t: 'move', uid: u.uid, path }, ...this.collect(u, [start, ...path])];
+    return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path])];
   }
 
   // Why the unit can't do one of the basic actions now, or null when it can.
@@ -422,7 +531,7 @@ export class Battle {
     const events = [{ t: 'ability', uid: u.uid, id, hex: { ...hex }, leap: !!a.leap, targets: hits.map((h) => h.target.uid) }];
     if (a.leap) {
       u.pos = { ...hex };
-      events.push(...this.collect(u, [hex]));
+      events.push(...this.uncover(), ...this.collect(u, [hex]));
     }
     if (a.summon) events.push(this.appear(this.add(a.summon, hex)));
     if (a.selfEffect) events.push(this.afflict(u, a.selfEffect));
@@ -519,50 +628,68 @@ export class Battle {
       u.enraged = true;
       u.status.frenzy = { turns: Infinity };
       events.push({ t: 'enrage', uid: u.uid });
-      for (const id of u.enrage.summons) events.push(this.appear(this.add(id, u.pos)));
+      for (const id of u.enrage.summons) {
+        const wolf = this.add(id, u.pos);
+        wolf.camp = u.camp;
+        events.push(this.appear(wolf));
+      }
     }
     return events;
   }
 
-  // Win, lose or bring on the next wave.
+  // Win, lose, or finish off a camp.
   settle() {
     if (this.result) return [];
     if (this.units.some((u) => u.boss && u.hp <= 0)) this.result = 'victory';
     else if (!this.alive('hero').some((u) => !u.summoned)) this.result = 'defeat';
     if (this.result) return [{ t: 'end', result: this.result }];
-    return this.alive('demon').length ? [] : this.nextWave();
+    return this.camps
+      .filter((c) => c.state === 'awake' && !this.alive('demon').some((u) => u.camp === c.id))
+      .flatMap((c) => this.beat(c));
   }
 
-  nextWave() {
-    const found = this.place.waves[this.wave]?.found;
-    this.wave++;
-    const w = this.place.waves[this.wave];
+  get sealsLeft() {
+    return this.camps.filter((c) => c.seal && c.state !== 'beaten').length;
+  }
+
+  beat(camp) {
+    camp.state = 'beaten';
+    this.merit += MERIT_PER_CAMP;
+    if (camp.found) this.bag.push(camp.found);
     const events = [];
-    if (this.wave > 0) {
-      this.merit += MERIT_PER_WAVE;
-      if (found) this.bag.push(found);
-      events.push({ t: 'reward', merit: MERIT_PER_WAVE, item: found });
+    if (this.exploring) events.push(...this.regroup());
+    events.push({ t: 'reward', camp: camp.id, merit: MERIT_PER_CAMP, item: camp.found });
+    if (camp.seal && !this.sealsLeft) {
+      this.barrier.clear();
+      events.push({ t: 'open' });
     }
-    events.push({ t: 'wave', index: this.wave, name: w.name, boss: !!w.boss });
-    if (this.wave > 0) {
-      // The fallen come back beside whoever is still up.
-      const standing = this.alive('hero').find((u) => !u.summoned).pos;
-      for (const u of this.units.filter((x) => x.side === 'hero' && !x.summoned)) {
-        if (u.hp <= 0) {
-          u.hp = Math.round(u.maxHp * REVIVE_FRACTION);
-          u.pos = { ...this.nearestFree(standing) };
-          u.next = this.now + 1000 / u.spd;
-          events.push({ t: 'revive', uid: u.uid, pos: { ...u.pos }, hp: u.hp });
-        } else {
-          const amount = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * WAVE_HEAL_FRACTION));
-          if (!amount) continue;
-          u.hp += amount;
-          events.push({ t: 'heal', uid: u.uid, amount, hp: u.hp });
-        }
+    return events;
+  }
+
+  // Once the fighting stops: the fallen get up, everyone catches their breath, and hair clones blow away.
+  regroup() {
+    const events = [];
+    const party = this.units.filter((u) => u.side === 'hero' && !u.summoned);
+    for (const u of this.alive('hero').filter((x) => x.summoned)) {
+      u.hp = 0;
+      events.push({ t: 'defeat', uid: u.uid });
+    }
+    const standing = party.find((u) => u.hp > 0).pos;
+    for (const u of party) {
+      u.cooldowns = {};
+      u.status = {};
+      u.shield = 0;
+      if (u.hp <= 0) {
+        u.hp = Math.round(u.maxHp * REVIVE_FRACTION);
+        u.pos = { ...this.nearestFree(standing) };
+        events.push({ t: 'revive', uid: u.uid, pos: { ...u.pos }, hp: u.hp });
+        continue;
       }
+      const amount = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * REGROUP_FRACTION));
+      if (!amount) continue;
+      u.hp += amount;
+      events.push({ t: 'heal', uid: u.uid, amount, hp: u.hp });
     }
-    for (const [id, pos] of w.units) events.push(this.appear(this.add(id, pos)));
-    events.push(...this.hideChests());
     return events;
   }
 }

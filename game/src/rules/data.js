@@ -1,4 +1,4 @@
-// Everything about the battle that you might want to tune: heroes, demons, abilities, map, waves.
+// Everything about the battle that you might want to tune: heroes, demons, abilities, map, demon camps.
 
 // Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking, high ground and critical hits.
 export const CRIT_MULTIPLIER = 1.5;
@@ -6,7 +6,7 @@ export const FLANK_MULTIPLIER = 1.25;
 export const BEHIND_MULTIPLIER = 1.5;
 export const HIGH_GROUND_MULTIPLIER = 1.15;
 export const REVIVE_FRACTION = 0.5;
-export const WAVE_HEAL_FRACTION = 0.2;
+export const REGROUP_FRACTION = 0.4;
 
 export const STATUS = {
   bind: { name: 'Bound', desc: "Can't move" },
@@ -139,6 +139,7 @@ export const ITEMS = {
   wolf_fang: { name: 'Wolf-Fang Charm', kind: 'treasure', stats: { str: 3 }, desc: 'Taken from the gate guards.' },
   elixir_gourd: { name: "Taoist's Elixir Gourd", kind: 'treasure', stats: { hp: 15, mag: 2 }, desc: 'Still half full.' },
   snakeskin_boots: { name: 'Snakeskin Boots', kind: 'treasure', stats: { spd: 2 }, desc: 'The Scholar will not be needing these.' },
+  scholars_fan: { name: "Scholar's Fan", kind: 'treasure', stats: { mag: 2, spi: 2 }, desc: 'One wave of it clears a room, or an argument.' },
 
   // Only found in chests and dropped by demons.
   tiger_sash: { name: 'Tiger-Skin Sash', kind: 'treasure', stats: { def: 3, str: 1 }, desc: 'Still smells of tiger.' },
@@ -151,9 +152,9 @@ export const ITEMS = {
 };
 export const FINDABLE = ['tiger_sash', 'cloud_boots', 'bronze_mirror', 'lucky_coin', 'cinnabar_brush', 'jade_amulet', 'thunder_drum'];
 
-// Loot lies on a hex until a hero walks over it. Chests turn up at random with every wave,
+// Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
 // and demons sometimes drop a pouch. The numbers after each find are its odds.
-export const CHESTS_PER_WAVE = 3;
+export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: { treasure: 50, iron: 25, peach: 15, merit: 10 } },
@@ -176,7 +177,7 @@ export const STARTING_ITEMS = {
 
 // Merit is shared by the party and spent on skills. Each skill costs 1.
 export const STARTING_MERIT = 2;
-export const MERIT_PER_WAVE = 3;
+export const MERIT_PER_CAMP = 3;
 
 // Two paths for each hero. A skill needs the one before it on the same path.
 // stats adds to the hero; ability adds to one of the hero's abilities (a minus cooldown is faster).
@@ -322,17 +323,24 @@ export const MAP = layer(' ', 0);
 export const HEIGHTS = layer('0', 1);
 
 export const HERO_START = {
-  monkey_king: spot(12, 28),
-  pigsy: spot(13, 27),
-  sandy: spot(11, 29),
-  white_dragon_horse: spot(10, 28),
-  tripitaka: spot(9, 29),
+  monkey_king: spot(7, 27),
+  pigsy: spot(8, 28),
+  sandy: spot(6, 28),
+  white_dragon_horse: spot(5, 27),
+  tripitaka: spot(4, 28),
 };
 
-// found: the treasure left behind when the wave is beaten.
-export const WAVES = [
-  { name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)], ['wolf_demon', spot(22, 24)]] },
-  { name: 'The Grey Wolf Taoist', found: 'elixir_gourd', units: [['grey_wolf_taoist', spot(28, 20)], ['wolf_demon', spot(26, 24)], ['wolf_demon', spot(30, 22)], ['snake_demon', spot(33, 21)], ['wolf_demon', spot(32, 22)]] },
-  { name: 'The White Snake Scholar', found: 'snakeskin_boots', units: [['white_snake_scholar', spot(31, 13)], ['snake_demon', spot(23, 15)], ['snake_demon', spot(36, 16)], ['wolf_demon', spot(27, 13)], ['wolf_demon', spot(34, 16)], ['wolf_demon', spot(23, 17)]] },
-  { name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
+// Where the demons wait. A camp stays hidden until a hero comes within SIGHT steps of anyone in it.
+// found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
+// the way to the throne. scene: the dialogue that plays when the camp is found.
+export const SIGHT = 6;
+export const CAMPS = [
+  { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
+  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
+  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, scene: 'wave2', units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
+  { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, scene: 'wave3', units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
+  { id: 'throne', name: 'The Black Wind Demon', boss: true, scene: 'boss', units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)]] },
 ];
+
+// A wall of black wind stands on these hexes until every leader with a seal is beaten.
+export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(33, 9), spot(34, 10)];

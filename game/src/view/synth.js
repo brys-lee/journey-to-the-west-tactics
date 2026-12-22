@@ -174,6 +174,16 @@ export const EFFECT_NAMES = Object.keys(EFFECTS);
 // ---- music: five-note scales, one number per half beat, 0 for a rest ----
 
 const TUNES = {
+  explore: {
+    tempo: 66, loop: true,
+    tune: [
+      62, 0, 0, 0, 69, 0, 0, 0, 67, 0, 65, 0, 62, 0, 0, 0, 60, 0, 0, 0, 65, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0,
+      69, 0, 0, 0, 72, 0, 0, 0, 74, 0, 72, 0, 69, 0, 0, 0, 67, 0, 0, 0, 65, 0, 67, 0, 62, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    bass: [38, 38, 36, 38, 41, 38, 43, 38],
+    drum: [0.35, 0, 0, 0, 0, 0, 0, 0],
+    flute: [[2, 72, 6], [3, 69, 8], [6, 74, 6], [7, 69, 8]],
+  },
   battle: {
     tempo: 92, loop: true,
     tune: [

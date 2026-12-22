@@ -35,21 +35,6 @@ function worth(battle, u, id, hex, from) {
   return total;
 }
 
-// Steps from everywhere to the nearest target, walking around rock, water and cliffs.
-function stepsTo(battle, targets) {
-  const steps = new Map(targets.map((t) => [key(t.pos), 0]));
-  const queue = targets.map((t) => t.pos);
-  while (queue.length) {
-    const h = queue.shift();
-    for (const n of battle.stepsFrom(h)) {
-      if (steps.has(key(n))) continue;
-      steps.set(key(n), steps.get(key(h)) + 1);
-      queue.push(n);
-    }
-  }
-  return steps;
-}
-
 export function chooseTurn(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
@@ -83,8 +68,15 @@ export function chooseTurn(battle) {
   }
 
   const quarry = enemies.filter((e) => e.uid === u.status.taunt?.by);
-  const steps = stepsTo(battle, quarry.length ? quarry : enemies);
+  const steps = battle.stepsTo((quarry.length ? quarry : enemies).map((e) => e.pos));
   const far = (h) => steps.get(key(h)) ?? Infinity;
   const closest = places.reduce((a, b) => (far(b) < far(a) ? b : a));
   return closest === u.pos ? {} : { move: closest };
+}
+
+// Where a computer-played party would walk next: the nearest camp it can reach.
+export function chooseWay(battle) {
+  const steps = battle.stepsTo([battle.active.pos]);
+  const spots = battle.camps.filter((c) => c.state === 'hidden').flatMap((c) => c.units.map(([, pos]) => pos)).filter((h) => steps.has(key(h)));
+  return spots.reduce((a, b) => (steps.get(key(b)) < steps.get(key(a)) ? b : a));
 }

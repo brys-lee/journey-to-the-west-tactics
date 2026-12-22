@@ -1,5 +1,5 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { BASICS, STATUS, WAVES } from '../rules/data.js';
+import { BASICS, STATUS } from '../rules/data.js';
 import { drawFace } from './assets.js';
 
 export const $ = (sel) => document.querySelector(sel);
@@ -64,17 +64,24 @@ export class Hud {
     $('#bottom').hidden = false;
   }
 
-  setWave(battle) {
-    const w = WAVES[battle.wave];
-    $('#wave strong').textContent = w.name;
+  // Where things stand, and what there is to do.
+  setGoals(battle) {
+    const fighting = battle.camps.filter((c) => c.state === 'awake');
     const left = battle.alive('demon').length;
-    $('#wave span').textContent = w.boss
-      ? 'Defeat the Black Wind Demon to win'
-      : `Wave ${battle.wave + 1} of ${WAVES.length - 1}, ${left} ${left === 1 ? 'demon' : 'demons'} left`;
+    $('#goals strong').textContent = fighting.map((c) => c.name).join(' and ') || 'Black Wind Mountain';
+    $('#goals span').textContent = fighting.length ? `${left} ${left === 1 ? 'demon' : 'demons'} left` : 'Exploring the cave';
+    const seals = battle.camps.filter((c) => c.seal);
+    const broken = seals.length - battle.sealsLeft;
+    const goals = [
+      [`Find and beat the seal keepers (${broken} of ${seals.length})`, !battle.sealsLeft],
+      [battle.sealsLeft ? 'Break through the black wind to the throne' : 'Take the cassock back from the Black Wind Demon', battle.result === 'victory'],
+      ...battle.camps.filter((c) => c.optional && c.state !== 'hidden').map((c) => [`Extra: clear ${c.name[0].toLowerCase()}${c.name.slice(1)}`, c.state === 'beaten']),
+    ];
+    $('#goals ul').replaceChildren(...goals.map(([text, done]) => el('li', { className: done ? 'done' : '', textContent: text })));
   }
 
   setOrder(battle) {
-    $('#order').replaceChildren(...battle.order(10).map((u) => {
+    $('#order').replaceChildren(...(battle.exploring ? [battle.active, ...battle.alive('hero').filter((u) => u !== battle.active)] : battle.order(10)).map((u) => {
       const face = el('canvas', { width: 48, height: 48 });
       drawFace(this.board, face, u.art);
       const li = el('li', { className: u.side, title: u.name }, face);
@@ -87,7 +94,7 @@ export class Hud {
     for (const li of document.querySelectorAll('#order li')) li.classList.toggle('lit', li.dataset.uid === String(uid));
   }
 
-  setActive(battle, { armed, yours }) {
+  setActive(battle, { armed, yours, leading }) {
     const u = battle.active;
     const statuses = statusLine(u);
     const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
@@ -95,12 +102,12 @@ export class Hud {
       el('h2', {}, u.name, el('small', { textContent: u.role })),
       healthBar(u),
       el('p', { textContent: healthText(u) }),
-      el('p', { textContent: yours ? `Can ${left}` : 'Taking its turn' }),
+      el('p', { textContent: leading ? 'Leading the party' : yours ? `Can ${left}` : 'Taking its turn' }),
       el('p', { textContent: statuses }),
     );
     $('#party-open').textContent = battle.merit ? `Party (${battle.merit} merit)` : 'Party';
     const basics = Object.entries(BASICS).map(([id, a]) => {
-      const reason = yours ? battle.basicBlocked(id) : 'Not your turn';
+      const reason = leading ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
       const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: a.key }));
       b.setAttribute('aria-disabled', !!reason);
       b.setAttribute('aria-pressed', armed === id);
@@ -229,23 +236,25 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
+      'While no demons are about, click anywhere to walk the whole party there. Demons and chests stay hidden until you come near. When you find demons, a fight starts and everyone takes turns.',
+      'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
-      'Open Party to see each hero\'s stats, items and skills. Every wave you beat earns merit to spend there.',
+      'Open Party to see each hero\'s stats, items and skills. Every demon camp you beat earns merit to spend there.',
       'Drag the map or use the arrow keys to look around. Point at odd ground, such as mushrooms or black wind, to see what it does.',
-      'Walk a hero over a chest to open it. Each wave hides new ones, and demons sometimes drop a pouch.',
-      'Fallen heroes come back with half health when the next wave arrives. You lose only if all five fall.',
+      'Walk a hero over a chest to open it. Demons sometimes drop a pouch.',
+      'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
     return this.panel(
       first ? 'Black Wind Mountain' : 'How to play',
       [
-        first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Fight through three waves of its followers, then take it back." }) : null,
+        first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Explore the cave, deal with its followers, then take it back." }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
-        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' back to whoever is acting, ', ' cancel, ', ' sound'][i]])),
+        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' centre the view, ', ' cancel, ', ' sound'][i]])),
       ].filter(Boolean),
       first ? 'Enter the cave' : 'Back to the battle',
     );

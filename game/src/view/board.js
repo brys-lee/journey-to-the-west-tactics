@@ -1,6 +1,6 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
-import { WAVES } from '../rules/data.js';
+import { BARRIER, CAMPS } from '../rules/data.js';
 import { key, distance } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint } from './terrain.js';
@@ -32,6 +32,7 @@ export class Board extends Phaser.Scene {
     this.onReady = onReady;
     this.pieces = new Map();
     this.loot = new Map();
+    this.wall = [];
   }
 
   preload() {
@@ -40,7 +41,7 @@ export class Board extends Phaser.Scene {
 
   create() {
     prepare(this);
-    const [, throne] = WAVES.at(-1).units[0];
+    const [, throne] = CAMPS.at(-1).units[0];
     // Most of the ground is one big picture under everything.
     const ground = document.createElement('canvas');
     ground.width = RIGHT - LEFT;
@@ -203,6 +204,29 @@ export class Board extends Phaser.Scene {
     this.loot.clear();
   }
 
+  // The wall of black wind across the way to the throne.
+  raiseWall() {
+    for (const w of this.wall) w.destroy();
+    this.wall = BARRIER.flatMap((h, n) => {
+      const { x, y } = centre(h);
+      const { key: name, image, anchor } = picture(this, 'cave_wind', 'wind');
+      return [-18, 0, 18].map((dx, i) => {
+        const wisp = this.add.image(x + dx, y + (i === 1 ? 6 : -4), name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setScale(1, 1.5).setDepth(depthOf(h) + 2);
+        this.tweens.add({ targets: wisp, x: wisp.x + 6, alpha: 0.55, duration: 700 + i * 160, delay: n * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        return wisp;
+      });
+    });
+  }
+
+  async dropWall() {
+    await this.lookAt(BARRIER[Math.floor(BARRIER.length / 2)]);
+    this.cameras.main.shake(400, 0.004);
+    this.wall.forEach((w) => this.tweens.killTweensOf(w));
+    await this.tween(this.wall, { alpha: 0, y: '-=60', duration: 900, ease: 'Quad.easeIn' });
+    for (const w of this.wall) w.destroy();
+    this.wall = [];
+  }
+
   // ---- units ----
 
   addPiece(u, pos) {
@@ -213,8 +237,7 @@ export class Board extends Phaser.Scene {
     const bar = this.add.graphics();
     const box = this.add.container(x, y, [shadow, sprite, bar]).setDepth(depthOf(pos) + 1);
     const piece = { box, at: { ...pos }, sprite, bar, u, k, top: (k.top - k.anchor[1]) * k.scale - 9, hp: u.hp, shield: u.shield };
-    // The two sides start out facing each other.
-    this.turn(piece, u.side === 'demon', u.side === 'hero');
+    this.turn(piece, u.side === 'demon', false);
     if (u.summoned) sprite.setTint(0xb8d8ff);
     this.pieces.set(u.uid, piece);
     this.idle(piece);
@@ -333,7 +356,20 @@ export class Board extends Phaser.Scene {
     this.tweens.add({ targets: t, y: t.y - 24, alpha: { from: 1, to: 0, delay: 500, duration: 400 }, duration: 900, onComplete: () => t.destroy() });
   }
 
-  async walk(p, path, onStep) {
+  // Standing units look towards the camera. They only turn their backs to walk or strike that way.
+  relax() {
+    for (const p of this.pieces.values()) this.turn(p, p.left, false);
+  }
+
+  // The whole party on the move, with the camera on whoever leads.
+  async march(walks, onStep) {
+    await Promise.all(walks.filter((w) => w.path.length).map(async ({ p, path }, i) => {
+      await this.wait(i * 90);
+      await this.walk(p, path, i ? null : onStep, 115);
+    }));
+  }
+
+  async walk(p, path, onStep, pace = 175) {
     if (p.k.animated) p.sprite.play(`${p.u.art}-move`);
     else this.still(p);
     for (const h of path) {
@@ -343,7 +379,7 @@ export class Board extends Phaser.Scene {
       onStep?.();
       this.lookAt(h, true);
       if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.left ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
-      await this.tween(p.box, { x, y, duration: 175 });
+      await this.tween(p.box, { x, y, duration: pace });
       p.box.setDepth(depthOf(h) + 1);
       p.at = { ...h };
     }

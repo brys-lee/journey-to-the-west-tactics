@@ -28,8 +28,8 @@ Add `?seed=3` to the address to get the same critical hits every time, which hel
 
 | File | What it does |
 | --- | --- |
-| `game/src/rules/data.js` | Heroes, demons, abilities, items, skills, loot, map and waves. Change numbers here |
-| `game/src/rules/battle.js` | The rules: turns, movement, damage, waves |
+| `game/src/rules/data.js` | Heroes, demons, abilities, items, skills, loot, map and demon camps. Change numbers here |
+| `game/src/rules/battle.js` | The rules: turns, movement, damage, exploring |
 | `game/src/rules/ai.js` | How demons choose what to do |
 | `game/src/view/` | Everything you see and hear |
 | `game/src/main.js` | Joins the rules to the screen |

@@ -4,7 +4,7 @@ import { UNITS, ABILITIES, MAP } from '../rules/data.js';
 import { ROWS, FRAMES, frameSize, feet, unitSheet, tile, loot } from './placeholders.js';
 
 const UNIT_ART = [...new Set(Object.entries(UNITS).map(([id, u]) => u.art ?? id))];
-const MUSIC = ['battle', 'boss', 'victory', 'defeat'];
+const MUSIC = ['explore', 'battle', 'boss', 'victory', 'defeat'];
 const SFX = [...new Set(Object.values(ABILITIES).map((a) => a.sfx)), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click', 'chest'];
 const RATES = { idle: 6, move: 12, attack: 12, ability: 10, hurt: 14, defeat: 8 };
 

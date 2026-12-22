@@ -61,10 +61,10 @@ export class Party {
       b.setAttribute('aria-pressed', h === u);
       return b;
     });
-    const close = el('button', { type: 'button', className: 'main', textContent: news ? 'On to the next wave' : 'Back to the battle', onclick: () => this.root.close() });
+    const close = el('button', { type: 'button', className: 'main', textContent: news ? 'Carry on' : 'Back to the battle', onclick: () => this.root.close() });
     this.root.replaceChildren(
       el('header', {},
-        el('div', {}, el('h1', { textContent: news ? 'Wave beaten' : 'Party' }), el('p', { textContent: news ? news.replace('Wave beaten. ', '') : `${battle.merit} merit to spend. Each skill costs 1, and beating a wave earns 3.` })),
+        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `${battle.merit} merit to spend. Each skill costs 1, and beating a demon camp earns 3.` })),
         close),
       el('nav', {}, ...tabs),
       el('div', { className: 'sheet' },
@@ -105,7 +105,7 @@ export class Party {
     };
     const bag = this.battle.bag.map((i) => `${ITEMS[i].name} (${bonus(ITEMS[i].stats)})`).join(', ');
     return [line(u.forged ? `Weapon, with ${u.forged} star iron` : 'Weapon', u.weapon, null, this.battle.weaponStats(u)), treasure(0), treasure(1),
-      el('p', { className: 'quiet', textContent: bag ? `In the shared bag: ${bag}.` : 'The shared bag is empty. Open chests and beat waves to find treasures.' })];
+      el('p', { className: 'quiet', textContent: bag ? `In the shared bag: ${bag}.` : 'The shared bag is empty. Open chests and beat demon camps to find treasures.' })];
   }
 
   tree(u) {

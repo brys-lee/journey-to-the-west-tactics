@@ -56,7 +56,7 @@ export class Sound {
     if (this.playing === name) return;
     this.track?.stop();
     this.playing = name;
-    const loop = name === 'battle' || name === 'boss';
+    const loop = ['explore', 'battle', 'boss'].includes(name);
     if (this.has(`music-${name}`)) {
       this.track = this.board.sound.add(`music-${name}`, { loop, volume: MUSIC_VOLUME });
       this.track.play();

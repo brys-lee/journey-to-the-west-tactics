@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BASICS, FINDS, GROUND, ITEMS, LOOT, STATUS } from './rules/data.js';
+import { ABILITIES, BASICS, CAMPS, FINDS, GROUND, ITEMS, LOOT, STATUS } from './rules/data.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
@@ -20,7 +20,7 @@ class Game {
     this.hud = new Hud(board, {
       arm: (id) => this.arm(id),
       basic: (id) => this.basic(id),
-      end: () => this.endTurn(),
+      end: () => this.pass(),
       mute: () => this.hud.setMuted(this.sound.toggle()),
     });
     this.party = new Party(board, {
@@ -83,6 +83,7 @@ class Game {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
       this.battle = new Battle(seed);
       for (const u of this.battle.units) this.board.addPiece(u, u.pos);
+      this.board.raiseWall();
       this.board.look(centre(this.battle.units[0].pos));
       this.hud.show();
       await this.story.play('intro');
@@ -98,7 +99,9 @@ class Game {
   async loop() {
     const { battle } = this;
     while (!battle.result) {
-      if (battle.active.side === 'hero') {
+      if (battle.exploring) {
+        await this.lead();
+      } else if (battle.active.side === 'hero') {
         await this.playerTurn();
       } else {
         this.draw();
@@ -107,8 +110,34 @@ class Game {
         if (plan.move) await this.play(battle.move(plan.move));
         if (plan.ability) await this.play(battle.act(plan.ability, plan.hex));
       }
-      if (!battle.result) await this.play(battle.endTurn());
+      if (!battle.result && !this.led) await this.play(battle.endTurn());
+      this.led = false;
     }
+  }
+
+  // ---- exploring ----
+
+  // With no demons about, a click walks the whole party there.
+  get leading() {
+    return this.yours && !!this.battle?.exploring;
+  }
+
+  async lead() {
+    this.sound.music('explore');
+    await this.playerTurn();
+    this.led = true;
+  }
+
+  async walkTo(hex) {
+    const { battle } = this;
+    if (!battle.route(battle.active.pos, hex)) {
+      this.hud.hint("The party can't get there.");
+      return;
+    }
+    this.yours = false;
+    this.draw();
+    await this.play(battle.travel(hex));
+    this.finishTurn();
   }
 
   // ---- the player's turn ----
@@ -122,8 +151,12 @@ class Game {
     });
   }
 
+  // The player's own way to end a turn. There are no turns while exploring.
+  pass() {
+    if (this.yours && !this.leading) this.endTurn();
+  }
+
   endTurn() {
-    if (!this.yours) return;
     this.yours = false;
     this.armed = null;
     this.draw();
@@ -143,7 +176,7 @@ class Game {
   }
 
   arm(id) {
-    if (!this.yours) return;
+    if (!this.yours || this.leading) return;
     if (id && (this.battle.acted || !this.battle.ready(this.battle.active, id))) return;
     // Pressing a self-targeted ability twice uses it.
     if (id && id === this.armed && ABILITIES[id].target === 'self') {
@@ -157,7 +190,7 @@ class Game {
 
   // Moving again needs a hex to be picked; the others happen at once.
   basic(id) {
-    if (!this.yours || this.battle.basicBlocked(id)) return;
+    if (!this.yours || this.leading || this.battle.basicBlocked(id)) return;
     if (id !== 'again') {
       this.doing(this.battle.basic(id));
       return;
@@ -188,6 +221,10 @@ class Game {
   click() {
     if (!this.yours || !this.hover) return;
     const { battle, hover } = this;
+    if (this.leading) {
+      this.walkTo(hover);
+      return;
+    }
     const aim = this.aim(hover);
     if (aim) {
       if (aim.reason) this.hud.hint(aim.reason);
@@ -210,7 +247,7 @@ class Game {
     if (e.code === 'KeyP') this.openParty();
     if (e.code === 'KeyC' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     if (e.code === 'KeyM') this.hud.setMuted(this.sound.toggle());
-    if (e.code === 'KeyE') this.endTurn();
+    if (e.code === 'KeyE') this.pass();
     if (e.code === 'Escape') this.arm(null);
     const basic = Object.keys(BASICS).find((id) => e.code === `Key${BASICS[id].key}`);
     if (basic) this.basic(basic);
@@ -225,15 +262,15 @@ class Game {
 
   draw() {
     const { battle, board, hud, hover, yours, armed } = this;
-    if (!battle || battle.wave < 0) return;
+    if (!battle || !battle.active) return;
     const u = battle.active;
-    hud.setWave(battle);
+    hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.wave, battle.merit].join();
+    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.alive().length, battle.merit].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
-      hud.setActive(battle, { armed, yours });
+      hud.setActive(battle, { armed, yours: yours && !this.leading, leading: this.leading });
     }
 
     const marks = { active: u.hp > 0 ? u.pos : null };
@@ -241,7 +278,9 @@ class Game {
     let hit = null;
     let reason = null;
     let path = null;
-    if (yours) {
+    if (this.leading) {
+      if (hover) path = battle.route(u.pos, hover);
+    } else if (yours) {
       if (armed && armed !== 'again') {
         const a = battle.ability(u, armed);
         marks.range = a.target === 'self'
@@ -276,8 +315,10 @@ class Game {
     const { battle, armed, hover } = this;
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
+    if (hover && battle.barrier.has(key(hover))) return 'A wall of black wind. Beat both seal keepers to bring it down.';
     const ground = !armed && hover && !battle.unitAt(hover) && GROUND[battle.tile(hover)];
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
+    if (this.leading) return 'Click anywhere to lead the party there.';
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];
@@ -379,17 +420,27 @@ class Game {
         await board.wait(500);
         sound.play('heal');
         const found = e.item ? ` and found the ${ITEMS[e.item].name}` : '';
-        await this.openParty(`Wave beaten. You earned ${e.merit} merit${found}.`);
-      } else if (e.t === 'wave') {
-        await board.wait(300);
-        sound.music(e.boss ? 'boss' : 'battle');
+        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. You earned ${e.merit} merit${found}.`);
+      } else if (e.t === 'travel') {
+        await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
+      } else if (e.t === 'camp') {
+        const camp = CAMPS.find((c) => c.id === e.id);
+        board.relax();
+        sound.music(camp.boss ? 'boss' : 'battle');
         sound.play('wave');
-        hud.setWave(battle);
-        await hud.banner(e.name, e.boss ? 'The last fight' : `Wave ${e.index + 1}`);
-        if (e.index > 0) await this.story.play(e.boss ? 'boss' : `wave${e.index + 1}`);
+        hud.setGoals(battle);
+        await board.lookAt(camp.units[0][1]);
+        await hud.banner(camp.name, camp.boss ? 'The last fight' : camp.seal ? 'Holds a seal' : 'You have been seen');
+        if (camp.scene) await this.story.play(camp.scene);
+      } else if (e.t === 'open') {
+        sound.play('wind');
+        await board.dropWall();
+        hud.setGoals(battle);
+        await hud.banner('The black wind falls', 'The way to the throne is open');
       }
     }
     board.refresh();
+    board.relax();
     await board.gliding;
     if (events.length) await board.wait(events.some((e) => e.t === 'damage') ? 350 : 60);
   }

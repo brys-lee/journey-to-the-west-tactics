@@ -52,13 +52,15 @@ Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it.
 
 ### The map
 
-The camera looks down from higher than in `art/previews/cave_scene.png`, and the map is a diamond with height steps. A hex top is 64 wide and **40** tall on screen.
+The camera looks down from higher than in `art/previews/cave_scene.png`, and the map is a cave with height steps. A hex top is 64 wide and **40** tall on screen.
 
 - The 64 x 32 tiles still work. The game stretches the top face from 32 to 40 tall, and paints the rock sides itself.
 - Neighbouring hexes sit 48 across and 20 down, or 40 straight down. Each height level lifts a hex by 13.
-- Used now: `cave_floor_1` to `4`, `cave_floor_cracked`, `cave_moss`, `cave_bones`, `cave_dais`, `cave_water_1` and `2`, `cave_stalagmite_1` and `2`, `cave_pillar`, `cave_brazier`, `cave_furnace`.
+- Used now: `cave_floor_1` to `4`, `cave_floor_cracked`, `cave_moss`, `cave_bones`, `cave_dais`, `cave_water_1` and `2`, `cave_stalagmite_1` and `2`, `cave_pillar`, `cave_brazier`, `cave_furnace`, `cave_rubble`, `cave_wind_vent`, `cave_wind`.
 - Needed, under `props` in the manifest: `chest` (a treasure chest) and `pouch` (a small bag that a demon drops). Same 64 x 96 size and `[32, 64]` anchor as the other props.
-- Not used yet: `cave_rubble`, `cave_chasm`, `cave_wind_vent`, `cave_wind`, `cave_ledge`, `cave_wall_1` and `2`.
+- Not used yet: `cave_chasm`, `cave_ledge`, `cave_wall_1` and `2`.
+
+- Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
 
 ## Dialogue: `story/black-wind-mountain.json`
 
@@ -79,10 +81,10 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 
 | Scene | When it plays |
 | --- | --- |
-| `intro` | Before the first wave |
-| `wave2` | When the Grey Wolf Taoist arrives |
-| `wave3` | When the White Snake Scholar arrives |
-| `boss` | When the Black Wind Demon arrives |
+| `intro` | On entering the cave |
+| `wave2` | When the party finds the Grey Wolf Taoist |
+| `wave3` | When the party finds the White Snake Scholar |
+| `boss` | When the party reaches the Black Wind Demon |
 | `enrage` | When the boss falls to half health |
 | `victory` | After winning |
 | `defeat` | After losing |
@@ -91,7 +93,7 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
-- **Music**, `sound/music/<name>.mp3`: `battle` and `boss` loop. `victory` and `defeat` play once.
+- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 
 | Name | Heard when |
@@ -101,7 +103,7 @@ Everything is MP3. Only use sound that is free to share, and keep a list of wher
 | `hurt`, `crit` | A blow lands, normal or critical |
 | `defeat` | Someone falls |
 | `step` | Each hex walked |
-| `wave` | A new wave arrives |
+| `wave` | A demon camp is found |
 | `click` | An ability is picked |
 | `chest` | A chest or pouch is opened |
 

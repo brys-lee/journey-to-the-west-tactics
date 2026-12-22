@@ -22,7 +22,7 @@ test('music plays throughout, and loops without a click', () => {
     assert.ok(s.every(Number.isFinite), n);
     assert.ok(loudest(s) <= 1, n);
   }
-  for (const n of ['battle', 'boss']) {
+  for (const n of ['explore', 'battle', 'boss']) {
     const s = music(n);
     assert.ok(s.length > RATE * 25);
     for (let i = 0; i + RATE * 2 <= s.length; i += RATE * 2) assert.ok(loudest(s.subarray(i, i + RATE * 2)) > 0.1, `${n} is silent at ${i / RATE}s`);

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
-import { chooseTurn } from '../src/rules/ai.js';
-import { SKILLS, ABILITIES, UNITS, MAP, HEIGHTS, WAVES, HERO_START } from '../src/rules/data.js';
+import { chooseTurn, chooseWay } from '../src/rules/ai.js';
+import { SKILLS, ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { GROUND } from '../src/rules/data.js';
 import { key, neighbours, distance, direction } from '../src/rules/hex.js';
 
@@ -37,15 +37,20 @@ const YARD = {
     '5322100000000',
   ],
   start: Object.fromEntries(Object.keys(HERO_START).map((id) => [id, { c: 8, r: 8 }])),
-  waves: WAVES.map((w) => ({ ...w, units: w.units.map(([id], i) => [id, { c: 2 + i, r: 2 }]) })),
+  camps: [
+    { id: 'here', name: 'Here', found: 'wolf_fang', units: [] },
+    { id: 'there', name: 'There', seal: true, units: [['wolf_demon', { c: 11, r: 10 }]] },
+  ],
+  barrier: [],
 };
 
 // A battle holding only the units a test needs, with the first one about to act.
 function arena(...units) {
   const b = new Battle(1, YARD);
   b.units = [];
-  b.wave = 0;
   const made = units.map(([id, c, r]) => b.add(id, { c, r }));
+  b.camps[0].state = 'awake';
+  for (const u of made) if (u.side === 'demon') u.camp = 'here';
   b.active = made[0];
   b.moved = b.acted = false;
   return [b, ...made];
@@ -68,6 +73,7 @@ test('every letter on the map is known, and every unit starts on floor it can wa
   assert.equal(HEIGHTS.length, MAP.length);
   for (const ch of MAP.join('')) assert.ok(GROUND[ch], ch);
   const b = new Battle(1);
+  b.barrier.clear();
   const seen = new Set([key(HERO_START.tripitaka)]);
   const queue = [HERO_START.tripitaka];
   while (queue.length) {
@@ -78,7 +84,7 @@ test('every letter on the map is known, and every unit starts on floor it can wa
       }
     }
   }
-  const starts = [...Object.values(HERO_START), ...WAVES.flatMap((w) => w.units.map(([, pos]) => pos))];
+  const starts = [...Object.values(HERO_START), ...CAMPS.flatMap((w) => w.units.map(([, pos]) => pos))];
   for (const s of starts) assert.ok(seen.has(key(s)), key(s));
 });
 
@@ -89,6 +95,7 @@ test('every unit only has abilities that exist', () => {
 test('the fastest unit acts first and fast units act more often', () => {
   const b = new Battle(1);
   b.start();
+  while (b.exploring) b.travel(chooseWay(b));
   assert.equal(b.active.id, 'monkey_king');
   const order = b.order(60).map((u) => u.id);
   const turns = (id) => order.filter((x) => x === id).length;
@@ -187,17 +194,49 @@ test('instead of attacking, a unit can move again, rest or fortify', () => {
   assert.equal(b3.stat(hero3, 'def'), def + 8, 'still up while the demons act');
 });
 
-test('each wave hides chests that heroes can walk to', () => {
+test('chests are hidden all over the cave until someone comes near', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const b = new Battle(seed);
     const events = b.start();
-    assert.equal(b.loot.length, 3);
-    assert.equal(events.filter((e) => e.t === 'loot').length, 3);
-    for (const l of b.loot) {
-      assert.ok(b.walkable(l.pos) && !b.unitAt(l.pos));
-      assert.ok(b.stepsFrom(l.pos).length > 0);
-    }
+    assert.equal(b.loot.length, 9);
+    assert.ok(!events.some((e) => e.t === 'loot'));
+    const [chest] = b.loot;
+    assert.ok(b.walkable(chest.pos) && b.stepsFrom(chest.pos).length > 0);
+    assert.equal(b.lootAt(chest.pos), undefined);
+    assert.ok(b.uncover([chest.pos]).some((e) => e.t === 'loot' && e.id === chest.id));
+    assert.equal(b.lootAt(chest.pos), chest);
   }
+});
+
+test('the party walks together until it finds a camp, and then a fight starts', () => {
+  const b = new Battle(1);
+  b.start();
+  assert.ok(b.exploring);
+  const start = b.active.pos;
+  const calm = b.stepsFrom(start).at(-1);
+  b.travel(calm);
+  assert.deepEqual(b.active.pos, calm);
+  for (const u of b.alive('hero')) assert.ok(distance(u.pos, calm) <= 3, u.id);
+  assert.ok(b.exploring);
+  const events = b.travel(b.camps[0].units[0][1]);
+  assert.ok(events.some((e) => e.t === 'camp' && e.id === 'gate'));
+  assert.equal(b.alive('demon').length, CAMPS[0].units.length);
+  assert.ok(!b.exploring);
+  assert.throws(() => b.travel(start));
+});
+
+test('black wind bars the throne until both seals are broken', () => {
+  const b = new Battle(1);
+  b.start();
+  const throne = CAMPS.at(-1).units[0][1];
+  const reach = () => b.stepsTo([b.active.pos]).has(key(throne));
+  assert.ok(BARRIER.length && !reach());
+  const seals = b.camps.filter((c) => c.seal);
+  assert.equal(seals.length, 2);
+  assert.ok(!b.beat(seals[0]).some((e) => e.t === 'open'));
+  assert.ok(!reach());
+  assert.ok(b.beat(seals[1]).some((e) => e.t === 'open'));
+  assert.ok(reach());
 });
 
 test('heroes pick up what they walk over, and each kind of find helps', () => {
@@ -307,14 +346,14 @@ test('a shield soaks damage before health', () => {
   assert.equal(hero.shield, 0);
 });
 
-test('clearing a wave brings the next one and revives the fallen at half health', () => {
+test('beating a camp earns a reward, revives the fallen at half health and goes back to exploring', () => {
   const [b, , pigsy, wolf] = arena(['monkey_king', 3, 5], ['pigsy', 2, 4], ['wolf_demon', 4, 5]);
   b.hurt(pigsy, 999);
   wolf.hp = 1;
   const events = b.act('staff', wolf.pos);
-  assert.ok(events.some((e) => e.t === 'wave' && e.index === 1));
+  assert.ok(events.some((e) => e.t === 'reward' && e.item === 'wolf_fang'));
+  assert.ok(b.exploring);
   assert.equal(pigsy.hp, pigsy.maxHp / 2);
-  assert.equal(b.alive('demon').length, WAVES[1].units.length);
 });
 
 test('beating the boss wins even with minions left; losing all heroes loses even with a clone left', () => {
@@ -349,6 +388,10 @@ test('a hundred computer-played battles all finish, with no two units on one hex
     b.start();
     for (let n = 0; !b.result; n++) {
       assert.ok(n < 1000, `seed ${seed} never ends`);
+      if (b.exploring) {
+        b.travel(chooseWay(b));
+        continue;
+      }
       const plan = chooseTurn(b);
       if (plan.move) b.move(plan.move);
       if (plan.ability) b.act(plan.ability, plan.hex);
