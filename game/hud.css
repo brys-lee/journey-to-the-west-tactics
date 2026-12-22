@@ -18,10 +18,12 @@
   image-rendering: pixelated;
 }
 :is(#top, #bottom) button:hover:not(:disabled, [aria-disabled="true"]) { border-image-source: var(--plate-over); }
-:is(#top, #bottom) button[aria-pressed="true"]:not(#party-open),
-:is(#top, #bottom) button[aria-pressed="true"]:hover { color: var(--deep); border-image-source: var(--plate-on); }
-:is(#top, #bottom) button[aria-pressed="true"] :is(b, strong, span, small) { color: inherit; }
-:is(#top, #bottom) button[aria-pressed="true"] kbd { color: var(--light); background: var(--deep); }
+/* A card keeps its colour whatever happens to it: pointing lights the border, choosing it makes that border thick. */
+#abilities button[aria-pressed="true"] { border-image-source: var(--plate-over); box-shadow: 0 0 0 3px var(--light), 0 0 16px var(--light); }
+:is(#top, #basics) button[aria-pressed="true"]:not(#party-open),
+:is(#top, #basics) button[aria-pressed="true"]:hover { color: var(--deep); border-image-source: var(--plate-on); }
+:is(#top, #basics) button[aria-pressed="true"] :is(b, strong, span, small) { color: inherit; }
+:is(#top, #basics) button[aria-pressed="true"] kbd { color: var(--light); background: var(--deep); }
 :is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) { color: #a9a3b4; border-image-source: var(--plate-off); }
 :is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) :is(b, strong, span, small) { color: inherit; }
 :is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) kbd { color: #a9a3b4; background: rgb(0 0 0 / .35); box-shadow: none; }
@@ -91,7 +93,7 @@
 #basics #favour.full kbd { color: var(--light); background: var(--deep); }
 #basics #favour[aria-pressed="true"] { outline: 0; box-shadow: 0 0 0 3px #fff; }
 #end:not(:disabled) { color: var(--deep); background: none; border-image-source: var(--plate-on); }
-#end:not(:disabled):hover { filter: brightness(1.12); }
+#basics :is(#end:not(:disabled), #favour.full):hover:not([aria-disabled="true"]) { border-image-source: var(--plate-on); box-shadow: 0 0 0 3px #fff; }
 #end:not(:disabled) kbd { color: var(--light); background: var(--deep); }
 
 /* Words over the map */

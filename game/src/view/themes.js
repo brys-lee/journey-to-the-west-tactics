@@ -71,12 +71,12 @@ const plate = (body, top, low) => button(body, top, low).map((row) => row + row.
 // Writes the variables for every theme into the page.
 export function paintThemes() {
   const css = Object.entries(THEMES).map(([id, t]) => {
-    const colours = { o: BLACK, l: t.light, e: t.edge, m: t.mid, d: t.deep, h: mix(t.mid, t.light, 0.22), s: mix(t.edge, BLACK, 0.45), t: mix(t.mid, t.light, 0.4), u: mix(t.mid, BLACK, 0.45), g: mix(t.deep, '#5a5668', 0.3), k: mix(t.deep, BLACK, 0.35) };
+    const colours = { o: BLACK, l: t.light, e: t.edge, m: t.mid, d: t.deep, s: mix(t.edge, BLACK, 0.45), t: mix(t.mid, t.light, 0.4), u: mix(t.mid, BLACK, 0.45), g: mix(t.deep, '#5a5668', 0.3), k: mix(t.deep, BLACK, 0.35) };
     const values = {
       deep: t.deep, mid: t.mid, edge: t.edge, light: t.light, glow: t.glow,
       frame: draw(whole(FRAME), colours),
       plate: draw(plate('m', 't', 'u'), colours),
-      'plate-over': draw(plate('h', 'l', 'u'), colours),
+      'plate-over': draw(plate('m', 'l', 'l'), colours),
       'plate-on': draw(plate('l', 'l', 'e'), colours),
       'plate-off': draw(plate('g', 'g', 'k'), colours),
       trim: draw(TRIMS[t.trim], colours),
