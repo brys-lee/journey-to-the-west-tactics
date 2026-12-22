@@ -68,7 +68,7 @@ export function paint(g, h, art, x, y) {
         for (let d = 5; d < depth; d++) {
           const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
           const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
-          g.fillStyle = `rgb(${(foam ? [92, 158, 168] : [20, 58 + (streak & 3) * 5, 74]).map((v) => Math.round(Math.max(5, v * fade))).join()})`;
+          g.fillStyle = `rgb(${(foam ? [255, 208, 103] : [206 - (streak & 3) * 14, 74 + (streak & 3) * 9, 24]).map((v) => Math.round(Math.max(5, v * fade))).join()})`;
           g.fillRect(x + dx, top + d, 1, 1);
         }
         continue;
