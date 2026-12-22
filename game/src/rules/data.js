@@ -73,6 +73,23 @@ export const ABILITIES = {
     desc: 'Slows the target and every demon beside it for 2 turns.',
     use: 'You want the demons to act half as often, above all the boss.' },
 
+  // Learned from the skill web.
+  sixarms: { name: 'Three Heads, Six Arms', target: 'self', radius: 1, hits: 'enemy', range: 0, stat: 'str', power: 8, selfEffect: { type: 'frenzy', turns: 3 }, cooldown: 5, anim: 'ability', sfx: 'roar',
+    desc: 'Strike every demon next to you, then hit much harder for 3 turns.',
+    use: 'A long fight is starting, or the boss is in reach.' },
+  mantra: { name: 'Mantra of Mercy', target: 'self', radius: 2, hits: 'ally', range: 0, heal: 14, cooldown: 4, anim: 'ability', sfx: 'heal',
+    desc: 'Heals every hero within 2 hexes.',
+    use: 'Several heroes near you are hurt.' },
+  feast: { name: 'Feast', target: 'self', range: 0, heal: 45, cooldown: 4, anim: 'ability', sfx: 'heal',
+    desc: 'Eat something from the bag and recover a great deal of health.',
+    use: 'Pigsy is below half health and still has demons to hold.' },
+  tidalwave: { name: 'Tidal Wave', target: 'enemy', range: 4, radius: 2, hits: 'enemy', stat: 'mag', power: 5, effect: { type: 'slow', turns: 1 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: 'Crashes over everything within 2 hexes of the target and slows it.',
+    use: 'A whole camp is coming at you.' },
+  skullstorm: { name: 'Storm of Skulls', target: 'enemy', range: 4, stat: 'str', power: 16, effect: { type: 'poison', turns: 2 }, cooldown: 3, anim: 'attack', sfx: 'wind',
+    desc: 'Nine skulls fly at one demon and leave it poisoned.',
+    use: 'You need to hurt someone you can\'t reach.' },
+
   bite: { name: 'Bite', target: 'enemy', range: 1, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
   spit: { name: 'Venom Spit', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', desc: '' },
   cinder: { name: 'Cinder Talisman', target: 'enemy', range: 4, stat: 'mag', power: 7, anim: 'attack', sfx: 'fire', desc: '' },
@@ -175,74 +192,9 @@ export const STARTING_ITEMS = {
   sandy: ['crescent_spade', 'skull_necklace'],
 };
 
-// Merit is shared by the party and spent on skills. Each skill costs 1.
-export const STARTING_MERIT = 2;
-export const MERIT_PER_CAMP = 3;
-
-// Two paths for each hero. A skill needs the one before it on the same path.
-// stats adds to the hero; ability adds to one of the hero's abilities (a minus cooldown is faster).
-export const SKILLS = {
-  monkey_king: [
-    { name: 'Way of the Staff', skills: [
-      { id: 'heavy_staff', name: 'Heavier Staff', desc: 'Golden Staff does 3 more damage.', ability: { staff: { power: 3 } } },
-      { id: 'quick_sweep', name: 'Quick Sweep', desc: 'Staff Sweep recovers 1 turn sooner.', ability: { sweep: { cooldown: -1 } } },
-      { id: 'fiery_eyes', name: 'Fiery Eyes', desc: '+15% chance of a critical hit.', stats: { crit: 0.15 } },
-    ] },
-    { name: 'Way of the Cloud', skills: [
-      { id: 'cloud_step', name: 'Cloud Step', desc: 'Moves 1 hex further.', stats: { move: 1 } },
-      { id: 'thunder_landing', name: 'Thunder Landing', desc: 'Cloud Somersault does 5 more damage.', ability: { somersault: { power: 5 } } },
-      { id: 'many_hairs', name: 'Many Hairs', desc: 'Hair Clone recovers 2 turns sooner.', ability: { clone: { cooldown: -2 } } },
-    ] },
-  ],
-  tripitaka: [
-    { name: 'Path of Mercy', skills: [
-      { id: 'deep_prayer', name: 'Deeper Prayer', desc: 'Healing Prayer restores 8 more health.', ability: { heal: { heal: 8 } } },
-      { id: 'far_blessing', name: 'Far Blessing', desc: 'Healing Prayer reaches 2 hexes further.', ability: { heal: { range: 2 } } },
-      { id: 'serenity', name: 'Serenity', desc: '+12 Health and +3 Spirit.', stats: { hp: 12, spi: 3 } },
-    ] },
-    { name: 'Path of Scripture', skills: [
-      { id: 'bright_sutra', name: 'Brighter Sutra', desc: 'Sutra Light does 4 more damage.', ability: { sutra: { power: 4 } } },
-      { id: 'firm_binding', name: 'Firm Binding', desc: 'Binding Sutra recovers 1 turn sooner.', ability: { binding: { cooldown: -1 } } },
-      { id: 'swift_reading', name: 'Swift Reading', desc: '+2 Speed.', stats: { spd: 2 } },
-    ] },
-  ],
-  pigsy: [
-    { name: 'Path of Appetite', skills: [
-      { id: 'thick_hide', name: 'Thick Hide', desc: '+3 Defence.', stats: { def: 3 } },
-      { id: 'second_helping', name: 'Second Helping', desc: '+25 Health.', stats: { hp: 25 } },
-      { id: 'louder_boast', name: 'Louder Boast', desc: "Marshal's Boast recovers 1 turn sooner.", ability: { boast: { cooldown: -1 } } },
-    ] },
-    { name: 'Path of the Marshal', skills: [
-      { id: 'sharp_teeth', name: 'Sharpened Teeth', desc: 'Nine-Tooth Rake does 4 more damage.', ability: { rake: { power: 4 } } },
-      { id: 'deep_furrow', name: 'Deeper Furrow', desc: 'Furrow the Earth does 8 more damage.', ability: { charge: { power: 8 } } },
-      { id: 'heavenly_drill', name: 'Heavenly Drill', desc: '+2 Speed.', stats: { spd: 2 } },
-    ] },
-  ],
-  white_dragon_horse: [
-    { name: 'Path of the River', skills: [
-      { id: 'strong_current', name: 'Strong Current', desc: 'Water Bolt does 4 more damage.', ability: { water: { power: 4 } } },
-      { id: 'long_reach', name: 'Long Reach', desc: 'Water Bolt reaches 1 hex further.', ability: { water: { range: 1 } } },
-      { id: 'swift_hooves', name: 'Swift Hooves', desc: 'Moves 1 hex further.', stats: { move: 1 } },
-    ] },
-    { name: 'Path of the Flame', skills: [
-      { id: 'hot_flame', name: 'Hotter Flame', desc: 'Dragon Fire does 4 more damage.', ability: { dragonfire: { power: 4 } } },
-      { id: 'deep_breath', name: 'Deep Breath', desc: 'Dragon Fire recovers 1 turn sooner.', ability: { dragonfire: { cooldown: -1 } } },
-      { id: 'true_dragon', name: 'True Dragon', desc: '+4 Magic.', stats: { mag: 4 } },
-    ] },
-  ],
-  sandy: [
-    { name: 'Path of the River Guard', skills: [
-      { id: 'deep_ward', name: 'Deeper Ward', desc: 'River Ward blocks 10 more damage.', ability: { ward: { shield: 10 } } },
-      { id: 'flowing_ward', name: 'Flowing Ward', desc: 'River Ward recovers 1 turn sooner.', ability: { ward: { cooldown: -1 } } },
-      { id: 'river_skin', name: 'River Skin', desc: '+3 Defence and +3 Spirit.', stats: { def: 3, spi: 3 } },
-    ] },
-    { name: 'Path of the Sands', skills: [
-      { id: 'keen_crescent', name: 'Keen Crescent', desc: 'Crescent Spade does 4 more damage.', ability: { spade: { power: 4 } } },
-      { id: 'grinding_sand', name: 'Grinding Sand', desc: 'Flowing Sand does 6 more damage.', ability: { quicksand: { power: 6 } } },
-      { id: 'shifting_dunes', name: 'Shifting Dunes', desc: 'Flowing Sand recovers 1 turn sooner.', ability: { quicksand: { cooldown: -1 } } },
-    ] },
-  ],
-};
+// Merit is shared by the party and spent on skills, which are in skills.js.
+export const STARTING_MERIT = 5;
+export const MERIT_PER_CAMP = 6;
 
 export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
 
@@ -334,12 +286,13 @@ export const HERO_START = {
 // found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
 // the way to the throne. scene: the dialogue that plays when the camp is found.
 export const SIGHT = 6;
+export const CAMP_GROWTH = { hp: 0.15, power: 2 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
   { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
   { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, scene: 'wave2', units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
   { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, scene: 'wave3', units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
-  { id: 'throne', name: 'The Black Wind Demon', boss: true, scene: 'boss', units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)]] },
+  { id: 'throne', name: 'The Black Wind Demon', boss: true, scene: 'boss', units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
 ];
 
 // A wall of black wind stands on these hexes until every leader with a seal is beaten.

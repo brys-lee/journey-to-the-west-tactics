@@ -1,6 +1,8 @@
 // The party page: each hero's stats, items, skill tree and abilities.
-import { FINDS, HEROES, ITEMS, SKILLS } from '../rules/data.js';
+import { FINDS, HEROES, ITEMS, MERIT_PER_CAMP } from '../rules/data.js';
 import { drawFace } from './assets.js';
+import { SKILLS } from '../rules/skills.js';
+import { drawWeb, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
 
 const STATS = [
@@ -64,17 +66,18 @@ export class Party {
     const close = el('button', { type: 'button', className: 'main', textContent: news ? 'Carry on' : 'Back to the battle', onclick: () => this.root.close() });
     this.root.replaceChildren(
       el('header', {},
-        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `${battle.merit} merit to spend. Each skill costs 1, and beating a demon camp earns 3.` })),
+        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `${battle.merit} merit to spend. Beating a demon camp earns ${MERIT_PER_CAMP}, and all five heroes share it.` })),
         close),
       el('nav', {}, ...tabs),
       el('div', { className: 'sheet' },
-        el('section', {}, el('h2', {}, u.name, el('small', { textContent: u.role })), this.stats(u), el('h3', { textContent: 'Items' }), ...this.items(u)),
-        el('section', {}, el('h3', { textContent: `Skill tree: ${battle.merit} merit to spend` }), this.tree(u),
-          editable ? null : el('p', { className: 'quiet', textContent: 'You can change items and skills when it is your turn.' }),
-          el('h3', { textContent: 'Abilities' }), this.abilities(u))),
+        el('h2', {}, u.name, el('small', { textContent: u.role })), this.stats(u),
+        el('h3', { textContent: 'Items' }), ...this.items(u),
+        editable ? null : el('p', { className: 'quiet', textContent: 'You can change items and skills on your turn or while exploring.' }),
+        el('h3', { textContent: 'Abilities' }), this.abilities(u)),
+      this.web(u),
     );
     this.root.querySelector('.sheet').scrollTop = scroll;
-    if (focus) this.root.querySelector(`[data-key="${focus}"]`)?.focus();
+    if (focus) this.root.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
   }
 
   stats(u) {
@@ -108,21 +111,35 @@ export class Party {
       el('p', { className: 'quiet', textContent: bag ? `In the shared bag: ${bag}.` : 'The shared bag is empty. Open chests and beat demon camps to find treasures.' })];
   }
 
-  tree(u) {
-    return el('div', { className: 'tree' }, ...SKILLS[u.id].map((path) => el('div', {},
-      el('h4', { textContent: path.name }),
-      ...path.skills.map((s) => {
-        const known = u.skills.has(s.id);
-        const open = this.battle.canLearn(u, s.id);
-        const i = path.skills.indexOf(s);
-        const state = known ? 'Learned' : open ? 'Learn for 1 merit' : i && !u.skills.has(path.skills[i - 1].id) ? `Needs ${path.skills[i - 1].name}` : 'Needs merit';
-        const b = el('button', { type: 'button', className: known ? 'known' : open ? 'open' : '', onclick: () => {
-          if (this.editable && this.battle.canLearn(u, s.id)) this.change(() => this.battle.learn(u, s.id));
-        } }, el('b', { textContent: s.name }), el('span', { textContent: s.desc }), el('small', { textContent: state }));
-        b.dataset.key = s.id;
-        b.setAttribute('aria-disabled', !this.editable || !open);
-        return b;
-      }))));
+  web(u) {
+    const face = el('canvas', { width: 96, height: 96 });
+    drawFace(this.board, face, u.art);
+    const info = el('div', { className: 'info' });
+    const show = (s) => {
+      this.shown = s.id;
+      info.style.setProperty('--c', colourOf(s));
+      info.replaceChildren(
+        el('p', {}, el('b', { textContent: s.name }), el('small', { textContent: kindOf(s) })),
+        el('p', { textContent: s.desc }),
+        el('p', { className: 'quiet', textContent: this.editable || u.skills.has(s.id) ? explain(this.battle, u, s) : 'You can learn skills on your turn or while exploring.' }),
+      );
+    };
+    const { fresh } = this;
+    this.fresh = null;
+    const svg = drawWeb(this.battle, u, {
+      editable: this.editable, face: face.toDataURL(), fresh,
+      on: {
+        show,
+        learn: (s) => {
+          this.fresh = s.id;
+          this.change(() => this.battle.learn(u, s.id));
+        },
+      },
+    });
+    const last = SKILLS[u.id].find((s) => s.id === this.shown);
+    if (last) show(last);
+    else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
+    return el('div', { className: 'webbox' }, svg, info);
   }
 
   abilities(u) {

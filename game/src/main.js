@@ -251,7 +251,7 @@ class Game {
     if (e.code === 'Escape') this.arm(null);
     const basic = Object.keys(BASICS).find((id) => e.code === `Key${BASICS[id].key}`);
     if (basic) this.basic(basic);
-    const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+    const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
     if (n && this.yours) {
       const id = this.battle.active.abilities[n[1] - 1];
       if (id) this.arm(id);
@@ -410,6 +410,10 @@ class Game {
         hud.found(title, text);
         this.drawn = null;
         await board.wait(350);
+      } else if (e.t === 'counter') {
+        board.float(p, 'Strikes back', '#f0c95a');
+        sound.play('hit-light');
+        await board.strike(p, 'attack');
       } else if (e.t === 'basic') {
         const a = BASICS[e.id];
         hud.hint(`${u.name}: ${a.name}`);

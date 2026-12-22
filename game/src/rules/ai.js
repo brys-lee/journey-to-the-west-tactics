@@ -1,5 +1,6 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
+import { SKILLS } from './skills.js';
 import { key, neighbours, distance } from './hex.js';
 
 // How each kind of demon chooses whom to hurt. Higher is more tempting.
@@ -79,4 +80,12 @@ export function chooseWay(battle) {
   const steps = battle.stepsTo([battle.active.pos]);
   const spots = battle.camps.filter((c) => c.state === 'hidden').flatMap((c) => c.units.map(([, pos]) => pos)).filter((h) => steps.has(key(h)));
   return spots.reduce((a, b) => (steps.get(key(b)) < steps.get(key(a)) ? b : a));
+}
+
+// Spends merit on the first skills to come free, and puts found treasures on, for a computer-played party.
+export function spend(battle) {
+  for (const u of battle.units.filter((x) => SKILLS[x.id])) {
+    for (const s of SKILLS[u.id]) if (battle.canLearn(u, s.id)) battle.learn(u, s.id);
+    if (battle.bag.length && !u.treasures[1]) battle.equip(u, 1, battle.bag[0]);
+  }
 }

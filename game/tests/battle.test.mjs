@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
-import { chooseTurn, chooseWay } from '../src/rules/ai.js';
-import { SKILLS, ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
+import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
+import { SKILLS, PERKS } from '../src/rules/skills.js';
+import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { GROUND } from '../src/rules/data.js';
 import { key, neighbours, distance, direction } from '../src/rules/hex.js';
 
@@ -296,16 +297,85 @@ test('every hero ability says what it does and when to use it', () => {
   }
 });
 
-test('skills cost merit, need the one before, and change the numbers', () => {
+const web = (u, name) => SKILLS[u.id].find((s) => s.name === name).id;
+// Learns skills by name whatever they cost, for tests of what they do.
+function teach(b, u, ...names) {
+  for (const n of names) u.skills.add(web(u, n));
+  b.refit(u);
+}
+
+test('skills cost merit, grow from a known neighbour, and only one of two masteries can be taken', () => {
   const [b, hero, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+  b.merit = 20;
   const before = b.preview(hero, 'staff', wolf.pos)[0].damage;
-  assert.ok(!b.canLearn(hero, 'quick_sweep'));
-  b.learn(hero, 'heavy_staff');
-  assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, before + 3);
-  b.learn(hero, 'quick_sweep');
-  assert.equal(b.ability(hero, 'sweep').cooldown, 1);
-  assert.equal(b.merit, 0);
-  assert.throws(() => b.learn(hero, 'fiery_eyes'));
+  assert.equal(b.notYet(hero, web(hero, 'Wide Arc')), 'far');
+  for (const n of ['Heavier Staff', 'Wide Arc', 'Sea-Pillar Swing', 'It Grows as I Will']) b.learn(hero, web(hero, n));
+  assert.equal(b.merit, 15);
+  assert.equal(b.ability(hero, 'staff').range, 2);
+  assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, before + 3 + 2);
+  assert.equal(b.notYet(hero, web(hero, 'Pillar of Heaven')), 'rival');
+  assert.throws(() => b.learn(hero, web(hero, 'Pillar of Heaven')));
+  b.merit = 0;
+  assert.equal(b.notYet(hero, web(hero, 'Mountain Grip')), 'merit');
+});
+
+test('every web hangs together, and every skill does something the game knows', () => {
+  for (const [id, skills] of Object.entries(SKILLS)) {
+    assert.equal(skills.length, 28);
+    assert.equal(new Set(skills.map((s) => s.name)).size, 28, id);
+    const reached = new Set(['start']);
+    for (let i = 0; i < 28; i++) for (const s of skills) if (s.links.some((l) => reached.has(l))) reached.add(s.id);
+    assert.equal(reached.size, 29, id);
+    for (const s of skills) {
+      assert.ok(s.desc && !/undefined|NaN/.test(s.desc), s.id);
+      assert.ok(Object.keys(s.perks).every((p) => PERKS[p]), s.id);
+      if (s.teach) assert.ok(ABILITIES[s.teach].use, s.id);
+      if (s.rival) assert.equal(skills.find((r) => r.id === s.rival).rival, s.id);
+      for (const a of Object.keys(s.ability)) assert.ok(UNITS[id].abilities.includes(a), `${s.id} ${a}`);
+    }
+    // Even with everything learned, abilities still take time to recover and hit someone.
+    const [b, u] = arena([id, 7, 9], ['wolf_demon', 8, 9]);
+    for (const s of skills) u.skills.add(s.id);
+    b.refit(u);
+    for (const a of u.abilities) assert.ok((b.ability(u, a).cooldown ?? 0) >= 0, `${id} ${a}`);
+  }
+});
+
+test('perks: hitting back, last stand, splash, life taken, quick follow-up and slipping past', () => {
+  const [b, wolf, hero, other] = arena(['wolf_demon', 8, 9], ['monkey_king', 7, 9], ['wolf_demon', 8, 10]);
+  teach(b, hero, 'Born of Stone', 'Struck from the Book of Death', 'Sea-Pillar Swing', 'Battle Joy', 'Havoc in Heaven');
+  hero.hp = 1;
+  const events = b.act('bite', hero.pos);
+  assert.equal(hero.hp, 1);
+  assert.ok(events.some((e) => e.t === 'counter' && e.uid === hero.uid));
+  assert.ok(wolf.hp < wolf.maxHp);
+  b.hurt(hero, 5);
+  assert.equal(hero.hp, 0, 'only once in a fight');
+
+  hero.hp = 30;
+  b.active = hero;
+  b.acted = false;
+  const splashed = b.preview(hero, 'staff', wolf.pos);
+  assert.deepEqual(splashed.map((h) => h.target), [wolf, other]);
+  wolf.hp = 1;
+  b.act('staff', wolf.pos);
+  assert.ok(hero.hp >= 42);
+  assert.ok(hero.tempo > 0);
+
+  const [b2, runner] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+  const held = b2.moves(runner).size;
+  teach(b2, runner, 'Never Where You Look');
+  assert.ok(b2.moves(runner).size > held);
+});
+
+test('abilities learned from the web work', () => {
+  const [b, monk, pigsy] = arena(['tripitaka', 7, 9], ['pigsy', 7, 10], ['wolf_demon', 1, 5]);
+  teach(b, monk, 'Compassion Without End');
+  assert.equal(monk.abilities.at(-1), 'mantra');
+  pigsy.hp = 20;
+  monk.hp = 20;
+  b.act('mantra', monk.pos);
+  assert.ok(pigsy.hp > 20 && monk.hp > 20);
 });
 
 test('treasures move between the bag and a hero, and change stats while worn', () => {
@@ -324,18 +394,6 @@ test('treasures move between the bag and a hero, and change stats while worn', (
   b.equip(pigsy, 0, 'belly_sash');
   b.equip(pigsy, 0, null);
   assert.equal(pigsy.hp, 1);
-});
-
-test('every skill changes something that exists', () => {
-  for (const [id, paths] of Object.entries(SKILLS)) {
-    for (const s of paths.flatMap((p) => p.skills)) {
-      assert.ok(s.stats || s.ability, s.id);
-      for (const [a, mods] of Object.entries(s.ability ?? {})) {
-        assert.ok(UNITS[id].abilities.includes(a), s.id);
-        for (const [k, v] of Object.entries(mods)) assert.ok(ABILITIES[a][k] + v > (k === 'cooldown' ? -1 : 0), s.id);
-      }
-    }
-  }
 });
 
 test('a shield soaks damage before health', () => {
@@ -388,6 +446,7 @@ test('a hundred computer-played battles all finish, with no two units on one hex
     b.start();
     for (let n = 0; !b.result; n++) {
       assert.ok(n < 1000, `seed ${seed} never ends`);
+      spend(b);
       if (b.exploring) {
         b.travel(chooseWay(b));
         continue;

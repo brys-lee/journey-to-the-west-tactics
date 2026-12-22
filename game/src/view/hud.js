@@ -34,7 +34,7 @@ export function headline(battle, u, id) {
   const low = Math.min(...amounts);
   const high = Math.max(...amounts);
   if (!amounts.length) return 'Damage';
-  return `${low === high ? low : `${low} to ${high}`} damage${a.effect ? ` + ${STATUS[a.effect.type].name}` : ''}`;
+  return `${low === high ? low : `${low} to ${high}`} damage${a.effects.map((e) => ` + ${STATUS[e.type].name}`).join('')}`;
 }
 
 export function whom(a) {
@@ -254,7 +254,7 @@ export class Hud {
       [
         first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Explore the cave, deal with its followers, then take it back." }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
-        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' centre the view, ', ' cancel, ', ' sound'][i]])),
+        el('p', {}, 'Keys: ', ...['1–5', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' centre the view, ', ' cancel, ', ' sound'][i]])),
       ].filter(Boolean),
       first ? 'Enter the cave' : 'Back to the battle',
     );

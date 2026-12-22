@@ -1,9 +1,10 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, ITEMS, SKILLS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, BARRIER, SIGHT,
+  ABILITIES, UNITS, ITEMS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
+import { SKILLS } from './skills.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
 
 function randomFrom(seed) {
@@ -69,6 +70,7 @@ export class Battle {
     let v = u[name];
     if ((name === 'str' || name === 'mag') && u.status.frenzy) v += 6;
     if ((name === 'def' || name === 'spi') && u.status.guard) v += 8;
+    if (name === 'def' || name === 'spi') v += Math.max(0, ...this.alive(u.side).filter((a) => a !== u && distance(a.pos, u.pos) === 1).map((a) => this.perk(a, 'aura')));
     if (name === 'spd' && u.status.slow) v /= 2;
     return v;
   }
@@ -76,8 +78,19 @@ export class Battle {
   // An ability with the hero's skills added to it.
   ability(u, id) {
     const a = { ...ABILITIES[id] };
-    for (const s of this.learned(u)) for (const [k, v] of Object.entries(s.ability?.[id] ?? {})) a[k] += v;
+    a.effects ??= a.effect ? [a.effect] : [];
+    for (const s of this.learned(u)) {
+      for (const [k, v] of Object.entries(s.ability[id] ?? {})) {
+        if (k === 'also') a.effects = [...a.effects, { type: v, turns: 1 }];
+        else a[k] = (a[k] ?? 0) + v;
+      }
+    }
     return a;
+  }
+
+  // How much of a perk from skills.js a unit has.
+  perk(u, name) {
+    return this.learned(u).reduce((t, s) => t + (s.perks[name] ?? 0), 0);
   }
 
   // Next units to act, soonest first. Faster units come round more often.
@@ -119,7 +132,8 @@ export class Battle {
     const seen = new Map([[key(u.pos), { hex: u.pos, cost: 0, from: null }]]);
     if (u.status.bind) return new Map();
     const enemies = this.alive().filter((e) => e.side !== u.side);
-    const watched = (h) => enemies.some((e) => distance(e.pos, h) === 1);
+    const slip = this.perk(u, 'slip');
+    const watched = (h) => !slip && enemies.some((e) => distance(e.pos, h) === 1);
     const queue = [u.pos];
     while (queue.length) {
       queue.sort((a, b) => seen.get(key(a)).cost - seen.get(key(b)).cost);
@@ -127,7 +141,7 @@ export class Battle {
       const { cost } = seen.get(key(h));
       if (cost >= u.move || (cost > 0 && watched(h))) continue;
       for (const n of this.stepsFrom(h)) {
-        const total = cost + (this.ground(n).cost ?? 1);
+        const total = cost + (slip ? 1 : this.ground(n).cost ?? 1);
         if (total > u.move || total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
         const other = this.unitAt(n);
         if (other && other.side !== u.side) continue;
@@ -183,7 +197,7 @@ export class Battle {
     const a = this.ability(u, id);
     if (a.summon) return [];
     if (a.radius === undefined) return [same(hex, from) ? u : this.unitAt(hex)].filter(Boolean);
-    return this.alive().filter((t) => t.side !== u.side && distance(t.pos, hex) <= a.radius);
+    return this.alive().filter((t) => (t.side === u.side) === (a.hits === 'ally') && distance(t === u ? from : t.pos, hex) <= a.radius);
   }
 
   // Attacking from the far side of an ally's fight: opposite an ally counts as from behind.
@@ -214,15 +228,19 @@ export class Battle {
   // and use() applies the same numbers.
   preview(u, id, hex, from = u.pos) {
     const a = this.ability(u, id);
-    return this.affected(u, id, hex, from).map((target) => {
-      const out = { target, effects: a.effects ?? (a.effect ? [a.effect] : []) };
+    const hits = this.affected(u, id, hex, from).map((target) => {
+      const out = { target, effects: a.effects };
       if (a.power !== undefined) {
         const base = this.baseDamage(u, id, target);
         out.flank = a.radius === undefined ? this.flank(u, target, from) : 'none';
         out.high = this.height(from) > this.height(target.pos);
-        const mult = { none: 1, flank: FLANK_MULTIPLIER, behind: BEHIND_MULTIPLIER }[out.flank] * (out.high ? HIGH_GROUND_MULTIPLIER : 1);
+        const bonus = (on, amount, perk) => (on ? amount + this.perk(u, perk) : 1);
+        const mult = bonus(out.flank !== 'none', out.flank === 'behind' ? BEHIND_MULTIPLIER : FLANK_MULTIPLIER, 'flanks')
+          * bonus(out.high, HIGH_GROUND_MULTIPLIER, 'height')
+          * bonus(target.hp <= target.maxHp / 2, 1, 'execute')
+          * bonus(target.hp === target.maxHp, 1, 'opener');
         out.damage = Math.round(base * mult);
-        out.critDamage = Math.round(base * mult * CRIT_MULTIPLIER);
+        out.critDamage = Math.round(base * mult * (CRIT_MULTIPLIER + this.perk(u, 'critpower')));
         out.critChance = u.crit;
         out.kills = out.damage >= target.hp + target.shield;
       }
@@ -230,25 +248,39 @@ export class Battle {
       if (a.shield) out.shield = a.shield;
       return out;
     });
+    const splash = id === u.abilities[0] && this.perk(u, 'splash');
+    if (splash && hits[0]) {
+      for (const target of this.alive().filter((t) => t.side !== u.side && t !== hits[0].target && distance(t.pos, hex) === 1)) {
+        const damage = Math.max(1, Math.round(this.baseDamage(u, id, target) * splash));
+        hits.push({ target, effects: [], damage, critDamage: damage, critChance: 0, flank: 'none', high: false, kills: damage >= target.hp + target.shield });
+      }
+    }
+    return hits;
   }
 
   // ---- items and skills ----
 
   learned(u) {
-    return (SKILLS[u.id] ?? []).flatMap((p) => p.skills).filter((s) => u.skills.has(s.id));
+    return u.skills.size ? SKILLS[u.id].filter((s) => u.skills.has(s.id)) : [];
   }
 
-  // Can this skill be learned now: is there merit, and is the one before it known?
+  // Why a skill can't be learned now, or null when it can: known, rival (the other mastery was taken),
+  // far (nothing next to it is known) or merit.
+  notYet(u, id) {
+    const s = SKILLS[u.id]?.find((x) => x.id === id);
+    if (!s || u.skills.has(id)) return 'known';
+    if (u.skills.has(s.rival)) return 'rival';
+    if (!s.links.some((l) => l === 'start' || u.skills.has(l))) return 'far';
+    return this.merit < s.cost ? 'merit' : null;
+  }
+
   canLearn(u, id) {
-    const path = (SKILLS[u.id] ?? []).find((p) => p.skills.some((s) => s.id === id))?.skills;
-    if (!path || u.skills.has(id) || this.merit < 1) return false;
-    const i = path.findIndex((s) => s.id === id);
-    return i === 0 || u.skills.has(path[i - 1].id);
+    return !this.notYet(u, id);
   }
 
   learn(u, id) {
     if (!this.canLearn(u, id)) throw new Error('That skill cannot be learned yet');
-    this.merit--;
+    this.merit -= SKILLS[u.id].find((s) => s.id === id).cost;
     u.skills.add(id);
     const gained = this.refit(u);
     if (u.hp > 0) u.hp += gained;
@@ -275,13 +307,14 @@ export class Battle {
   }
 
   fromSkills(u, stat) {
-    return this.learned(u).reduce((t, s) => t + (s.stats?.[stat] ?? 0), 0);
+    return this.learned(u).reduce((t, s) => t + (s.stats[stat] ?? 0), 0);
   }
 
   // Works out a hero's stats again from their own, their items, their skills and any peaches eaten.
   refit(u) {
     const total = (k) => UNITS[u.id][k] + this.fromItems(u, k) + this.fromSkills(u, k);
     for (const k of ['str', 'mag', 'def', 'spi', 'spd', 'move', 'crit']) u[k] = total(k);
+    u.abilities = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
     const gained = total('hp') + u.peaches * FINDS.peach.amount - u.maxHp;
     u.maxHp += gained;
     u.hp = Math.min(u.maxHp, u.hp);
@@ -424,14 +457,29 @@ export class Battle {
     const heroes = this.alive('hero');
     for (const camp of this.camps.filter((c) => c.state === 'hidden')) {
       const steps = this.stepsTo(camp.units.map(([, pos]) => pos));
-      if (!heroes.some((u) => steps.get(key(u.pos)) <= SIGHT)) continue;
+      // In the middle of a fight, only a camp close by joins in.
+      const sight = this.exploring ? SIGHT : SIGHT / 2;
+      if (!heroes.some((u) => steps.get(key(u.pos)) <= sight)) continue;
       // The first camp to be found starts a fight, so everyone's turns count from now.
       if (this.exploring) for (const u of heroes) u.next = this.now + 1000 / this.stat(u, 'spd');
+      const first = this.exploring;
       camp.state = 'awake';
       events.push({ t: 'camp', id: camp.id });
+      for (const u of heroes) {
+        const screen = first && this.perk(u, 'screen');
+        if (!screen) continue;
+        u.shield = Math.max(u.shield, screen);
+        events.push({ t: 'shield', uid: u.uid, shield: u.shield });
+      }
       for (const [id, pos] of camp.units) {
         const u = this.add(id, pos);
         u.camp = camp.id;
+        // Demons that are found later are tougher, to keep up with what the heroes have learned.
+        const beaten = this.camps.filter((c) => c.state === 'beaten').length;
+        u.maxHp = Math.round(u.maxHp * (1 + CAMP_GROWTH.hp * beaten));
+        u.hp = u.maxHp;
+        u.str += CAMP_GROWTH.power * beaten;
+        u.mag += CAMP_GROWTH.power * beaten;
         events.push(this.appear(u));
       }
     }
@@ -460,14 +508,14 @@ export class Battle {
         events.push(...this.hurt(u, 6, { poison: true }));
         events.push(...this.settle());
       }
+      const regen = u.hp > 0 ? Math.min(this.perk(u, 'regen'), u.maxHp - u.hp) : 0;
+      if (regen > 0) events.push(this.mend(u, regen));
       const { turn = 0 } = this.ground(u.pos);
       if (u.hp > 0 && u.side === 'hero' && turn < 0) {
         events.push(...this.hurt(u, -turn, { wind: true }));
         events.push(...this.settle());
       } else if (u.hp > 0 && u.side === 'hero' && turn && u.hp < u.maxHp) {
-        const amount = Math.min(turn, u.maxHp - u.hp);
-        u.hp += amount;
-        events.push({ t: 'heal', uid: u.uid, amount, hp: u.hp });
+        events.push(this.mend(u, turn));
       }
       if (u.hp > 0) break;
     }
@@ -538,7 +586,8 @@ export class Battle {
     for (const h of hits) {
       if (h.damage !== undefined) {
         const crit = this.random() < h.critChance;
-        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank }));
+        const before = h.target.hp;
+        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank }), ...this.aftermath(u, h.target, before - h.target.hp));
       }
       if (h.target.hp <= 0) continue;
       if (h.heal !== undefined) {
@@ -559,7 +608,8 @@ export class Battle {
     const u = this.active;
     if (this.result) return [];
     if (u.hp > 0) {
-      u.next = this.now + 1000 / this.stat(u, 'spd');
+      u.next = this.now + (1000 / this.stat(u, 'spd')) * (1 - (u.tempo ?? 0));
+      u.tempo = 0;
       for (const [type, s] of Object.entries(u.status)) {
         // A status gained during this very turn starts counting from the next one.
         if (s.fresh) s.fresh = false;
@@ -607,6 +657,27 @@ export class Battle {
     return { t: 'appear', uid: u.uid, pos: { ...u.pos } };
   }
 
+  mend(u, most) {
+    const amount = Math.min(Math.round(most), u.maxHp - u.hp);
+    u.hp += amount;
+    return { t: 'heal', uid: u.uid, amount, hp: u.hp };
+  }
+
+  // What a blow sets off afterwards: health taken or won, and the target hitting back.
+  aftermath(u, target, dealt) {
+    const events = [];
+    const heal = dealt * this.perk(u, 'lifesteal') + (target.hp <= 0 ? this.perk(u, 'killheal') : 0);
+    if (heal >= 1 && u.hp > 0 && u.hp < u.maxHp) events.push(this.mend(u, heal));
+    if (target.hp <= 0) {
+      u.tempo = this.perk(u, 'tempo');
+      return events;
+    }
+    if (distance(u.pos, target.pos) !== 1) return events;
+    const back = this.perk(target, 'thorns') + Math.round(this.perk(target, 'counter') * this.baseDamage(target, target.abilities[0], u));
+    if (back && u.hp > 0) events.push({ t: 'counter', uid: target.uid }, ...this.hurt(u, back));
+    return events;
+  }
+
   afflict(u, { type, turns }, by) {
     u.status[type] = { turns, fresh: u === this.active, by: by?.uid };
     // Being slowed also pushes back the turn already on its way.
@@ -617,7 +688,11 @@ export class Battle {
   hurt(u, amount, how = {}) {
     const soaked = Math.min(u.shield, amount);
     u.shield -= soaked;
-    u.hp = Math.max(0, u.hp - (amount - soaked));
+    const left = u.hp - (amount - soaked);
+    // Some heroes get one second chance in each fight.
+    const stands = left <= 0 && !u.stood && this.perk(u, 'laststand') > 0;
+    if (stands) u.stood = true;
+    u.hp = stands ? 1 : Math.max(0, left);
     const events = [{ t: 'damage', uid: u.uid, amount, soaked, hp: u.hp, shield: u.shield, ...how }];
     if (u.hp <= 0) {
       u.status = {};
@@ -677,6 +752,7 @@ export class Battle {
     const standing = party.find((u) => u.hp > 0).pos;
     for (const u of party) {
       u.cooldowns = {};
+      u.stood = false;
       u.status = {};
       u.shield = 0;
       if (u.hp <= 0) {
