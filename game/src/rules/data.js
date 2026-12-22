@@ -17,6 +17,9 @@ export const STATUS = {
   poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
 };
 
+// A radius that takes in the whole cave.
+export const EVERYWHERE = 99;
+
 // target: enemy | ally | self | hex (an empty hex)
 // radius: also hits everyone within this many hexes of the target
 // cooldown: how many of the unit's own turns must pass before it can be used again
@@ -93,6 +96,24 @@ export const ABILITIES = {
     desc: 'Nine skulls fly at one demon and leave it poisoned.',
     use: 'You need to hurt someone you can\'t reach.' },
 
+  // Heavenly favours. Each hero has one god to call on, once the favour bar is full.
+  // from: who answers. revive: fallen heroes get up with this share of their health. cure: takes off harmful statuses.
+  thunder: { name: 'Thunder of Heaven', from: 'The Duke of Thunder', target: 'enemy', range: 6, radius: 1, hits: 'enemy', stat: 'str', power: 32, anim: 'ability', sfx: 'thunder',
+    desc: 'Lightning strikes a demon and every demon beside it, harder than any staff.',
+    use: 'The boss is hurt, or a strong demon has to fall this turn.' },
+  mercy: { name: "Guanyin's Mercy", from: 'The Bodhisattva Guanyin', target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, heal: 34, revive: 0.5, cure: true, anim: 'ability', sfx: 'heaven',
+    desc: 'Heals every hero wherever they are, cures them, and brings the fallen back with half their health.',
+    use: 'Someone has fallen, or everyone is hurt.' },
+  march: { name: 'Army of the Heavenly River', from: "Pigsy's old army", target: 'self', radius: 4, hits: 'enemy', range: 0, stat: 'str', power: 20, effect: { type: 'taunt', turns: 2 }, selfEffect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heaven',
+    desc: 'Celestial spears rain on every demon within 4 hexes. They turn on Pigsy, who stands guarded.',
+    use: 'Demons have surrounded the party, and Pigsy is healthy enough to take their anger.' },
+  flood: { name: "The Dragon King's Flood", from: 'The Dragon King of the West Sea', target: 'self', radius: 5, hits: 'enemy', range: 0, stat: 'mag', power: 20, effect: { type: 'slow', turns: 2 }, anim: 'ability', sfx: 'heaven',
+    desc: 'The sea itself breaks over every demon within 5 hexes and slows them for 2 turns.',
+    use: 'A whole camp is in reach.' },
+  curtain: { name: "The Jade Emperor's Curtain", from: 'The Jade Emperor', target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, shield: 40, effect: { type: 'guard', turns: 2 }, anim: 'ability', sfx: 'heaven',
+    desc: 'A curtain of jade light shields every hero from 40 damage and guards them for 2 turns.',
+    use: 'The boss has just grown angry, or the whole party is about to be hit.' },
+
   bite: { name: 'Bite', target: 'enemy', range: 1, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
   spit: { name: 'Venom Spit', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', desc: '' },
   cinder: { name: 'Cinder Talisman', target: 'enemy', range: 4, stat: 'mag', power: 7, anim: 'attack', sfx: 'fire', desc: '' },
@@ -102,6 +123,9 @@ export const ABILITIES = {
   spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
+
+// How a hero fills the favour bar. It carries over from fight to fight.
+export const FAVOUR = { full: 100, hit: 10, help: 10, defeat: 12, hurt: 10 };
 
 // What anyone can do instead of attacking or using an ability. Like those, each one ends the turn.
 export const REST_FRACTION = 0.2;
@@ -117,15 +141,15 @@ export const BASICS = {
 // The id is also the unit's name in art/manifest.json.
 export const UNITS = {
   'monkey_king': { name: 'Monkey King', role: 'Fighter', side: 'hero', hp: 92, str: 18, mag: 14, def: 12, spi: 9, spd: 14, move: 5, crit: 0.25,
-    abilities: ['staff', 'sweep', 'somersault', 'clone'] },
+    abilities: ['staff', 'sweep', 'somersault', 'clone'], blessing: 'thunder' },
   tripitaka: { name: 'Tripitaka', role: 'Healer', side: 'hero', hp: 66, str: 6, mag: 16, def: 8, spi: 13, spd: 10, move: 4, crit: 0.1,
-    abilities: ['sutra', 'heal', 'binding'] },
+    abilities: ['sutra', 'heal', 'binding'], blessing: 'mercy' },
   pigsy: { name: 'Pigsy', role: 'Tank', side: 'hero', hp: 110, str: 16, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15,
-    abilities: ['rake', 'charge', 'boast'] },
+    abilities: ['rake', 'charge', 'boast'], blessing: 'march' },
   'white_dragon_horse': { name: 'White Dragon Horse', role: 'Mage', side: 'hero', hp: 72, str: 10, mag: 19, def: 9, spi: 14, spd: 10, move: 5, crit: 0.15,
-    abilities: ['water', 'dragonfire', 'current'] },
+    abilities: ['water', 'dragonfire', 'current'], blessing: 'flood' },
   sandy: { name: 'Sandy', role: 'Support', side: 'hero', hp: 96, str: 15, mag: 14, def: 10, spi: 13, spd: 9, move: 4, crit: 0.15,
-    abilities: ['spade', 'ward', 'quicksand'] },
+    abilities: ['spade', 'ward', 'quicksand'], blessing: 'curtain' },
   clone: { name: 'Hair Clone', role: 'Summoned', side: 'hero', summoned: true, art: 'monkey_king', hp: 28, str: 16, mag: 6, def: 8, spi: 8, spd: 12, move: 5, crit: 0.15,
     abilities: ['staff'] },
 

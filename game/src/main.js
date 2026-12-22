@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BASICS, CAMPS, FINDS, GROUND, LOOT, STATUS } from './rules/data.js';
+import { ABILITIES, BASICS, CAMPS, EVERYWHERE, FAVOUR, FINDS, GROUND, LOOT, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -14,6 +14,8 @@ import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
 const COLOURS = { 'hit-heavy': 0xe6dfcc, 'hit-light': 0xe6dfcc, magic: 0x9fd4e8, fire: 0xf08a3c, heal: 0x8fd6a0, leap: 0xf0c95a, roar: 0xe58f86, wind: 0x59676e };
+
+const HEAVENS = { thunder: 0xffe27a, mercy: 0xffd98a, march: 0xcfd8ff, flood: 0x4fc3e8, curtain: 0x7ee0a8 };
 
 class Game {
   constructor(board) {
@@ -224,6 +226,14 @@ class Game {
     this.draw();
   }
 
+  // Says why not when the bar isn't full, since it is easy to press too soon.
+  favour() {
+    const u = this.battle.active;
+    if (this.leading || this.placing || !u.blessing) return;
+    if (this.battle.ready(u, u.blessing)) this.arm(u.blessing);
+    else this.hud.hint(`Heaven isn't listening yet. ${u.name}'s favour bar is at ${u.favour} of ${FAVOUR.full}.`);
+  }
+
   // Moving again needs a hex to be picked; the others happen at once.
   basic(id) {
     if (!this.yours || this.leading || this.placing || this.battle.basicBlocked(id)) return;
@@ -327,6 +337,7 @@ class Game {
       this.settings.set('muted', !settings.muted);
       this.hud.hint(settings.muted ? 'Sound off' : 'Sound on');
     } else if (action === 'end') this.pass();
+    else if (action === 'favour' && this.yours) this.favour();
     else if (action in BASICS) this.basic(action);
     else if (action?.startsWith('ability') && this.yours) {
       const id = this.battle.active.abilities[action.at(-1) - 1];
@@ -342,7 +353,7 @@ class Game {
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, ...battle.units.map((x) => x.merit)].join();
+    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, ...battle.units.map((x) => x.merit)].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
@@ -368,7 +379,7 @@ class Game {
       if (armed && armed !== 'again') {
         const a = battle.ability(u, armed);
         marks.range = a.target === 'self'
-          ? HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h))
+          ? (a.radius === EVERYWHERE ? [] : HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h)))
           : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
       } else if (!battle.moved || armed) {
         const moves = battle.moves(u);
@@ -414,6 +425,7 @@ class Game {
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];
+      if (ABILITIES[armed].radius === EVERYWHERE) return `${desc} Click anywhere to call it down, or Esc to cancel.`;
       if (t === 'self') return `${desc} Click the marked area to use it, or Esc to cancel.`;
       return `${desc} Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel.`;
     }
@@ -455,8 +467,17 @@ class Game {
         const from = p.at;
         const colour = COLOURS[a.sfx];
         hud.hint(`${u.name}: ${a.name}`);
-        sound.play(a.sfx);
+        if (!a.from) sound.play(a.sfx);
         await board.lookAt(e.hex, true);
+        if (a.from) {
+          await board.strike(p, a.anim, e.id);
+          await hud.banner(a.name, `${a.from} answers ${u.name}`, 1200);
+          sound.play(a.sfx);
+          // Whoever has fallen is already on the hex where they will get up.
+          const on = e.targets.map((id) => battle.unit(id)).filter((t) => t && t !== u || a.hits === 'ally');
+          await board.heaven(e.id, on.map((t) => t.pos), HEAVENS[e.id]);
+          continue;
+        }
         if (e.leap) {
           await board.leap(p, e.hex);
         } else {
@@ -515,6 +536,12 @@ class Game {
         board.float(p, 'Strikes back', '#f0c95a');
         sound.play('hit-light');
         await board.strike(p, 'attack');
+      } else if (e.t === 'cured') {
+        board.drawBar(p);
+      } else if (e.t === 'favour') {
+        board.float(p, 'Heaven is listening', '#f0c95a');
+        sound.play('chest');
+        await board.wait(250);
       } else if (e.t === 'flask') {
         board.float(p, 'Drinks a flask', '#f0c95a');
         sound.play('heal');

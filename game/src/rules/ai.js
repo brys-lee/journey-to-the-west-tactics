@@ -23,14 +23,14 @@ function worth(battle, u, id, hex, from) {
   const a = battle.ability(u, id);
   if (a.summon) return 14;
   const mind = MINDS[u.mind] ?? plain;
-  let total = 0;
+  let total = a.revive ? 60 * battle.units.filter((x) => x.side === u.side && !x.summoned && x.hp <= 0).length : 0;
   for (const hit of battle.preview(u, id, hex, from)) {
     const t = hit.target;
     let v = 0;
     if (hit.damage !== undefined) v += Math.min(hit.damage, t.hp) * mind(t, hit) + (hit.kills ? 25 : 0);
     if (hit.heal) v += hit.heal > 12 || t.hp < t.maxHp / 2 ? hit.heal : 0;
     if (hit.shield) v += t.hp < t.maxHp * 0.7 && !t.shield ? 16 : 0;
-    for (const e of hit.effects) if (!t.status[e.type]) v += STATUS_VALUE[e.type];
+    for (const e of hit.effects) if (!t.status[e.type]) v += STATUS_VALUE[e.type] ?? 0;
     if (u.status.taunt && t.side !== u.side && t.uid !== u.status.taunt.by) v *= 0.05;
     total += v;
   }
@@ -51,7 +51,7 @@ export function chooseTurn(battle) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
     const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from);
-    for (const id of u.abilities) {
+    for (const id of u.blessing && battle.ready(u, u.blessing) ? [...u.abilities, u.blessing] : u.abilities) {
       const a = battle.ability(u, id);
       if (a.leap) continue;
       const spots = a.target === 'self' ? [from]

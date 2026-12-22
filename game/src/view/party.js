@@ -1,5 +1,5 @@
 // The party page: each hero's gear, stats, abilities and skill web.
-import { FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
+import { FAVOUR, FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { drawGear, firstSlot } from './gear.js';
@@ -142,10 +142,10 @@ export class Party {
   }
 
   abilities(u) {
-    return el('ul', {}, ...u.abilities.map((id) => {
+    return el('ul', {}, ...[...u.abilities, u.blessing].map((id) => {
       const a = this.battle.ability(u, id);
       return el('li', {}, el('b', { textContent: a.name }), ` ${headline(this.battle, u, id)}, ${whom(a)}, ${reach(a)}. `.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`),
-        el('span', { textContent: `${a.desc} ${a.cooldown ? `Recovers in ${turns(a.cooldown)}.` : 'Every turn.'}` }));
+        el('span', { textContent: `${a.desc} ${id === u.blessing ? `A heavenly favour, for when the favour bar is full. It is at ${u.favour} of ${FAVOUR.full}.` : a.cooldown ? `Recovers in ${turns(a.cooldown)}.` : 'Every turn.'}` }));
     }));
   }
 }

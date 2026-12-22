@@ -60,7 +60,7 @@ The older single `sheet`, which the game mirrors, still works for a character wi
 
 It plays once when the blow lands, with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them. `under` draws it beneath the characters. Without one, the game draws a ring and sparks.
 
-Still needed: `current`, water coiling round a demon and lifting it (it borrows `water` for now). And for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The names are in `game/src/rules/data.js`.
+Still needed: `current`, water coiling round a demon and lifting it (it borrows `water` for now). And for the five abilities learned from the skill webs: `sixarms`, `mantra`, `feast`, `tidalwave` and `skullstorm`. The five heavenly favours (`thunder`, `mercy`, `march`, `flood`, `curtain`) are drawn in code, and don't need a strip. The names are in `game/src/rules/data.js`.
 
 ### Things that fly
 
@@ -174,6 +174,8 @@ Everything is MP3. Only use sound that is free to share, and keep a list of wher
 | --- | --- |
 | `hit-light`, `hit-heavy` | A weapon swings |
 | `magic`, `fire`, `heal`, `wind`, `roar`, `leap` | An ability of that kind is used |
+| `thunder` | Lightning, for the Monkey King's heavenly favour |
+| `heaven` | The other heavenly favours |
 | `hurt`, `crit` | A blow lands, normal or critical |
 | `defeat` | Someone falls |
 | `step` | Each hex walked |

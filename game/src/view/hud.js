@@ -1,5 +1,5 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { BASICS, STATUS } from '../rules/data.js';
+import { BASICS, EVERYWHERE, FAVOUR, STATUS } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { keyName } from './settings.js';
 
@@ -26,7 +26,7 @@ export const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 // The three things that tell abilities apart: how much, to whom, and how far.
 export function headline(battle, u, id) {
   const a = battle.ability(u, id);
-  if (a.heal) return `Heals ${battle.healing(u, id)}`;
+  if (a.heal) return `Heals ${battle.healing(u, id)}${a.revive ? ' and raises the fallen' : ''}`;
   if (a.shield) return `Blocks ${a.shield} damage`;
   if (a.summon) return 'Summons an ally';
   if (a.power === undefined) return 'Draws attacks';
@@ -41,12 +41,14 @@ export function headline(battle, u, id) {
 export function whom(a) {
   if (a.summon) return 'On an empty hex';
   if (a.leap) return 'All demons where you land';
-  if (a.target === 'self') return 'All demons';
+  if (a.target === 'self') return a.radius === undefined ? 'The user' : a.hits === 'ally' ? 'All heroes' : 'All demons';
   if (a.target === 'ally') return '1 hero';
   return a.radius === undefined ? '1 demon' : '1 demon and all beside it';
 }
 
 export function reach(a) {
+  if (a.radius === EVERYWHERE) return 'anywhere';
+  if (a.target === 'self' && a.radius === undefined) return 'no aiming needed';
   if (a.target === 'self') return a.radius === 1 ? 'next to you' : `within ${a.radius} hexes`;
   if (a.leap) return `up to ${a.range} hexes away`;
   return a.range === 1 ? 'next to you' : `up to ${a.range} hexes away`;
@@ -122,7 +124,19 @@ export class Hud {
       b.onmouseleave = b.onblur = () => this.detail();
       return b;
     });
-    $('#basics').replaceChildren(...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
+    const god = u.blessing && battle.ability(u, u.blessing);
+    const full = god && battle.ready(u, u.blessing);
+    const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
+      el('span', {}, god.name, el('kbd', { textContent: keyName('favour') })),
+      el('small', { textContent: full ? 'Heaven is listening' : `Favour ${u.favour} / ${FAVOUR.full}` }));
+    if (favour) {
+      favour.style.setProperty('--fill', `${(100 * u.favour) / FAVOUR.full}%`);
+      favour.setAttribute('aria-disabled', !yours || battle.acted || !full);
+      favour.setAttribute('aria-pressed', armed === u.blessing);
+      favour.onmouseenter = favour.onfocus = () => this.detail(battle, u, u.blessing);
+      favour.onmouseleave = favour.onblur = () => this.detail();
+    }
+    $('#basics').replaceChildren(...[favour].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : u.abilities.map((id, i) => {
       const a = battle.ability(u, id);
       const wait = u.cooldowns[id];
@@ -151,7 +165,7 @@ export class Hud {
     this.explain(a, [
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
       [
-        a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
+        id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
         a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
         a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
       ].filter(Boolean).join('. ') + '.',
@@ -216,11 +230,11 @@ export class Hud {
     this.foundTimer = setTimeout(() => { f.hidden = true; }, 6000);
   }
 
-  async banner(title, sub) {
+  async banner(title, sub, time = 1500) {
     const b = $('#banner');
     b.replaceChildren(el('strong', { textContent: title }), el('span', { textContent: sub }));
     b.hidden = false;
-    await new Promise((done) => setTimeout(done, 1500));
+    await new Promise((done) => setTimeout(done, time));
     b.hidden = true;
   }
 
@@ -243,6 +257,7 @@ export class Hud {
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
+      `Each hero can call on one god. Fighting fills their favour bar, and when it is full, press ${keyName('favour')} for a heavenly favour. The bar carries over between fights.`,
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',

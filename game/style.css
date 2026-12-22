@@ -111,6 +111,12 @@ button:disabled kbd { color: inherit; }
 #basics button[aria-disabled="true"], #basics button[aria-disabled="true"] kbd { color: #77738a; }
 #basics button[aria-disabled="true"] { cursor: default; border-color: var(--stone-edge); }
 #basics button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
+#basics #favour { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 10px 9px; background: linear-gradient(var(--gold), var(--gold)) 0 100% / var(--fill) 4px no-repeat, var(--stone); }
+#favour span { display: flex; justify-content: space-between; align-items: center; }
+#favour small { font-size: calc(13px * var(--text)); line-height: 1.1; text-align: left; color: var(--ash); }
+#basics #favour.full { color: var(--gold); border-color: var(--gold); background: linear-gradient(100deg, #3b2c12, #5d4418, #3b2c12); box-shadow: 0 0 14px rgb(243 198 84 / .45); }
+#basics #favour.full :is(small, kbd) { color: var(--gold); }
+#basics #favour[aria-pressed="true"] { outline: 2px solid var(--bone); }
 #end:not(:disabled) { background: var(--cassock); border-color: var(--cassock); }
 #end kbd { color: inherit; }
 
