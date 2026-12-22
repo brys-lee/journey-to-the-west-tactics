@@ -10,6 +10,8 @@ Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_s
 | `portraits/` | A calm face for dialogue, 256 x 256. Made in Leonardo.ai, so the code here does not redraw them |
 | `tiles/` | Flat ground hexes |
 | `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
+| `items/` | A picture for each item a hero can wear or carry |
+| `finds/` | Star iron, peach, elixir and merit |
 | `source/` | The Python code that draws everything |
 
 ## Names and sizes
@@ -21,6 +23,7 @@ File names are lower case with underscores, such as `characters/heroes/monkey_ki
 | Heroes and most enemies | 96 x 96 | 48, 80 |
 | Black Wind Demon | 192 x 176 | 96, 150 |
 | Tiles and props | 64 x 96 | 32, 64 |
+| Items and finds | 48 x 48 | None, they are for menus |
 
 - Every character has four pictures, named for the way they face on screen: `down_left`, `down_right`, `up_left` and `up_right`. In the manifest they are under `views`, and all four share one size and anchor.
 - Don't mirror them. Each direction is drawn separately, so the weapon stays in the same hand and the light always comes from the upper left.
@@ -42,6 +45,16 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 
 **Statuses.** `statuses` has a loop for each status and one for the River Ward shield. The top row goes behind the character and the bottom row in front. The Black Wind Demon uses the larger `boss` version.
 
+## Items
+
+`previews/items.png` shows them all. Each file is named after the item's id in `game/src/rules/gear.js`, such as `items/golden_staff.png`, and the finds after their ids in `game/src/rules/data.js`. The manifest lists them under `items` and `finds`.
+
+- The party page (`game/src/view/gear.js`) shows them, and falls back to a plain shape for an item with no picture.
+- The background is clear, with no frame, so the game can show how rare an item is with its own colours.
+- They fill most of the 48 x 48 square, so show them at 48 or 96 pixels.
+- A hero's own weapon has the same shape and colours as the one in their hand.
+- For a new item, add a function with its id as the name to `source/items.py`, then run `python art/source/export.py items`.
+
 ## Building the map
 
 Hexes are flat-topped, 64 wide and 32 tall. For column `q` and row `r`, the centre of a hex is:
@@ -58,7 +71,7 @@ Draw in two passes, or floor tiles will cut off the feet of units behind them:
 
 ## Changing the art
 
-Edit the files in `source/` (`cast.py` for characters, `animate.py` for how they move, `effects.py` for abilities and statuses), then run:
+Edit the files in `source/` (`cast.py` for characters, `animate.py` for how they move, `effects.py` for abilities and statuses, `items.py` for items), then run:
 
     pip install -r art/source/requirements.txt
     python art/source/export.py

@@ -1,10 +1,12 @@
 """Draw every sprite and tile, write art/manifest.json and the sample scene.
 
     pip install -r art/source/requirements.txt
-    python art/source/export.py
+    python art/source/export.py          # everything, takes a few minutes
+    python art/source/export.py items    # only the item pictures
 """
 import json
 import random
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from PIL import Image
 import animate
 import cast
 import effects
+import items
 from tiles import PROPS, TILES
 
 ART = Path(__file__).resolve().parent.parent
@@ -135,6 +138,28 @@ def all_effects(manifest):
             entry[key] = {"file": file, "size": list(size), "anchor": list(anchor)}
 
 
+def item_pictures(manifest):
+    """One picture for each item and find, and a sheet of them all."""
+    drawn = []
+    for group, names in (("items", items.ITEMS), ("finds", items.FINDS)):
+        manifest[group] = {}
+        for name in names:
+            im = items.draw(name)
+            file = f"{group}/{name}.png"
+            save(im, file)
+            manifest[group][name] = {"file": file, "size": list(im.size)}
+            drawn.append(im)
+    across, cell = 12, items.SIZE + 8
+    sheet = Image.new("RGBA", (across * cell, -(-len(drawn) // across) * cell), (22, 19, 30, 255))
+    for i, im in enumerate(drawn):
+        sheet.alpha_composite(im, (i % across * cell + 4, i // across * cell + 4))
+    save(sheet.resize((sheet.width * 2, sheet.height * 2), Image.Resampling.NEAREST), "previews/items.png")
+
+
+def write_manifest(manifest):
+    (ART / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 def main():
     manifest = {"units": {}, "tiles": {}, "props": {}, "effects": {}, "projectiles": {}, "statuses": {}}
     pictures = {"units": {}, "tiles": {}, "props": {}}
@@ -160,9 +185,16 @@ def main():
                                      "kind": kind, "lift": LIFT.get(name, 0)}
     animations(manifest)
     all_effects(manifest)
-    (ART / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    item_pictures(manifest)
+    write_manifest(manifest)
     save(sample_scene(**pictures), "previews/cave_scene.png")
 
 
+def only_items():
+    manifest = json.loads((ART / "manifest.json").read_text())
+    item_pictures(manifest)
+    write_manifest(manifest)
+
+
 if __name__ == "__main__":
-    main()
+    only_items() if sys.argv[1:] == ["items"] else main()

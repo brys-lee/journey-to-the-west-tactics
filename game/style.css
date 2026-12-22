@@ -257,7 +257,7 @@ button:disabled kbd { color: inherit; }
   display: grid;
   grid-template-areas: "weapon shoulders helmet amulet offhand" "weapon ring1 body ring2 offhand" "gloves belt body leggings boots" "life charm1 charm2 charm3 spirit";
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-auto-rows: calc(76px * var(--text));
+  grid-auto-rows: calc(62px + 30px * var(--text));
   gap: 6px;
   margin: 12px 0 14px;
   padding: 10px;
@@ -283,8 +283,10 @@ button:disabled kbd { color: inherit; }
 .for-life:not(.empty) .over { fill: #e0483a; }
 .for-spirit:not(.empty) .over { fill: #4a8cf0; }
 #party .pick { min-height: 150px; }
-#party .item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgb(69 64 86 / .6); font-size: calc(15px * var(--text)); line-height: 1.3; }
+#party .item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgb(69 64 86 / .6); font-size: calc(15px * var(--text)); line-height: 1.3; }
 #party .item svg { width: 40px; height: 40px; }
+#party img { width: 48px; height: 48px; image-rendering: pixelated; }
+#party .slot img { flex: none; margin: auto; }
 #party .item b { font-size: calc(16px * var(--text)); font-weight: 600; color: var(--r); }
 #party .item small { margin-left: 8px; }
 #party .item span, #party .item q { display: block; }

@@ -34,8 +34,13 @@ const EMPTY = 'empty';
 // The picture of an item, or of an empty slot.
 export function drawing(slot, id) {
   const [under, over] = PICTURES[id] ?? PICTURES[ITEMS[id]?.slot ?? SLOTS[slot].takes];
-  return shape('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' },
+  const plain = shape('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' },
     shape('path', { d: under, class: 'under', 'fill-rule': 'evenodd' }), shape('path', { d: over, class: 'over', 'fill-rule': 'evenodd' }));
+  if (!id) return plain;
+  // The item's own picture, or the plain shape for one that isn't drawn yet.
+  const img = el('img', { src: `art/items/${id}.png`, alt: '' });
+  img.onerror = () => img.replaceWith(plain);
+  return img;
 }
 
 const fits = (battle, slot) => (SLOTS[slot].fixed ? [] : battle.bag.filter((id) => ITEMS[id].slot === SLOTS[slot].takes));
