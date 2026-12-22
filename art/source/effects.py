@@ -582,6 +582,162 @@ def blackwind(c, i):
 
 
 # ---- basics ---------------------------------------------------------------------------------------
+# ---- learned from the skill webs --------------------------------------------------------------------
+def column(c, i, front, reach=25, tall=88, r=WATER):
+    """Half of a ribbon of water that winds up around the target."""
+    top = [.25, .7, 1, 1, 1, 1][i] * tall
+    foot = [0, 0, 0, .12, .4, .72][i] * tall
+    v = np.zeros(c.x.shape)
+    for h in np.arange(foot, top, 1.2):
+        a = h / tall * math.tau * 2.3 - i * 1.15
+        if (math.sin(a) > 0) != front:
+            continue
+        wide = reach * (.72 + .4 * h / tall)
+        size = (7.5 if front else 6) * min(1, (top - h) / 14 + .35)
+        v = np.maximum(v, c.ball(math.cos(a) * wide, -h + math.sin(a) * wide * .38, size, size * .85) ** .55 * (1 if front else .6))
+    c.glow(v * [1, 1.05, 1.1, 1, .9, .7][i] * (.8 + .3 * noise(c, 61, 6, i * 6, i * 9)), r, .7, .2)
+    return top
+
+
+def current(c, i):
+    """River water winds round the target like a dragon, ready to lift it."""
+    swirl(c, i, [22, 32, 38, 38, 34, 28][i], WATER, 3, 1.4, [.8, 1, 1, .9, .7, .45][i])
+    column(c, i, False)
+    c.glow(np.clip(1 - np.abs(c.x) / 24, 0, 1) * (c.y < 4) * np.clip((c.y + 92) / 30, 0, 1) * [.2, .4, .5, .45, .3, .15][i] * (c.dither > .4), WATER, .4, .1)
+    column(c, i, True)
+    for x, y, t in motes(62, 16, 34, 84, i):
+        c.dots([(x, y)], WATER[4 if t < .6 else 3], 2 if t < .5 else 1)
+    if i in (2, 3, 4):
+        for x, y, t, a in shards(63, 9, 30, i - 1, -84, 30, .5):
+            c.dots([(x, y)], WATER[4], 2)
+
+
+def sixarms(c, i):
+    """Six weapons come down on the six hexes around him at once."""
+    c.glow(c.ring(16 + i * 13, 9) * FADE[i], GOLD)
+    for k, (x, y) in enumerate(sorted(HEXES, key=lambda p: p[1])):
+        d = math.hypot(x, y)
+        ux, uy = x / d, y / d
+        if i < 4:   # the path each weapon took
+            a, b = [(.35, .8), (.4, 1.1), (.75, 1.15), (.95, 1.18)][i]
+            if k == 0 and i < 2:   # the one behind him must not cross his face
+                continue
+            along, off = c.x * ux + (c.y + 10) * uy, np.abs(c.x * uy - (c.y + 10) * ux)
+            t = (along / d - a) / (b - a)
+            c.glow(np.clip(1.25 - off / (8 * np.clip(t, 0, 1) + .1), 0, 1) * ((t > 0) & (t < 1)) * (.45 + .6 * np.clip(t, 0, 1)) * FADE[i], GOLD, .8, .2)
+        if i > 0:
+            j = i - 1
+            size = 21 * GROW[j]
+            a, r = np.arctan2(c.y - y, c.x - x), np.hypot(c.x - x, (c.y - y) * 1.25)
+            spike = .35 + .65 * np.abs(np.cos(a * 3 + k)) ** 6
+            c.glow(np.clip(1.25 - r / (size * spike), 0, 1) * FADE[j] * (r > (0 if j < 2 else (j - 1) * 5)), FIRE if k % 2 else GOLD)
+            for sx, sy, t, _ in shards(70 + k, 5, 20, j, y, 12, .6):
+                c.dots([(x + sx, sy - 12 * t * (1 - t) * 4)], (STONE if j > 1 else GOLD)[3], 2 if j < 3 else 1)
+
+
+def mantra(c, i):
+    """A lotus of light opens two hexes wide, and its petals drift up."""
+    reach = [30, 66, 98, 116, 122, 124][i]
+    d = np.hypot(c.x, c.y / TILT)
+    c.glow(np.clip((reach - d) / 60, 0, 1) * [.5, .55, .5, .42, .3, .16][i] * (.7 + .4 * noise(c, 71, 14, i * 3)), JADE, 1.4, .14)
+    c.glow(c.ring(reach, 6) * [1, 1, 1, .9, .7, .4][i], HOLY)
+    c.glow(c.ring(reach * .62, 3) * [0, .8, 1, .9, .6, .3][i], HOLY)
+    if 0 < i:   # strokes of scripture turning between the rings
+        for k in range(24):
+            a, r = k / 24 * math.tau + i * .07, reach * .81
+            x, y = math.cos(a) * r, math.sin(a) * r * TILT
+            tone = HOLY[(0, 2, 3, 3, 2, 1)[i]]
+            c.line([(x - 3, y - 2), (x + 3, y - 2)], tone, 1)
+            c.line([(x, y - 3), (x + (k % 3 - 1) * 2, y + 3)], tone, 1)
+    lotus(c, i, JADE, 34)
+    lotus(c, i, HOLY, 17)
+    for x, y, t in motes(72, 34, 112, 46, i):
+        s = 3 if t < .5 else 2
+        c.poly([(x - s, y), (x, y - s * .7), (x + s, y - 1), (x, y + s * .6)], JADE[4 if t < .4 else 3], None)
+
+
+def feast(c, i):
+    """Buns hop up into his mouth, and a warm glow spreads through him."""
+    c.glow(c.ball(0, -24, 30, 40) * [.15, .3, .5, .7, .55, .25][i], GOLD, 1.6, .16)
+    c.glow(c.ring(12 + i * 5, 5) * [0, 0, .7, 1, .7, .35][i], GOLD)
+    for k in range(5):
+        a = k / 5 * math.tau + .5
+        t = (i + .8 - k * .28) / 3.2
+        if 0 < t < 1:
+            x, y = math.cos(a) * 40 * (1 - t), (math.sin(a) * 22) * (1 - t) - 40 * t - 74 * t * (1 - t)
+            s = 6.5 - 2.5 * t
+
+            def bun(d, x=x, y=y, s=s, k=k):
+                body, top = (BONE[3], BONE[4]) if k % 2 == 0 else (FIRE[3], FIRE[4])
+                d.ellipse([*c.p(x - s, y - s * .8), *c.p(x + s, y + s * .7)], fill=body)
+                d.ellipse([*c.p(x - s * .7, y - s * .8), *c.p(x + s * .3, y)], fill=top)
+                d.point(c.p(x, y - s * .7), fill=RED[2])
+            c.solid(bun)
+    if i >= 2:
+        for x, y, t, a in shards(74, 8, 24, i - 2, -40, 34):   # crumbs
+            c.dots([(x, y)], BONE[4 if i < 4 else 3], 2 if i < 4 else 1)
+    for x, y, t in motes(75, 14, 24, 58, i, start=.2):
+        c.dots([(x, y), (x + 1, y), (x - 1, y), (x, y - 1), (x, y + 1)], JADE[4 if t < .5 else 2])
+
+
+def tidalwave(c, i):
+    """The river rises on the spot and rolls out over two hexes."""
+    reach = [24, 48, 76, 100, 118, 126][i]
+    tall = [46, 58, 50, 38, 22, 9][i]
+    d = np.hypot(c.x, c.y / TILT)
+    c.glow((d < reach) * (.3 + .5 * noise(c, 81, 10, i * 6, i * 3) + .22 * np.sin(d * .3 - i * 2)) * [.9, .9, .8, .7, .55, .35][i], WATER, 1.3, .2)
+    half = np.sqrt(np.clip(reach ** 2 - c.x ** 2, 0, None)) * TILT
+    inside = np.abs(c.x) < reach
+    for sign in (-1, 1):   # the far side of the ring, then the near side
+        lip = tall * (.82 + .1 * np.sin(c.x * .21 + i * 2 + sign) + .1 * np.sin(c.x * .09 - i))
+        up = (sign * half - c.y) / lip
+        wall = inside & (up > 0) & (up < 1)
+        grain = noise(c, 85, 7, 0, i * 8)
+        v = np.where(wall, .25 + .5 * np.clip(up, 0, 1) ** 1.5 + .35 * (grain - .5) + (up > .8) * .55, 0)
+        c.glow(v * [1, 1, 1, 1, .9, .7][i], WATER, .8, .16 if i < 4 else .34)
+        foam = np.zeros(c.x.shape)
+        many = 14 + i * 5
+        for k in range(many):   # foam along the top
+            a = (k + .5) / many * math.pi * sign
+            x, y = math.cos(a) * reach, math.sin(a) * reach * TILT - tall * (.9 + .1 * math.sin(k * 1.7 + i))
+            s = (5 + (k * 5 + i) % 5) * [1, 1.1, 1.1, 1, .75, .4][i]
+            foam = np.maximum(foam, c.ball(x, y, s, s * .75) ** .5)
+        c.glow(foam * (.75 + .5 * noise(c, 88, 4, i * 5)), WATER, .6, .42)
+    if i < 5:
+        for x, y, t, a in shards(86, 20, reach * 1.05, 3, -tall * .9, 0, TILT):
+            c.dots([(x, y - 5 - (a * 7) % 9)], WATER[4], 2 if i < 3 else 1)
+
+
+def skull(c, x, y, a, s=1.0, eyes=VENOM):
+    """A small skull, turned by a."""
+    u, v = (math.cos(a) * s, math.sin(a) * s), (-math.sin(a) * s, math.cos(a) * s)
+    at = lambda p, q: (x + u[0] * p + v[0] * q, y + u[1] * p + v[1] * q)
+    c.poly([at(-6, -1), at(-5, -5), at(-1, -7), at(3, -6), at(6, -2), at(5, 2), at(3, 3), at(3, 7), at(-3, 7), at(-3, 3), at(-6, 2)], BONE[3])
+    c.poly([at(-4, -4), at(-1, -6), at(2, -5), at(-2, -3)], BONE[4], None)
+    c.line([at(-2, 6), at(3, 6)], BONE[1], 1)
+    c.dots([at(-3, 0), at(2, 0)], eyes[1], 3 if s > .8 else 2)
+    c.dots([at(-2.5, .5), at(2.5, .5)], eyes[4], 1)
+
+
+def skullstorm(c, i):
+    """Nine skulls whirl round the demon, close in, and burst into venom."""
+    reach = [44, 38, 27, 12, 0, 0][i]
+    swirl(c, i, [30, 40, 44, 42, 36, 28][i], VENOM, 3, 1.4, [.6, .8, .9, .8, .55, .3][i])
+    spots = [(k / 9 * math.tau + i * .75, k) for k in range(9)]
+    if i < 4:
+        for a, k in sorted(spots, key=lambda q: math.sin(q[0])):
+            x, y = math.cos(a) * reach, -28 + math.sin(a) * reach * .5 + (k % 3 - 1) * 9
+            tail = (math.sin(a), -math.cos(a) * .5)
+            c.line([(x + tail[0] * 7, y + tail[1] * 7), (x + tail[0] * 15, y + tail[1] * 15)], VENOM[2], 3)
+            skull(c, x, y, -.35 * tail[0], .82 if math.sin(a) < 0 else .95)
+    if i >= 3:
+        j = i - 3
+        star(c, j + (j > 1), VENOM, 36, -28)
+        puff(c, j + 2, VENOM, [(-14, -22), (13, -26), (0, -42), (0, -10)], 15, 3)
+        for n, (x, y, t, a) in enumerate(shards(91, 9, 46, j + 1, -28, 44)):
+            c.line([(x - 2, y - 1), (x + 2, y + 1)], BONE[4 if j < 2 else 2], 2)
+
+
 def rest(c, i):
     c.glow(c.ring(12 + i * 4, 5) * FADE[i] * .8, JADE)
     for k in range(3):
@@ -728,6 +884,35 @@ def p_quicksand(c, i):
     c.dots([(-4 - (i * 5 + k * 6) % 20, (-7, 6, -2, 3)[k]) for k in range(4)], SAND[4], 1)
 
 
+def p_current(c, i):
+    """Two strands of river winding round each other."""
+    fly(c, i, WATER, 40, 5, 2)
+    for k in (0, math.pi):
+        v = np.zeros(c.x.shape)
+        for x in range(-24, 14):
+            v = np.maximum(v, c.ball(x, math.sin(x * .28 - i / FRAMES * math.tau + k) * 9 * min(1, (16 - x) / 14), 3.6 * min(1, (x + 28) / 16)) ** .6)
+        c.glow(v, WATER, .6, .3)
+
+
+def p_tidalwave(c, i):
+    """A bow of water, foaming at the front."""
+    d = np.hypot(c.x + 14, c.y * 1.15)
+    edge = 29 + np.sin(c.y * .8 + i / FRAMES * math.tau) * 1.2
+    v = np.clip(1 - (edge - d) / 26, 0, 1) * (d < edge) * (c.x > -26) * np.clip(1.9 - np.abs(c.y) / 11.5, 0, 1)
+    c.glow(v * (.75 + .5 * noise(c, 87, 6, i * 7)) + (edge - d < 4) * (v > 0) * .5, WATER, .8, .2)
+    c.dots([(-16 - (i * 5 + k * 7) % 14, (-12, 9, -2, 15)[k]) for k in range(4)], WATER[4], 2)
+
+
+def p_skullstorm(c, i):
+    """Nine skulls tumbling over one another."""
+    k = i / FRAMES * math.tau
+    for n in range(9):
+        x, y = 24 - n * 9, math.sin(n * 2.4 + k) * (6 + n * 1.1)
+        c.line([(x - 6, y), (x - 17, y - math.cos(n * 2.4 + k) * 3)], VENOM[2], 3)
+    for n in reversed(range(9)):
+        skull(c, 24 - n * 9, math.sin(n * 2.4 + k) * (6 + n * 1.1), k * (1 if n % 2 else -1) + n, .92 - n * .035)
+
+
 def p_spit(c, i):
     fly(c, i, VENOM, 24, 6, 2)
     c.dots([(-10 - (i * 4 + k * 6) % 12, (-4, 5)[k]) for k in range(2)], VENOM[3], 2)
@@ -774,14 +959,18 @@ EFFECTS = {
     "spade": (spade, ONE, 15), "ward": (ward, ONE, 10), "quicksand": (quicksand, NEXT, 10),
     "bite": (bite, ONE, 14), "spit": (spit, ONE, 13), "cinder": (cinder, ONE, 12), "elixir": (elixir, ONE, 9),
     "fan": (fan, ((128, 112), (64, 84)), 14), "venom": (venom, ONE, 10), "spear": (spear, ((128, 128), (64, 92)), 15), "blackwind": (blackwind, WIDE, 11),
+    "current": (current, ((112, 152), (56, 116)), 9), "sixarms": (sixarms, ((192, 176), (96, 96)), 13), "mantra": (mantra, ((288, 208), (144, 116)), 8),
+    "feast": (feast, ((128, 144), (64, 108)), 8), "tidalwave": (tidalwave, ((288, 224), (144, 128)), 10), "skullstorm": (skullstorm, ((128, 144), (64, 96)), 11),
     "rest": (rest, ONE, 9), "fortify": (fortify, ONE, 11),
 }
-UNDER = {"boast", "quicksand", "blackwind"}  # these lie on the ground, beneath the characters
+UNDER = {"boast", "quicksand", "blackwind", "mantra"}  # these lie on the ground, beneath the characters
 PROJECTILES = {
     "sutra": p_sutra, "binding": p_binding, "water": p_water, "dragonfire": p_dragonfire, "quicksand": p_quicksand,
     "spit": p_spit, "cinder": p_cinder, "fan": p_fan, "venom": p_venom,
+    "current": p_current, "tidalwave": p_tidalwave, "skullstorm": p_skullstorm,
 }
 STATUSES = {"bind": s_bind, "slow": s_slow, "taunt": s_taunt, "guard": s_guard, "frenzy": s_frenzy, "poison": s_poison, "shield": s_shield}
+BOLTS = {"skullstorm": ((128, 64), (84, 32))}  # any that need a bigger frame
 LOOP = ((96, 112), (48, 84))
 LOOP_RATE = 8
 BIG = 1.75  # the Black Wind Demon needs larger statuses
@@ -802,7 +991,7 @@ def effect(name):
 
 
 def projectile(name):
-    return row(PROJECTILES[name], *BOLT)
+    return row(PROJECTILES[name], *BOLTS.get(name, BOLT))
 
 
 def status_frame(big=False):
