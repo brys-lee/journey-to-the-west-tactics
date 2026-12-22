@@ -34,6 +34,8 @@ export const PERKS = {
   laststand: () => 'Once in each fight, a blow that should fell this hero leaves them with 1 health.',
   slip: () => 'Walks past demons without being stopped, and over rubble at full speed.',
   screen: (v) => `Starts each fight behind a shield that blocks ${v} damage.`,
+  lifeflask: (v) => `Once in each fight, at a third of full health or less, drinks itself and recovers ${v} health.`,
+  spiritflask: (v) => `${v === 1 ? 'Once' : 'Twice'} in each fight, an ability that needs turns to recover is ready again at once.`,
   aura: (v) => `Heroes in the next hex have +${v} Defence and Spirit.`,
 };
 
@@ -208,7 +210,8 @@ const WEBS = {
 const STAT_NAMES = { hp: 'Health', str: 'Strength', mag: 'Magic', def: 'Defence', spi: 'Spirit', spd: 'Speed', move: 'Move' };
 const more = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function describe(does) {
+// Says what a skill or an item does, in words.
+export function describe(does) {
   const out = [];
   for (const [k, v] of Object.entries(does)) {
     if (k === 'crit') out.push(`+${pc(v)} chance of a critical hit.`);
@@ -233,7 +236,7 @@ function describe(does) {
 }
 
 // Splits what a skill does into the parts the rules use.
-function sort(does) {
+export function sort(does) {
   const out = { stats: {}, ability: {}, perks: {} };
   for (const [k, v] of Object.entries(does)) {
     if (k === 'crit' || STAT_NAMES[k]) out.stats[k] = v;

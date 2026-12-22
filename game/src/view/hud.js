@@ -247,9 +247,9 @@ export class Hud {
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
-      'Open Party to see each hero\'s stats, items and skills. Every demon camp you beat earns merit to spend there.',
+      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and merit.',
       'Drag the map or use the arrow keys to look around. Point at odd ground, such as mushrooms or black wind, to see what it does.',
-      'Walk a hero over a chest to open it. Demons sometimes drop a pouch.',
+      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
     return this.panel(

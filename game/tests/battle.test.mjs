@@ -5,6 +5,7 @@ import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { GROUND } from '../src/rules/data.js';
+import { ITEMS, SLOTS, RARITY, FINDABLE } from '../src/rules/gear.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A small place to try the rules in, so that redrawing the cave doesn't change these tests.
@@ -393,21 +394,23 @@ test('abilities learned from the web work', () => {
   assert.ok(pigsy.hp > 20 && monk.hp > 20);
 });
 
-test('treasures move between the bag and a hero, and change stats while worn', () => {
+test('items move between the bag and a hero, and change stats while worn', () => {
   const [b, pigsy] = arena(['pigsy', 7, 9], ['wolf_demon', 1, 5]);
   b.bag = ['wolf_fang'];
   const { str, maxHp } = pigsy;
-  b.equip(pigsy, 1, 'wolf_fang');
-  assert.equal(pigsy.str, str + 3);
+  assert.throws(() => b.equip(pigsy, 'boots', 'wolf_fang'));
+  assert.throws(() => b.equip(pigsy, 'weapon', null));
+  b.equip(pigsy, 'charm2', 'wolf_fang');
+  assert.equal(pigsy.str, str + 2);
   assert.deepEqual(b.bag, []);
-  b.equip(pigsy, 0, null);
+  b.equip(pigsy, 'belt', null);
   assert.equal(pigsy.maxHp, maxHp - 14);
   assert.ok(pigsy.hp <= pigsy.maxHp);
   assert.deepEqual(b.bag, ['belly_sash']);
   // Taking it off and on again is not free healing.
   pigsy.hp = 1;
-  b.equip(pigsy, 0, 'belly_sash');
-  b.equip(pigsy, 0, null);
+  b.equip(pigsy, 'belt', 'belly_sash');
+  b.equip(pigsy, 'belt', null);
   assert.equal(pigsy.hp, 1);
 });
 
@@ -424,7 +427,7 @@ test('beating a camp earns a reward, revives the fallen at half health and goes 
   b.hurt(pigsy, 999);
   wolf.hp = 1;
   const events = b.act('staff', wolf.pos);
-  assert.ok(events.some((e) => e.t === 'reward' && e.item === 'wolf_fang'));
+  assert.ok(events.some((e) => e.t === 'reward' && e.items[0] === 'wolf_fang' && e.items.length === 3));
   assert.ok(b.exploring);
   assert.equal(pigsy.hp, pigsy.maxHp / 2);
 });
@@ -479,4 +482,57 @@ test('a hundred computer-played battles all finish, with no two units on one hex
   }
   // Easy difficulty: even the computer's simple play should usually win.
   assert.ok(wins >= 75, `won ${wins}`);
+});
+
+test('every item fits a slot, and has something for one class', () => {
+  const kinds = new Set(Object.values(SLOTS).map((x) => x.takes));
+  const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned).map((u) => u.role));
+  for (const [id, i] of Object.entries(ITEMS)) {
+    assert.ok(kinds.has(i.slot), id);
+    assert.ok(RARITY[i.rarity], id);
+    if (i.slot === 'weapon') continue;
+    assert.ok(roles.has(i.role), id);
+    assert.ok(i.does && i.bonus, id);
+    // A class bonus to an ability is for an ability that class has or can learn.
+    const wearer = Object.entries(UNITS).find(([, u]) => u.role === i.role && u.side === 'hero');
+    const known = [...wearer[1].abilities, ...SKILLS[wearer[0]].map((k) => k.teach)];
+    for (const a of Object.keys(i.extra.ability)) assert.ok(known.includes(a), `${id} ${a}`);
+    for (const p of [i.base, i.extra]) for (const k of Object.keys(p.perks)) assert.ok(PERKS[k], `${id} ${k}`);
+  }
+  for (const k of kinds) if (k !== 'weapon') assert.ok(FINDABLE.filter((id) => ITEMS[id].slot === k).length >= 3, k);
+  for (const r of roles) assert.ok(FINDABLE.filter((id) => ITEMS[id].role === r).length >= 10, r);
+});
+
+test('an item helps anyone, and does more for its own class', () => {
+  const [b, monk, pigsy] = arena(['monkey_king', 3, 5], ['pigsy', 2, 4], ['wolf_demon', 4, 5]);
+  b.bag = ['blood_ring', 'copper_ring', 'cloth_wraps'];
+  const { str } = pigsy;
+  b.equip(pigsy, 'ring1', 'blood_ring');
+  assert.equal(pigsy.str, str + 1);
+  assert.equal(b.perk(pigsy, 'lifesteal'), 0);
+  b.equip(pigsy, 'ring1', null);
+  b.equip(monk, 'ring2', 'blood_ring');
+  assert.equal(b.perk(monk, 'lifesteal'), 0.12);
+  const { power } = b.ability(monk, 'staff');
+  b.equip(monk, 'gloves', 'cloth_wraps');
+  assert.equal(b.ability(monk, 'staff').power, power + 2);
+  monk.hp = 50;
+  assert.ok(b.act('staff', { c: 4, r: 5 }).some((e) => e.t === 'heal' && e.uid === monk.uid));
+});
+
+test('a life flask is drunk once when health runs low, and a spirit flask readies one ability', () => {
+  const [b, monk] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5]);
+  b.bag = ['clay_flask', 'tea_flask'];
+  b.equip(monk, 'life', 'clay_flask');
+  b.equip(monk, 'spirit', 'tea_flask');
+  assert.ok(!b.hurt(monk, 20).some((e) => e.t === 'flask'));
+  assert.ok(b.hurt(monk, 50).some((e) => e.t === 'flask'));
+  assert.equal(monk.hp, monk.maxHp - 70 + 15);
+  assert.ok(!b.hurt(monk, 20).some((e) => e.t === 'flask'));
+  b.alive('demon')[0].hp = 500;
+  b.act('sweep', monk.pos);
+  assert.ok(b.ready(monk, 'sweep'));
+  b.acted = false;
+  b.act('sweep', monk.pos);
+  assert.ok(!b.ready(monk, 'sweep'));
 });

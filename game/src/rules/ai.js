@@ -1,6 +1,7 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
 import { SKILLS } from './skills.js';
+import { ITEMS, SLOTS, partsFor } from './gear.js';
 import { key, neighbours, distance } from './hex.js';
 
 // How each kind of demon chooses whom to hurt. Higher is more tempting.
@@ -82,10 +83,23 @@ export function chooseWay(battle) {
   return spots.reduce((a, b) => (steps.get(key(b)) < steps.get(key(a)) ? b : a));
 }
 
-// Spends merit on the first skills to come free, and puts found treasures on, for a computer-played party.
+// Roughly what an item is worth to a hero, so that casters take the magic and fighters the strength.
+function itemWorth(u, id) {
+  if (!id) return 0;
+  const power = u.str > u.mag ? { str: 3, mag: 0.5 } : { str: 0.5, mag: 3 };
+  const each = { hp: 0.3, def: 2, spi: 2, spd: 4, move: 4, crit: 40, ...power };
+  return partsFor(u, id).reduce((t, p) => t + Object.entries(p.stats).reduce((s, [k, v]) => s + v * each[k], 0) + (Object.keys(p.perks).length + Object.keys(p.ability).length) * 4, 0);
+}
+
+// Spends merit on the first skills to come free, and puts found items on whoever gains most, for a computer-played party.
 export function spend(battle) {
-  for (const u of battle.units.filter((x) => SKILLS[x.id])) {
+  const heroes = battle.units.filter((x) => SKILLS[x.id]);
+  for (const u of heroes) {
     for (const s of SKILLS[u.id]) if (battle.canLearn(u, s.id)) battle.learn(u, s.id);
-    if (battle.bag.length && !u.treasures[1]) battle.equip(u, 1, battle.bag[0]);
+  }
+  for (const id of [...battle.bag]) {
+    const places = heroes.flatMap((u) => Object.keys(SLOTS).filter((s) => SLOTS[s].takes === ITEMS[id].slot).map((slot) => ({ u, slot, gain: itemWorth(u, id) - itemWorth(u, u.gear[slot]) })));
+    const best = places.reduce((a, b) => (b.gain > a.gain ? b : a));
+    if (best.gain > 0) battle.equip(best.u, best.slot, id);
   }
 }

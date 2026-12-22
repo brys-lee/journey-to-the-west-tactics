@@ -1,12 +1,13 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BASICS, CAMPS, FINDS, GROUND, ITEMS, LOOT, STATUS } from './rules/data.js';
+import { ABILITIES, BASICS, CAMPS, FINDS, GROUND, LOOT, STATUS } from './rules/data.js';
+import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
-import { Party, bonus } from './view/party.js';
+import { Party } from './view/party.js';
 import { Story } from './view/story.js';
 import { Sound } from './view/sound.js';
 
@@ -70,10 +71,10 @@ class Game {
   }
 
   // Items and skills can be changed on the player's turn; at other times the page is for reading.
-  openParty(news) {
+  openParty(news, fresh) {
     if (!this.battle || this.hud.panelOpen) return Promise.resolve();
     const { active } = this.battle;
-    return this.party.show(this.battle, { uid: active?.uid, editable: this.yours || !!news, news });
+    return this.party.show(this.battle, { uid: active?.uid, editable: this.yours || !!news, news, found: fresh });
   }
 
   async run() {
@@ -356,9 +357,12 @@ class Game {
 
   // What a hero found, as a title and what it does.
   describe(e, u) {
-    if (e.find === 'treasure') return [ITEMS[e.item].name, `${bonus(ITEMS[e.item].stats)}. It's in the bag. Open Party to put it on a hero.`];
+    if (e.find === 'treasure') {
+      const i = ITEMS[e.item];
+      return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
+    }
     return [FINDS[e.find].name, {
-      iron: () => `${ITEMS[u.weapon].name} is stronger for good: +${e.amount} ${ITEMS[u.weapon].stats.str ? 'Strength' : 'Magic'} for ${u.name}.`,
+      iron: () => `${ITEMS[u.gear.weapon].name} is stronger for good: +${e.amount} ${ITEMS[u.gear.weapon].base.stats.str ? 'Strength' : 'Magic'} for ${u.name}.`,
       peach: () => `${u.name} has ${e.amount} more health for good.`,
       elixir: () => `${u.name} recovers up to ${e.amount} health.`,
       merit: () => `+${e.amount} merit. Open Party to spend it on a skill.`,
@@ -440,6 +444,10 @@ class Game {
         board.float(p, 'Strikes back', '#f0c95a');
         sound.play('hit-light');
         await board.strike(p, 'attack');
+      } else if (e.t === 'flask') {
+        board.float(p, 'Drinks a flask', '#f0c95a');
+        sound.play('heal');
+        await board.wait(200);
       } else if (e.t === 'basic') {
         const a = BASICS[e.id];
         hud.hint(`${u.name}: ${a.name}`);
@@ -449,8 +457,10 @@ class Game {
       } else if (e.t === 'reward') {
         await board.wait(500);
         sound.play('heal');
-        const found = e.item ? ` and found the ${ITEMS[e.item].name}` : '';
-        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. You earned ${e.merit} merit${found}.`);
+        const names = e.items.map((i) => ITEMS[i].name);
+        const last = names.pop();
+        const found = last ? ` and found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
+        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. You earned ${e.merit} merit${found}.`, e.items);
       } else if (e.t === 'travel') {
         await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
       } else if (e.t === 'camp') {

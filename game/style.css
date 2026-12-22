@@ -218,12 +218,47 @@ button:disabled kbd { color: inherit; }
 #party .number { width: 52px; font-size: 18px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
 #party td:last-child { color: var(--ash); }
 #party em { font-style: normal; color: var(--hero); }
-#party .item { margin-bottom: 12px; font-size: 15px; }
-#party .item > * { display: block; }
-#party .item b { font-size: 16px; font-weight: 600; }
-#party .item span { color: var(--ash); }
-#party .item strong { color: var(--hero); font-weight: 600; }
-#party select { width: 100%; margin: 2px 0 4px; padding: 7px 8px; font: inherit; font-size: 16px; color: var(--bone); background: var(--ink); border: 1px solid var(--stone-edge); border-radius: 3px; }
+/* Gear: the slots sit where they would on a body, with the flasks and charms along the bottom. */
+#party .gear {
+  display: grid;
+  grid-template-areas: "weapon shoulders helmet amulet offhand" "weapon ring1 body ring2 offhand" "gloves belt body leggings boots" "life charm1 charm2 charm3 spirit";
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 76px;
+  gap: 6px;
+  margin: 12px 0 14px;
+  padding: 10px;
+  background: radial-gradient(ellipse at 50% 35%, #2c2636, var(--ink) 75%);
+  border: 1px solid var(--stone-edge);
+}
+.common { --r: #b9b4c4; }
+.rare { --r: #6fa8ee; }
+.heavenly { --r: #f3c654; }
+#party .slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; padding: 4px 3px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--r, #000) 26%, #0d0b13), #0d0b13 80%); border: 1px solid color-mix(in srgb, var(--r, var(--stone-edge)) 65%, #0d0b13); border-radius: 3px; }
+#party .slot svg { flex: 1 1 0; min-height: 0; width: 100%; max-height: 84px; }
+#party .slot span { width: 100%; overflow: hidden; font-size: 12px; line-height: 1.1; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#party :is(.for-weapon, .for-offhand, .for-body) span { -webkit-line-clamp: 4; }
+#party .slot.empty { color: var(--ash); }
+#party .slot.heavenly { box-shadow: 0 0 12px rgb(243 198 84 / .35); }
+#party .slot:hover { border-color: var(--bone); }
+#party .slot[aria-pressed="true"] { outline: 2px solid var(--bone); outline-offset: 1px; }
+#party .slot i { position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 4px; font: 600 12px/18px var(--serif); text-align: center; color: var(--ink); background: var(--gold); border-radius: 9px; }
+.under { fill: color-mix(in srgb, var(--r) 55%, #2a2433); }
+.over { fill: var(--r); }
+.empty .under, .empty .over { fill: #3a3547; }
+.empty .over { fill: #464056; }
+.for-life:not(.empty) .over { fill: #e0483a; }
+.for-spirit:not(.empty) .over { fill: #4a8cf0; }
+#party .pick { min-height: 150px; }
+#party .item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgb(69 64 86 / .6); font-size: 15px; line-height: 1.3; }
+#party .item svg { width: 40px; height: 40px; }
+#party .item b { font-size: 16px; font-weight: 600; color: var(--r); }
+#party .item small { margin-left: 8px; }
+#party .item span, #party .item q { display: block; }
+#party .item .bonus { color: var(--ash); }
+#party .item .yours { color: var(--hero); font-weight: 600; }
+#party .item q { color: var(--ash); font-size: 14px; font-style: italic; quotes: none; }
+#party .item button { padding: 6px 12px; }
+#party .pick h4 { margin-top: 10px; }
 #party .webbox { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--stone-edge); background: var(--ink); }
 #party .web { flex: 1; min-height: 0; width: 100%; display: block; }
 #party .info { flex: none; min-height: 118px; padding: 10px 20px 14px; border-top: 1px solid var(--stone-edge); background: var(--stone); font-size: 16px; }
@@ -270,6 +305,10 @@ button:disabled kbd { color: inherit; }
 #party li span { color: var(--ash); }
 
 @media (max-width: 1150px) {
+  #party[open] { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.25fr); }
+  #party nav canvas { width: 40px; height: 40px; }
+  #party .sheet { padding-inline: 12px; }
+  #party .gear { gap: 4px; padding: 6px; }
   #active { width: 150px; }
   #basics { grid-template-columns: 1fr; gap: 4px; }
   #basics button { padding: 3px 9px; font-size: 15px; }

@@ -1,7 +1,8 @@
-// The party page: each hero's stats, items, skill tree and abilities.
-import { FINDS, HEROES, ITEMS, MERIT_PER_CAMP } from '../rules/data.js';
+// The party page: each hero's gear, stats, abilities and skill web.
+import { FINDS, HEROES, MERIT_PER_CAMP } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
+import { drawGear, firstSlot } from './gear.js';
 import { drawWeb, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
 
@@ -15,9 +16,7 @@ const STATS = [
   ['move', 'Move', 'Hexes per turn'],
   ['crit', 'Critical', 'Chance to do 50% more damage'],
 ];
-const NAMES = Object.fromEntries(STATS.map(([k, n]) => [k, n]));
 const show = (k, v) => (k === 'crit' ? `${Math.round(v * 100)}%` : `${v}`);
-export const bonus = (stats) => Object.entries(stats).map(([k, v]) => `+${show(k, v)} ${NAMES[k]}`).join(', ');
 
 export class Party {
   constructor(board, on) {
@@ -32,12 +31,13 @@ export class Party {
   }
 
   // Resolves when the page is closed.
-  show(battle, { uid, editable, news }) {
+  show(battle, { uid, editable, news, found }) {
     if (this.isOpen) return Promise.resolve();
-    Object.assign(this, { battle, editable, news });
+    Object.assign(this, { battle, editable, news, found });
     this.heroes = HEROES.map((id) => battle.units.find((u) => u.id === id));
     this.hero = this.heroes.find((u) => u.uid === uid) ?? this.hero ?? this.heroes[0];
     if (!this.heroes.includes(this.hero)) [this.hero] = this.heroes;
+    this.slot = firstSlot(battle, this.hero, found);
     this.render();
     this.root.showModal();
     return new Promise((done) => this.root.addEventListener('close', done, { once: true }));
@@ -70,9 +70,9 @@ export class Party {
         close),
       el('nav', {}, ...tabs),
       el('div', { className: 'sheet' },
-        el('h2', {}, u.name, el('small', { textContent: u.role })), this.stats(u),
-        el('h3', { textContent: 'Items' }), ...this.items(u),
-        editable ? null : el('p', { className: 'quiet', textContent: 'You can change items and skills on your turn or while exploring.' }),
+        el('h2', {}, u.name, el('small', { textContent: u.role })), ...this.gear(u),
+        editable ? null : el('p', { className: 'quiet', textContent: 'You can change gear and skills on your turn or while exploring.' }),
+        el('h3', { textContent: 'Stats' }), this.stats(u),
         el('h3', { textContent: 'Abilities' }), this.abilities(u)),
       this.web(u),
     );
@@ -83,32 +83,23 @@ export class Party {
   stats(u) {
     return el('table', {}, el('tbody', {}, ...STATS.map(([k, name, what]) => {
       const total = k === 'hp' ? u.maxHp : u[k];
-      const from = [[this.battle.fromItems(u, k), 'items'], [this.battle.fromSkills(u, k), 'skills'], [k === 'hp' ? u.peaches * FINDS.peach.amount : 0, 'peaches']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
+      const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills'], [k === 'hp' ? u.peaches * FINDS.peach.amount : 0, 'peaches']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
       return el('tr', {}, el('th', { scope: 'row', textContent: name }), el('td', { className: 'number', textContent: show(k, total) }),
         el('td', {}, what, from ? el('em', { textContent: ` (${from})` }) : null));
     })));
   }
 
-  items(u) {
-    const line = (slot, item, control, stats = ITEMS[item]?.stats) => el('div', { className: 'item' },
-      el('small', { textContent: slot }),
-      control ?? el('b', { textContent: ITEMS[item].name }),
-      el('span', {}, item ? el('strong', { textContent: bonus(stats) }) : 'Nothing worn', item ? ` ${ITEMS[item].desc}` : ''));
-    const treasure = (slot) => {
-      const worn = u.treasures[slot];
-      const pick = el('select', { disabled: !this.editable, onchange: () => this.change(() => this.battle.equip(u, slot, pick.value || null)) });
-      pick.setAttribute('aria-label', `Treasure ${slot + 1}`);
-      pick.dataset.key = `slot-${slot}`;
-      for (const id of [worn, ...this.battle.bag].filter(Boolean)) {
-        pick.append(el('option', { value: id, textContent: `${ITEMS[id].name} (${bonus(ITEMS[id].stats)})` }));
-      }
-      pick.append(el('option', { value: '', textContent: worn ? 'Take off' : 'Empty' }));
-      pick.value = worn ?? '';
-      return line(`Treasure ${slot + 1}`, worn, pick);
-    };
-    const bag = this.battle.bag.map((i) => `${ITEMS[i].name} (${bonus(ITEMS[i].stats)})`).join(', ');
-    return [line(u.forged ? `Weapon, with ${u.forged} star iron` : 'Weapon', u.weapon, null, this.battle.weaponStats(u)), treasure(0), treasure(1),
-      el('p', { className: 'quiet', textContent: bag ? `In the shared bag: ${bag}.` : 'The shared bag is empty. Open chests and beat demon camps to find treasures.' })];
+  gear(u) {
+    return drawGear(this.battle, u, {
+      editable: this.editable, picked: this.slot, found: this.found,
+      on: {
+        pick: (slot) => {
+          this.slot = slot;
+          this.render();
+        },
+        wear: (slot, item) => this.change(() => this.battle.equip(u, slot, item)),
+      },
+    });
   }
 
   web(u) {

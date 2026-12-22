@@ -138,44 +138,13 @@ export const UNITS = {
     abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
 };
 
-// Weapons belong to one hero. Treasures can be worn by anyone, two each.
-// Heroes' stats above are without their items.
-export const ITEMS = {
-  golden_staff: { name: 'As-You-Will Golden Staff', kind: 'weapon', stats: { str: 6 }, desc: 'The pillar that once measured the sea.' },
-  nine_ring_staff: { name: 'Nine-Ring Staff', kind: 'weapon', stats: { mag: 4 }, desc: 'A gift from Guanyin. Its rings warn off evil.' },
-  nine_tooth_rake: { name: 'Nine-Tooth Rake', kind: 'weapon', stats: { str: 5 }, desc: 'Forged in Heaven, now mostly smells of supper.' },
-  dragon_pearl: { name: 'Dragon Pearl', kind: 'weapon', stats: { mag: 5 }, desc: "The Dragon Prince's own power, held under the tongue." },
-  crescent_spade: { name: 'Crescent Spade', kind: 'weapon', stats: { str: 4 }, desc: 'A long staff with a moon-shaped blade.' },
-
-  golden_fillet: { name: 'Golden Fillet', kind: 'treasure', stats: { spi: 3 }, desc: 'It tightens when Tripitaka prays. It does focus the mind.' },
-  rosary: { name: 'Sandalwood Rosary', kind: 'treasure', stats: { spi: 3 }, desc: 'Worn smooth by a thousand li of prayer.' },
-  belly_sash: { name: 'Iron Belly Sash', kind: 'treasure', stats: { hp: 14 }, desc: 'Holds everything in.' },
-  jade_bridle: { name: 'Jade Bridle', kind: 'treasure', stats: { spd: 1 }, desc: 'Light as river mist.' },
-  skull_necklace: { name: 'Skull Necklace', kind: 'treasure', stats: { def: 3 }, desc: 'Nine reminders of who Sandy used to be.' },
-
-  wolf_fang: { name: 'Wolf-Fang Charm', kind: 'treasure', stats: { str: 3 }, desc: 'Taken from the gate guards.' },
-  elixir_gourd: { name: "Taoist's Elixir Gourd", kind: 'treasure', stats: { hp: 15, mag: 2 }, desc: 'Still half full.' },
-  snakeskin_boots: { name: 'Snakeskin Boots', kind: 'treasure', stats: { spd: 2 }, desc: 'The Scholar will not be needing these.' },
-  scholars_fan: { name: "Scholar's Fan", kind: 'treasure', stats: { mag: 2, spi: 2 }, desc: 'One wave of it clears a room, or an argument.' },
-
-  // Only found in chests and dropped by demons.
-  tiger_sash: { name: 'Tiger-Skin Sash', kind: 'treasure', stats: { def: 3, str: 1 }, desc: 'Still smells of tiger.' },
-  cloud_boots: { name: 'Cloud-Silk Boots', kind: 'treasure', stats: { move: 1 }, desc: 'Each step lands a little further than it should.' },
-  bronze_mirror: { name: 'Demon-Showing Mirror', kind: 'treasure', stats: { spi: 4 }, desc: 'Demons do not care for what they see in it.' },
-  lucky_coin: { name: 'Temple Coin', kind: 'treasure', stats: { crit: 0.1 }, desc: 'It always lands the right way up.' },
-  cinnabar_brush: { name: 'Cinnabar Brush', kind: 'treasure', stats: { mag: 3 }, desc: 'Writes charms that dry instantly.' },
-  jade_amulet: { name: 'Jade Amulet', kind: 'treasure', stats: { hp: 18 }, desc: 'Warm to the touch.' },
-  thunder_drum: { name: 'Thunder Drum', kind: 'treasure', stats: { str: 2, spd: 1 }, desc: 'Borrowed from the Lord of Thunder, who may want it back.' },
-};
-export const FINDABLE = ['tiger_sash', 'cloud_boots', 'bronze_mirror', 'lucky_coin', 'cinnabar_brush', 'jade_amulet', 'thunder_drum'];
-
 // Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
 // and demons sometimes drop a pouch. The numbers after each find are its odds.
 export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
-  chest: { name: 'Chest', odds: { treasure: 50, iron: 25, peach: 15, merit: 10 } },
-  pouch: { name: 'Pouch', odds: { elixir: 50, merit: 30, treasure: 20 } },
+  chest: { name: 'Chest', odds: { treasure: 70, iron: 12, peach: 12, merit: 6 } },
+  pouch: { name: 'Pouch', odds: { treasure: 45, elixir: 35, merit: 20 } },
 };
 export const FINDS = {
   iron: { name: 'Star Iron', amount: 2 }, // added to the finder's weapon
@@ -184,13 +153,6 @@ export const FINDS = {
   merit: { name: 'Merit', amount: 1 },
 };
 
-export const STARTING_ITEMS = {
-  monkey_king: ['golden_staff', 'golden_fillet'],
-  tripitaka: ['nine_ring_staff', 'rosary'],
-  pigsy: ['nine_tooth_rake', 'belly_sash'],
-  white_dragon_horse: ['dragon_pearl', 'jade_bridle'],
-  sandy: ['crescent_spade', 'skull_necklace'],
-};
 
 // Merit is shared by the party and spent on skills, which are in skills.js.
 export const STARTING_MERIT = 5;
@@ -289,6 +251,7 @@ export const SIGHT = 6;
 // Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
 export const PLACE_STEPS = 2;
 export const PLACE_GAP = 3;
+export const CAMP_FINDS = 2; // items from the pool, on top of what the camp guards
 export const CAMP_GROWTH = { hp: 0.15, power: 2 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },

@@ -38,9 +38,9 @@ const ICON_FOR = {
   staff: 'sword', sweep: 'wave', somersault: 'cloud', clone: 'twins', sutra: 'book', heal: 'plus', binding: 'chain', rake: 'sword', charge: 'spikes',
   boast: 'horn', water: 'drop', dragonfire: 'flame', spade: 'sword', ward: 'shield', quicksand: 'sand',
 };
-const iconOf = (s) => (s.teach ? ICONS.star : ICONS[ICON_FOR[[...Object.keys(s.perks), ...Object.keys(s.ability), ...Object.keys(s.stats)][0]]]);
+export const iconOf = (s) => (s.teach ? ICONS.star : ICONS[ICON_FOR[[...Object.keys(s.perks), ...Object.keys(s.ability), ...Object.keys(s.stats)][0]]]);
 
-function shape(tag, attrs, ...children) {
+export function shape(tag, attrs, ...children) {
   const n = document.createElementNS(SVG, tag);
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   n.append(...children.filter(Boolean));
