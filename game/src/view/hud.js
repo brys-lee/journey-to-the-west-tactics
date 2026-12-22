@@ -286,7 +286,7 @@ export class Hud {
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items, and merit for every hero to spend on their own skills. You can undo a skill until you close the page.',
-      `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as mushrooms or lava, to see what it does. The White Dragon Horse can drop a demon in lava.`,
+      `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
       `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',

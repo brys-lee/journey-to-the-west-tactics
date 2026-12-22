@@ -447,8 +447,8 @@ class Game {
     if (this.held) {
       const u = battle.unitAt(this.held);
       const name = u.side === 'demon' ? `the ${u.name}` : u.name;
-      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop ${name} in the lava for ${battle.burn(hover)} damage.` : `Put ${name} down here.`;
-      return `Now choose where ${name} lands. Red hexes are lava. Esc to pick someone else.`;
+      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop ${name} on the coals for ${battle.burn(hover)} damage.` : `Put ${name} down here.`;
+      return `Now choose where ${name} lands. Red hexes are burning coals. Esc to pick someone else.`;
     }
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;

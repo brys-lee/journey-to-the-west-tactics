@@ -39,5 +39,5 @@ for (let seed = 1; seed <= games; seed++) {
   if (b.result === 'victory') wins++;
   else for (const c of b.camps) if (c.state === 'awake') lostAt[c.name] = (lostAt[c.name] ?? 0) + 1;
 }
-console.log(`${wins}/${games} won, ${(turns / games).toFixed(0)} turns a battle (${(heroTurns / games).toFixed(0)} by heroes), ${(falls / games).toFixed(1)} heroes fall a battle, ${(throws / games).toFixed(1)} demons dropped in lava, ${(favours / games).toFixed(1)} favours called, ${(potions / games).toFixed(1)} potions used`);
+console.log(`${wins}/${games} won, ${(turns / games).toFixed(0)} turns a battle (${(heroTurns / games).toFixed(0)} by heroes), ${(falls / games).toFixed(1)} heroes fall a battle, ${(throws / games).toFixed(1)} demons dropped on coals, ${(favours / games).toFixed(1)} favours called, ${(potions / games).toFixed(1)} potions used`);
 console.log('lost to:', lostAt);

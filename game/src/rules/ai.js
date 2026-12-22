@@ -43,7 +43,7 @@ export function chooseTurn(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
-  // Nobody chooses to stop in lava.
+  // Nobody chooses to stop in burning coals.
   const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex).filter((h) => !battle.burn(h))];
   const ranged = battle.ability(u, u.abilities[0]).range > 1;
   const near = (h) => Math.min(...enemies.map((e) => distance(e.pos, h)));
