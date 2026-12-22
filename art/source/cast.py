@@ -28,7 +28,7 @@ class Fig(Sprite):
     """A figure whose parts can be posed. With no rig it is the standing picture."""
     def __init__(s, w, h, x, y, turn):
         super().__init__(w, h);s.turn=-1 if turn else 1;s.base=(40,78,x,y);s.k=(1,1);s.foot=(x,y)
-        s.rig=None;s.A=None;s.rest=None;s.log=[];s.many=0;s.food=None
+        s.rig=None;s.A=None;s.rest=None;s.log=[];s.many=0;s.food=None;s.empty=False
     def raw(s, x, y):   # where a measurement lands before any posing
         px,py,ox,oy=s.base;return ox+(x-px)*s.k[0]*s.turn, oy+(y-py)*s.k[1]
     def pose(s, x, y, A):   # A moves points measured from the feet, as if facing right
@@ -195,6 +195,7 @@ def figure(s,v,near,c,rig=None):
     if rig:s.rig,held,free=rig(s,grip);s.A=s.rig['body']
     P=lambda q,b:pauldron(s,q,sh,b,c.get('trim',GO)) if sh else None
     def weapon(*a):
+        if rig and s.empty:return   # it has left the hand
         with s.part('weapon'):c['weapon'](s,*a)
     if rig and s.many:more_arms(s,c,grip,s.many)
     if v=='f':

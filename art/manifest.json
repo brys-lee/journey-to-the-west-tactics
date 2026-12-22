@@ -50,6 +50,18 @@
             "down_right": "characters/heroes/monkey_king/sheets/sixarms_down_right.png",
             "up_left": "characters/heroes/monkey_king/sheets/sixarms_up_left.png",
             "up_right": "characters/heroes/monkey_king/sheets/sixarms_up_right.png"
+          },
+          "skythrow": {
+            "down_left": "characters/heroes/monkey_king/sheets/skythrow_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/skythrow_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/skythrow_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/skythrow_up_right.png"
+          },
+          "fixing": {
+            "down_left": "characters/heroes/monkey_king/sheets/fixing_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/fixing_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/fixing_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/fixing_up_right.png"
           }
         }
       }
@@ -92,6 +104,12 @@
             "down_right": "characters/heroes/tripitaka/sheets/mantra_down_right.png",
             "up_left": "characters/heroes/tripitaka/sheets/mantra_up_left.png",
             "up_right": "characters/heroes/tripitaka/sheets/mantra_up_right.png"
+          },
+          "bell": {
+            "down_left": "characters/heroes/tripitaka/sheets/bell_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/bell_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/bell_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/bell_up_right.png"
           }
         }
       }
@@ -140,6 +158,18 @@
             "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
             "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
             "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
+          },
+          "barge": {
+            "down_left": "characters/heroes/pigsy/sheets/barge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/barge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/barge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/barge_up_right.png"
+          },
+          "stamp": {
+            "down_left": "characters/heroes/pigsy/sheets/stamp_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/stamp_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/stamp_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/stamp_up_right.png"
           }
         }
       }
@@ -188,6 +218,18 @@
             "down_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_right.png",
             "up_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_left.png",
             "up_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_right.png"
+          },
+          "dragonleap": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_right.png"
+          },
+          "mist": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/mist_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/mist_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/mist_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/mist_up_right.png"
           }
         }
       }
@@ -230,6 +272,18 @@
             "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
             "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
             "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
+          },
+          "whirlpool": {
+            "down_left": "characters/heroes/sandy/sheets/whirlpool_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/whirlpool_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/whirlpool_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/whirlpool_up_right.png"
+          },
+          "chant": {
+            "down_left": "characters/heroes/sandy/sheets/chant_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/chant_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/chant_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/chant_up_right.png"
           }
         }
       }
@@ -1099,6 +1153,136 @@
       ],
       "rate": 11,
       "under": false
+    },
+    "skythrow": {
+      "file": "effects/abilities/skythrow.png",
+      "size": [
+        128,
+        160
+      ],
+      "anchor": [
+        64,
+        116
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "fixing": {
+      "file": "effects/abilities/fixing.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "lotus": {
+      "file": "effects/abilities/lotus.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        104
+      ],
+      "rate": 9,
+      "under": true
+    },
+    "bell": {
+      "file": "effects/abilities/bell.png",
+      "size": [
+        160,
+        192
+      ],
+      "anchor": [
+        80,
+        142
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "barge": {
+      "file": "effects/abilities/barge.png",
+      "size": [
+        144,
+        144
+      ],
+      "anchor": [
+        72,
+        96
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "stamp": {
+      "file": "effects/abilities/stamp.png",
+      "size": [
+        288,
+        208
+      ],
+      "anchor": [
+        144,
+        116
+      ],
+      "rate": 10,
+      "under": true
+    },
+    "dragonleap": {
+      "file": "effects/abilities/dragonleap.png",
+      "size": [
+        240,
+        192
+      ],
+      "anchor": [
+        120,
+        118
+      ],
+      "rate": 11,
+      "under": false
+    },
+    "mist": {
+      "file": "effects/abilities/mist.png",
+      "size": [
+        240,
+        192
+      ],
+      "anchor": [
+        120,
+        108
+      ],
+      "rate": 7,
+      "under": false
+    },
+    "whirlpool": {
+      "file": "effects/abilities/whirlpool.png",
+      "size": [
+        208,
+        160
+      ],
+      "anchor": [
+        104,
+        80
+      ],
+      "rate": 9,
+      "under": true
+    },
+    "chant": {
+      "file": "effects/abilities/chant.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        104
+      ],
+      "rate": 9,
+      "under": false
     }
   },
   "projectiles": {
@@ -1242,6 +1426,42 @@
       ],
       "anchor": [
         84,
+        32
+      ],
+      "rate": 12
+    },
+    "skythrow": {
+      "file": "effects/projectiles/skythrow.png",
+      "size": [
+        64,
+        64
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rate": 12
+    },
+    "fixing": {
+      "file": "effects/projectiles/fixing.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "whirlpool": {
+      "file": "effects/projectiles/whirlpool.png",
+      "size": [
+        64,
+        64
+      ],
+      "anchor": [
+        32,
         32
       ],
       "rate": 12
@@ -1449,7 +1669,16 @@
       "mantra": 7,
       "feast": 7,
       "tidalwave": 10,
-      "skullstorm": 11
+      "skullstorm": 11,
+      "skythrow": 12,
+      "fixing": 9,
+      "bell": 9,
+      "barge": 12,
+      "stamp": 10,
+      "dragonleap": 13,
+      "mist": 8,
+      "whirlpool": 10,
+      "chant": 8
     },
     "loops": [
       "idle",

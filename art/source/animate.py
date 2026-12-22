@@ -10,6 +10,7 @@ the same units as cast.py and always as if the character faces right: +x is forw
     step  (far foot x, y, near foot x, y)    hem   the bottom of a robe
     cape  tail    how far the loose end swings   smear degrees of blur behind the weapon
     flat  point the weapon along the ground instead, at this many degrees (0 is right, 90 is towards us)
+    empty  True while the weapon is out of the hand
     many  how far the extra heads and arms have grown (0 to 1)       food  (x, y, bites) of a bun being eaten
     over  draw the empty hand in front of the head            view  face another way for this frame
 """
@@ -24,7 +25,8 @@ import cast
 FRAMES = 6
 ROWS = ["idle", "move", "attack", "ability", "hurt", "defeat"]
 RATES = {"idle": 6, "move": 10, "attack": 12, "ability": 10, "hurt": 12, "defeat": 8, "sweep": 12, "somersault": 12, "charge": 11,
-         "current": 10, "sixarms": 9, "mantra": 7, "feast": 7, "tidalwave": 10, "skullstorm": 11}
+         "current": 10, "sixarms": 9, "mantra": 7, "feast": 7, "tidalwave": 10, "skullstorm": 11,
+         "skythrow": 12, "fixing": 9, "bell": 9, "barge": 12, "stamp": 10, "dragonleap": 13, "mist": 8, "whirlpool": 10, "chant": 8}
 LANDS = 4  # the frame, counting from 1, on which blows and spells land
 FRAME, ANCHOR = (192, 144), (96, 108)
 BIG_FRAME, BIG_ANCHOR = (352, 256), (176, 200)
@@ -155,6 +157,7 @@ def draw(name, view, pose):
     s.rest = fur(name, view)
     s.over = pose.get("over", False)
     s.many, s.food = pose.get("many", 0), pose.get("food")
+    s.empty = pose.get("empty", False)
     cast.figure(s, v, near, cast.CAST[name], rigged(pose, v, smears))
     im = cast.finish(s)
     if "whirl" in pose:
@@ -489,13 +492,78 @@ def heave(name, v, near):
     ]
 
 
+def hurl(name, v, near):
+    """Thrown Staff: a full overarm throw. The staff is gone for two frames, then smacks back into his hand."""
+    swing = chop(name, v, near)
+    for p in swing[3:5]:
+        p.pop("smear", None)
+        p["empty"] = True
+    swing[5].update(hand=(1, -8), arm=(-20, 0), up=(-1, 0, -5))
+    return swing
+
+
+def point_out(name, v, near):
+    """Fixing Spell: two fingers snap out and stay there."""
+    p = throw(name, v, near)
+    p[4] = dict(p[3])
+    return p
+
+
+def knock(name, v, near):
+    """Golden Bell: the staff is lifted, then rapped on the ground."""
+    return [
+        dict(up=(0, 1, 2), hand=(0, -2), hem=1),
+        dict(go=(0, -1, 0), up=(0, -2, -3), hand=(0, -9), head=(0, -1, -4), free=(-1, -4), hem=2),
+        dict(go=(0, -3, 0), up=(0, -3, -5), hand=(0, -14), head=(0, -1, -6), free=(-2, -7), hem=3, cape=4),
+        dict(up=(0, 4, 6), hand=(0, 2), head=(0, 2, 7), free=(1, 2), hem=-4, cape=-4, big=(1.04, .96)),
+        dict(up=(0, 3, 4), hand=(0, 2), head=(0, 1, 5), free=(1, 1), hem=-2, cape=-2),
+        dict(up=(0, 1, 1), hand=(0, 1), head=(0, 0, 2)),
+    ]
+
+
+def ram(name, v, near):
+    """Shoulder Barge: he sinks back, then throws his whole weight forward."""
+    return [
+        dict(go=lunge(v, -3), up=(-1, 3, -8), hand=(-2, 0), arm=(-6, 0), step=(2, 0, -2, 0)),
+        dict(go=lunge(v, -7), up=(-2, 7, -14), hand=(-4, 2), arm=(-12, 0), free=(-3, 3), head=(0, 2, 10), step=(3, 0, -3, 0), big=(1.06, .94)),
+        dict(go=lunge(v, 6, -4, 6), up=(3, 2, 16), hand=(-6, 3), arm=(-24, 0), free=(-6, 1), head=(1, 3, 6), step=(5, 3, -6, 2), cape=10),
+        dict(go=lunge(v, 15, 0, 8), up=(5, 4, 24), hand=(-7, 4), arm=(-30, 0), free=(-7, 2), head=(2, 4, 4), step=(6, 0, -8, -1), cape=14, big=(1.06, .96)),
+        dict(go=lunge(v, 12), up=(4, 4, 18), hand=(-5, 3), arm=(-20, 0), free=(-5, 1), head=(1, 3, 2), step=(5, 0, -6, 0), cape=8),
+        dict(go=lunge(v, 5), up=(1, 1, 6), hand=(-2, 1), arm=(-7, 0), step=(2, 0, -2, 0), cape=2),
+    ]
+
+
+def stomp(name, v, near):
+    """Mudslide: one foot goes up high, and comes down hard."""
+    return [
+        dict(up=(0, 2, 4), step=(1, 0, -1, 0), hand=(0, 1)),
+        dict(go=(0, -2, 0), up=(-1, -1, -8), hand=(1, -5), arm=(-6, 0), free=(-3, -8), head=(0, -1, -4), step=(-1, 0, 5, -7)),
+        dict(go=(0, -7, 0), up=(-2, -2, -12), hand=(2, -9), arm=(-9, 0), free=(-5, -13), head=(0, -1, -8), step=(-1, 3, 7, -11)),
+        dict(go=(0, 1, 0), up=(1, 8, 10), hand=(3, 5), arm=(8, 0), free=(-6, 4), head=(0, 3, 8), step=(5, 0, -5, 0), big=(1.12, .9)),
+        dict(up=(1, 6, 7), hand=(2, 4), arm=(6, 0), free=(-5, 3), head=(0, 2, 5), step=(5, 0, -5, 0), big=(1.05, .96)),
+        dict(up=(0, 2, 2), hand=(1, 1), free=(-2, 1), step=(2, 0, -2, 0)),
+    ]
+
+
+def soar(name, v, near):
+    """Dragon Leap: he springs, arches through the air, and lands low."""
+    return [
+        dict(up=(0, 7, 12), hand=(0, 4), arm=(-10, 0), free=(3, 4), step=(2, 0, -2, 0), big=(1.05, .92), hem=2),
+        dict(go=(0, -3, -10), up=(0, -4, -6), hand=(1, -10), arm=(-14, 0), free=(-3, -12), head=(0, -1, -8), step=(-1, -4, 2, -5), hem=8, cape=14, big=(.95, 1.08)),
+        dict(go=(0, -3, 14), up=(1, -2, 8), hand=(3, -8), arm=(16, 0), free=(-8, -6), head=(1, 0, -10), step=(-3, 3, -6, 4), hem=10, cape=18),
+        dict(go=(0, -1, 26), up=(2, 0, 12), hand=(4, -4), arm=(28, 0), free=(-8, -4), head=(1, 0, -12), step=(-2, 4, -5, 5), hem=10, cape=18),
+        dict(up=(1, 8, 12), hand=(3, 5), arm=(14, 0), free=(-6, 2), head=(0, 2, 6), step=(5, 0, -5, 0), hem=-6, cape=8, big=(1.08, .9)),
+        dict(up=(0, 3, 4), hand=(1, 2), arm=(4, 0), free=(-2, 1), step=(2, 0, -2, 0), hem=-2, cape=2),
+    ]
+
+
 # Which motion each character uses for the attack and ability rows, and any extra moves of their own.
 MOTION = {
-    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck, sixarms=six_arms),
-    "tripitaka": dict(attack=point, ability=raise_up, mantra=pray),
-    "pigsy": dict(attack=chop, ability=boast, charge=furrow, feast=eat),
-    "white_dragon_horse": dict(attack=point, ability=raise_up, current=coil, tidalwave=heave),
-    "sandy": dict(attack=chop, ability=raise_up, skullstorm=throw),
+    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck, sixarms=six_arms, skythrow=hurl, fixing=point_out),
+    "tripitaka": dict(attack=point, ability=raise_up, mantra=pray, bell=knock),
+    "pigsy": dict(attack=chop, ability=boast, charge=furrow, feast=eat, barge=ram, stamp=stomp),
+    "white_dragon_horse": dict(attack=point, ability=raise_up, current=coil, tidalwave=heave, dragonleap=soar, mist=pray),
+    "sandy": dict(attack=chop, ability=raise_up, skullstorm=throw, whirlpool=heave, chant=boast),
     "wolf_demon": dict(attack=bite, ability=raise_up),
     "snake_demon": dict(attack=spit, ability=raise_up),
     "grey_wolf_taoist": dict(attack=throw, ability=raise_up),
