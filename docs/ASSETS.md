@@ -93,7 +93,19 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 - Needed, under `tiles`: `cave_lava`, a pool of molten rock. Optional, under `props`: `cave_lava_glow`, sparks that drift above it. The game draws stand-ins.
 - Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
 
+### Backdrops (optional)
+
+Story screens can have a full-screen picture behind the portraits. Add them under `backdrops` in the manifest. They fill the screen and are cropped to fit, so keep anything important near the middle. 640 x 360 or larger works well.
+
+```json
+"backdrops": { "monastery_fire": { "file": "backdrops/monastery_fire.png" } }
+```
+
+The story uses `monastery_fire`, `mountain` and `dawn` so far. The game draws a stand-in for each.
+
 ## Dialogue: `story/black-wind-mountain.json`
+
+The game has sample dialogue in `game/src/story/black-wind-mountain.sample.json`. **Don't edit that one.** Write yours in `story/black-wind-mountain.json`, and each scene there replaces the sample scene with the same name. Scenes you haven't written yet keep the sample.
 
 ```json
 {
@@ -106,19 +118,50 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 }
 ```
 
-- `who` is a name from the character table, and picks the portrait. Add `"name"` to show a different name, for example a narrator.
-- A scene you leave out is skipped.
+- `who` is a name from the character table, and picks the portrait. A character without a portrait shows their battle picture. For someone who isn't in the battle, such as Guanyin, add `"name"` to the line, and a `portrait` under their name in `units` in the manifest when there is one.
+- A line without `who` is narration.
+- Demons appear on the right and heroes on the left. Add `"side": "left"` or `"right"` to a line to change that.
+- Lines up to about 200 letters fit on every screen.
+- To remove a sample scene, give it an empty list: `"nest": []`.
 - Write new lines in your own words. The original novel is free to use, but modern translations of it are not.
 
-| Scene | When it plays |
-| --- | --- |
-| `intro` | On entering the cave |
-| `wave2` | When the party finds the Grey Wolf Taoist |
-| `wave3` | When the party finds the White Snake Scholar |
-| `boss` | When the party reaches the Black Wind Demon |
-| `enrage` | When the boss falls to half health |
-| `victory` | After winning |
-| `defeat` | After losing |
+A scene can also be an object, to add more than lines. All of these but `lines` are optional:
+
+```json
+"road": {
+  "title": "The Road Up", "above": "Chapter Two",
+  "backdrop": "mountain", "music": "explore",
+  "lines": [ { "who": "pigsy", "text": "Up. It's always up." } ],
+  "goal": "Track the Black Wind Demon into its cave."
+}
+```
+
+`title` and `above` make a title page. Without a `backdrop`, the scene plays over the darkened map. `goal` is a last page that tells the player what to do next.
+
+### Where scenes appear
+
+`moments` in the same file says which scenes play when. Any moment you list replaces the sample's. A moment can have several scenes, or `[]` for none.
+
+```json
+"moments": { "camp:gate": [], "beaten:gate": ["gate"] }
+```
+
+| Moment | When it is | Sample scenes |
+| --- | --- | --- |
+| `opening` | Before the first game, once | `prologue`, `road` |
+| `start` | On entering the cave | `intro` |
+| `camp:gate` | When the gate guards notice the party | `gate` |
+| `camp:nest` | When the snake nest does | `nest` |
+| `camp:taoist` | When the Grey Wolf Taoist does | `wave2` |
+| `camp:scholar` | When the White Snake Scholar does | `wave3` |
+| `camp:throne` | When the Black Wind Demon does | `boss` |
+| `beaten:gate`, `beaten:nest`, `beaten:taoist`, `beaten:scholar` | When that fight is won, before the rewards | `after_taoist`, `after_scholar` |
+| `wall-falls` | When both seal keepers are beaten | `seals_broken` |
+| `enrage` | When the boss falls to half health | `enrage` |
+| `victory` | After winning | `victory`, `epilogue` |
+| `defeat` | After losing | `defeat` |
+
+The player can beat the two seal keepers in either order, so neither one's scenes should mention that the other is dead.
 
 ## Sound
 
