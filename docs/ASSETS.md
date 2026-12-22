@@ -78,7 +78,7 @@ Each file has 6 frames across and 2 rows. The top row goes behind the character 
 
 ### Portraits (optional)
 
-Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it.
+Add `"portrait"` with a square picture, 128 x 128 or larger. Dialogue uses it. On the story screens its edges fade out, so give it a nearly black background and keep the face near the middle.
 
 ### The map
 
@@ -101,7 +101,7 @@ Story screens can have a full-screen picture behind the portraits. Add them unde
 "backdrops": { "monastery_fire": { "file": "backdrops/monastery_fire.png" } }
 ```
 
-The story uses `monastery_fire`, `mountain` and `dawn` so far. The game draws a stand-in for each.
+The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. Until they have pictures, the first three are blurred drawings made in code, and the last is a piece of `art/previews/burning_temple.png`.
 
 ## Dialogue: `story/black-wind-mountain.json`
 
