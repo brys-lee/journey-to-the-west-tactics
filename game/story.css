@@ -61,7 +61,7 @@
 #dialogue[data-kind="title"] p { font-size: clamp(32px, 5vw, 60px); line-height: 1.15; text-wrap: balance; text-shadow: 0 2px 12px #000; }
 #dialogue[data-kind="title"] strong { text-shadow: 0 1px 6px #000; }
 @media (max-width: 760px) {
-  #dialogue { --face: min(44vw, 40vh); --words: 250px; }
+  #dialogue { --face: min(44vw, 40vh); --words: calc(250px * var(--text)); }
   #dialogue p { font-size: calc(18px * var(--text)); }
   #dialogue small { display: none; }
 }
