@@ -511,6 +511,19 @@
       "kind": "floor",
       "lift": 0
     },
+    "cave_bridge": {
+      "file": "tiles/cave_bridge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
     "cave_rubble": {
       "file": "tiles/cave_rubble.png",
       "size": [
@@ -550,6 +563,19 @@
       "kind": "water",
       "lift": 0
     },
+    "cave_lava": {
+      "file": "tiles/cave_lava.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
     "cave_wind_vent": {
       "file": "tiles/cave_wind_vent.png",
       "size": [
@@ -578,6 +604,45 @@
     }
   },
   "props": {
+    "chest": {
+      "file": "props/chest.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "pouch": {
+      "file": "props/pouch.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "cave_lava_glow": {
+      "file": "props/cave_lava_glow.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
     "cave_wind": {
       "file": "props/cave_wind.png",
       "size": [
