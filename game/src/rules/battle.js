@@ -37,7 +37,6 @@ export class Battle {
     this.free = [];
     this.result = null;
     this.count = 0;
-    this.merit = STARTING_MERIT;
     this.bag = [];
     this.loot = [];
     this.unfound = [...FINDABLE];
@@ -306,7 +305,12 @@ export class Battle {
     if (!s || u.skills.has(id)) return 'known';
     if (u.skills.has(s.rival)) return 'rival';
     if (!s.links.some((l) => l === 'start' || u.skills.has(l))) return 'far';
-    return this.merit < s.cost ? 'merit' : null;
+    return u.merit < s.cost ? 'merit' : null;
+  }
+
+  // Whether any hero could learn something now.
+  get canSpend() {
+    return this.units.some((u) => SKILLS[u.id]?.some((s) => this.canLearn(u, s.id)));
   }
 
   canLearn(u, id) {
@@ -315,10 +319,28 @@ export class Battle {
 
   learn(u, id) {
     if (!this.canLearn(u, id)) throw new Error('That skill cannot be learned yet');
-    this.merit -= SKILLS[u.id].find((s) => s.id === id).cost;
+    u.merit -= SKILLS[u.id].find((s) => s.id === id).cost;
     u.skills.add(id);
+    u.undoable.push(id);
     const gained = this.refit(u);
     if (u.hp > 0) u.hp += gained;
+  }
+
+  // Takes back the last skill a hero learned, and returns its merit. Newest first, so no path is left hanging.
+  unlearn(u) {
+    if (!u.undoable.length) throw new Error('There is nothing to undo');
+    const id = u.undoable.pop();
+    u.merit += SKILLS[u.id].find((s) => s.id === id).cost;
+    u.skills.delete(id);
+    const { hp } = u;
+    const lost = this.refit(u);
+    if (hp > 0) u.hp = Math.max(1, Math.min(u.maxHp, hp + lost));
+    return id;
+  }
+
+  // Makes every skill learned so far permanent. Undoing is for slips, not for rebuilding a hero.
+  keepSkills() {
+    for (const u of this.units) u.undoable = [];
   }
 
   // What everything the hero wears does for them, weapon included.
@@ -412,7 +434,7 @@ export class Battle {
       return { find, item: this.draw() };
     }
     const { amount } = FINDS[find];
-    if (find === 'merit') this.merit += amount;
+    if (find === 'merit') u.merit += amount;
     if (find === 'elixir') u.hp = Math.min(u.maxHp, u.hp + amount);
     if (find === 'iron') u.forged++;
     if (find === 'peach') u.peaches++;
@@ -751,10 +773,15 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), gear: {}, poured: 0, forged: 0, peaches: 0,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, gear: {}, poured: 0, forged: 0, peaches: 0,
     };
     if (STARTING_ITEMS[id]) {
-      for (const slot of Object.keys(SLOTS)) u.gear[slot] = STARTING_ITEMS[id].find((i) => ITEMS[i].slot === SLOTS[slot].takes) ?? null;
+      // Each starting item goes in the first slot it fits, and no other.
+      const items = [...STARTING_ITEMS[id]];
+      for (const slot of Object.keys(SLOTS)) {
+        const at = items.findIndex((i) => ITEMS[i].slot === SLOTS[slot].takes);
+        u.gear[slot] = at < 0 ? null : items.splice(at, 1)[0];
+      }
       this.refit(u);
       u.hp = u.maxHp;
     }
@@ -865,7 +892,7 @@ export class Battle {
       u.str = d.str + CAMP_GROWTH.power * beaten;
       u.mag = d.mag + CAMP_GROWTH.power * beaten;
     }
-    this.merit += MERIT_PER_CAMP;
+    for (const u of this.units) if (HEROES.includes(u.id)) u.merit += MERIT_PER_CAMP;
     const items = camp.found ? [camp.found] : [];
     this.bag.push(...items);
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());

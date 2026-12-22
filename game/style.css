@@ -263,6 +263,10 @@ button:disabled kbd { color: inherit; }
 #party .item button { padding: 6px 12px; }
 #party .pick h4 { margin-top: 10px; }
 #party .webbox { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--stone-edge); background: var(--ink); }
+#party .purse { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: calc(52px * var(--text)); padding: 8px 20px; border-bottom: 1px solid var(--stone-edge); background: var(--stone); }
+#party .purse b { color: var(--gold); font-size: calc(18px * var(--text)); font-weight: 600; }
+#party .purse button { padding: 4px 12px; }
+#party nav .merit { color: var(--gold); }
 #party .web { flex: 1; min-height: 0; width: 100%; display: block; }
 #party .info { flex: none; min-height: 118px; padding: 10px 20px 14px; border-top: 1px solid var(--stone-edge); background: var(--stone); font-size: calc(16px * var(--text)); }
 #party .info p { margin: 0 0 3px; }

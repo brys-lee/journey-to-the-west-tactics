@@ -5,7 +5,7 @@ import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { GROUND } from '../src/rules/data.js';
-import { ITEMS, SLOTS, RARITY, FINDABLE } from '../src/rules/gear.js';
+import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A small place to try the rules in, so that redrawing the cave doesn't change these tests.
@@ -272,12 +272,12 @@ test('heroes pick up what they walk over, and each kind of find helps', () => {
     b.loot = [];
     b.leave(seed % 2 ? 'chest' : 'pouch', { c: 7, r: 10 });
     hero.hp = 40;
-    const before = { bag: b.bag.length, merit: b.merit, str: hero.str, maxHp: hero.maxHp };
+    const before = { bag: b.bag.length, merit: hero.merit, str: hero.str, maxHp: hero.maxHp };
     const found = b.move({ c: 7, r: 10 }).find((e) => e.t === 'found');
     seen.add(found.find);
     assert.equal(b.loot.length, 0);
     assert.equal(b.bag.length, before.bag + (found.find === 'treasure'));
-    assert.equal(b.merit, before.merit + (found.find === 'merit'));
+    assert.equal(hero.merit, before.merit + (found.find === 'merit'));
     assert.equal(hero.str, before.str + (found.find === 'iron' ? 2 : 0));
     assert.equal(hero.maxHp, before.maxHp + (found.find === 'peach' ? 10 : 0));
     assert.equal(hero.hp, 40 + ({ peach: 10, elixir: 25 }[found.find] ?? 0));
@@ -330,16 +330,16 @@ function teach(b, u, ...names) {
 
 test('skills cost merit, grow from a known neighbour, and only one of two masteries can be taken', () => {
   const [b, hero, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
-  b.merit = 20;
+  hero.merit = 20;
   const before = b.preview(hero, 'staff', wolf.pos)[0].damage;
   assert.equal(b.notYet(hero, web(hero, 'Wide Arc')), 'far');
   for (const n of ['Heavier Staff', 'Wide Arc', 'Sea-Pillar Swing', 'It Grows as I Will']) b.learn(hero, web(hero, n));
-  assert.equal(b.merit, 15);
+  assert.equal(hero.merit, 15);
   assert.equal(b.ability(hero, 'staff').range, 2);
   assert.equal(b.preview(hero, 'staff', wolf.pos)[0].damage, before + 3 + 2);
   assert.equal(b.notYet(hero, web(hero, 'Pillar of Heaven')), 'rival');
   assert.throws(() => b.learn(hero, web(hero, 'Pillar of Heaven')));
-  b.merit = 0;
+  hero.merit = 0;
   assert.equal(b.notYet(hero, web(hero, 'Mountain Grip')), 'merit');
 });
 
@@ -582,5 +582,34 @@ test('the party never walks through lava while exploring, and can still reach ev
   for (const c of CAMPS) {
     const way = b.route(HERO_START.monkey_king, c.units[0][1]);
     assert.ok(way && way.every((h) => !b.burn(h)), c.id);
+  }
+});
+
+test('each hero spends their own merit, and can take back only what they learned since the page was opened', () => {
+  const b = new Battle(1);
+  const [monkey, pigsy] = ['monkey_king', 'pigsy'].map((id) => b.units.find((u) => u.id === id));
+  const others = pigsy.merit;
+  monkey.merit = 5;
+  monkey.hp -= 10;
+  const before = { ...monkey, abilities: [...monkey.abilities] };
+  b.learn(monkey, web(monkey, 'Heavier Staff'));
+  b.keepSkills();
+  const kept = { str: monkey.str, merit: monkey.merit };
+  for (let i = 0; i < 3; i++) b.learn(monkey, SKILLS.monkey_king.find((s) => b.canLearn(monkey, s.id)).id);
+  for (let i = 0; i < 3; i++) b.unlearn(monkey);
+  assert.throws(() => b.unlearn(monkey));
+  assert.deepEqual([...monkey.skills], [web(monkey, 'Heavier Staff')]);
+  assert.deepEqual({ str: monkey.str, merit: monkey.merit }, kept);
+  assert.equal(monkey.hp, before.hp);
+  assert.equal(monkey.maxHp, before.maxHp);
+  assert.equal(pigsy.merit, others);
+  b.beat(b.camps[0]);
+  assert.equal(pigsy.merit, others + 2);
+});
+
+test('heroes start with one of each of their items', () => {
+  for (const u of new Battle(1).units) {
+    const worn = Object.values(u.gear).filter(Boolean);
+    assert.deepEqual([...worn].sort(), [...STARTING_ITEMS[u.id]].sort(), u.id);
   }
 });

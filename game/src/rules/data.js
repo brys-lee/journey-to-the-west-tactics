@@ -157,9 +157,9 @@ export const FINDS = {
 };
 
 
-// Merit is shared by the party and spent on skills, which are in skills.js.
-export const STARTING_MERIT = 5;
-export const MERIT_PER_CAMP = 6;
+// Each hero has their own merit, and spends it on skills, which are in skills.js.
+export const STARTING_MERIT = 1;
+export const MERIT_PER_CAMP = 2; // to every hero, fallen or not
 
 export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
 
@@ -260,7 +260,7 @@ export const SIGHT = 6;
 export const PLACE_STEPS = 2;
 export const PLACE_GAP = 3;
 export const CAMP_FINDS = 2; // items from the pool, on top of what the camp guards
-export const CAMP_GROWTH = { hp: 0.15, power: 2 }; // added for each camp already beaten
+export const CAMP_GROWTH = { hp: 0.25, power: 4 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
   { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },

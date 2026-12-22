@@ -144,10 +144,10 @@ export function drawWeb(battle, u, { editable, face, fresh, on }) {
 export function explain(battle, u, s) {
   const find = (id) => SKILLS[u.id].find((x) => x.id === id).name;
   return {
-    known: 'Learned.',
+    known: u.undoable.includes(s.id) ? 'Learned just now. You can undo it until you close this page.' : 'Learned.',
     rival: `Closed, because ${u.name} chose ${s.rival ? find(s.rival) : ''}.`,
     far: `Learn a skill joined to this one first: ${s.links.filter((l) => l !== 'start').map(find).join(' or ')}.`,
-    merit: `Costs ${s.cost} merit, and there ${battle.merit === 1 ? 'is' : 'are'} ${battle.merit} left.`,
+    merit: `Costs ${s.cost} merit, and ${u.name} has ${u.merit}.`,
   }[battle.notYet(u, s.id)] ?? `Click to learn for ${s.cost} merit.${s.rival ? ` This closes ${find(s.rival)}.` : ''}`;
 }
 
