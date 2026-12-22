@@ -47,12 +47,17 @@ export function headline(battle, u, id) {
   if (a.summon) return 'Summons an ally';
   if (a.power === undefined && a.throw) return `Carries them ${a.throw} hexes`;
   if (a.power === undefined) return a.hits === 'enemy' ? 'Draws attacks' : `Makes them ${a.effects.map((e) => STATUS[e.type].name.toLowerCase()).join(' and ')}`;
-  // Against the demons on the board right now, since each has its own defences.
+  // The average against the demons on the board right now. Pointing at one shows the exact number.
   const amounts = battle.alive('demon').map((d) => battle.baseDamage(u, id, d));
-  const low = Math.min(...amounts);
-  const high = Math.max(...amounts);
   if (!amounts.length) return 'Damage';
-  return `${low === high ? low : `${low} to ${high}`} damage${a.effects.map((e) => ` + ${STATUS[e.type].name}`).join('')}${a.throw ? ' + moves it' : ''}`;
+  return `${Math.round(amounts.reduce((t, n) => t + n) / amounts.length)} damage${a.effects.map((e) => ` + ${STATUS[e.type].name}`).join('')}${a.throw ? ' + moves it' : ''}`;
+}
+
+// How far, in as few words as fit on a card. The explanation above the cards says the rest.
+function short(a) {
+  if (a.radius === EVERYWHERE) return a.hits === 'ally' ? 'All heroes' : 'All demons';
+  if (a.target === 'self' && a.radius === undefined) return 'Self';
+  return `Range ${a.target === 'self' ? a.radius : a.range}${a.radius === undefined ? '' : ', Area of Effect'}`;
 }
 
 export function whom(a) {
@@ -126,14 +131,14 @@ export class Hud {
     const u = battle.active;
     document.body.dataset.theme = themeOf(u);
     const statuses = statusLine(u);
-    const left = !battle.moves(u).size ? 'act' : battle.moved ? 'keep moving, then act' : 'move, then act';
     const face = el('canvas', { width: 160, height: 160 });
     drawFace(this.board, face, u.art, true);
     const stat = ([name, short, long]) => {
       const now = Math.round(battle.stat(u, name));
       return el('span', { title: long, className: now > u[name] ? 'up' : now < u[name] ? 'down' : '' }, `${short} `, el('b', { textContent: now }));
     };
-    const doing = leading ? 'Leading the party' : placing ? 'Taking a place' : yours ? `Can ${left}` : 'Taking its turn';
+    const doing = leading ? 'Leading the party' : placing ? 'Taking a place' : yours ? '' : 'Taking its turn';
+    const line = [doing, statuses].filter(Boolean).join('. ');
     $('#active').replaceChildren(
       face,
       el('div', { className: 'who' }, el('h2', { textContent: u.name }), el('span', { textContent: u.role })),
@@ -142,7 +147,7 @@ export class Hud {
         gauge('Shield', 'shield', u.shield, Math.max(FULL_SHIELD, u.shield), `${u.shield}`),
         u.blessing ? gauge('Favour', 'favour', u.favour, FAVOUR.full) : null),
       el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
-      el('p', { textContent: [doing, statuses].filter(Boolean).join('. ') }),
+      line ? el('p', { textContent: line }) : '',
     );
     $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
     const basics = Object.entries(BASICS).map(([id, a]) => {
@@ -157,8 +162,7 @@ export class Hud {
     const god = u.blessing && battle.ability(u, u.blessing);
     const full = god && battle.ready(u, u.blessing);
     const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
-      el('span', {}, god.name, el('kbd', { textContent: keyName('favour') })),
-      el('small', { textContent: full ? 'Heaven is listening' : 'Fill the favour bar first' }));
+      el('span', {}, god.name, el('kbd', { textContent: keyName('favour') })));
     if (favour) {
       favour.setAttribute('aria-disabled', !yours || battle.acted || !full);
       favour.setAttribute('aria-pressed', armed === u.blessing);
@@ -175,10 +179,10 @@ export class Hud {
         el('b', {}, `${a.name} x${battle.pack[id]}`, number),
         el('strong', { textContent: headline(battle, u, id) }),
       ] : [
-        el('b', {}, a.name, number),
+        // A big count of the turns left stands where the key was.
+        el('b', {}, wait > 0 ? el('i', { className: 'wait', title: `Ready in ${turns(wait)}`, textContent: wait }) : number, a.name),
         el('strong', { textContent: headline(battle, u, id) }),
-        el('span', { textContent: `${whom(a)}, ${reach(a)}` }),
-        el('span', { className: 'wait', textContent: wait > 0 ? `Ready in ${turns(wait)}` : '' }),
+        el('span', { textContent: short(a) }),
       ]));
       // Not truly disabled, so that it can still be pointed at and read.
       b.setAttribute('aria-disabled', !yours || battle.acted || wait > 0);
@@ -209,8 +213,8 @@ export class Hud {
     this.explain(a, [
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
       [
-        a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
-        a.potion ? `For ${whom(a)}, ${reach(a)}`.toLowerCase().replace('for', 'For') : null,
+        `${whom(a)}, ${reach(a)}`,
+        a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover${u.cooldowns[id] > 0 ? `, ready in ${turns(u.cooldowns[id])}` : ''}` : null,
         a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
         a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
       ].filter(Boolean).join('. ') + '.',
