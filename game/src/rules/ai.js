@@ -2,7 +2,7 @@
 // It scores every place the unit could stand and everything it could do from there.
 import { SKILLS } from './skills.js';
 import { ITEMS, SLOTS, partsFor } from './gear.js';
-import { key, neighbours, distance } from './hex.js';
+import { key, same, neighbours, distance } from './hex.js';
 
 // How each kind of demon chooses whom to hurt. Higher is more tempting.
 const MINDS = {
@@ -41,7 +41,8 @@ export function chooseTurn(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
-  const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex)];
+  // Nobody chooses to stop in lava.
+  const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex).filter((h) => !battle.burn(h))];
   const ranged = battle.ability(u, u.abilities[0]).range > 1;
   const near = (h) => Math.min(...enemies.map((e) => distance(e.pos, h)));
 
@@ -49,7 +50,7 @@ export function chooseTurn(battle) {
   for (const from of places) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
-    const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1;
+    const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from);
     for (const id of u.abilities) {
       const a = battle.ability(u, id);
       if (a.leap) continue;
@@ -58,13 +59,22 @@ export function chooseTurn(battle) {
           : battle.alive().map((t) => (t === u ? from : t.pos));
       for (const hex of spots) {
         if (battle.blocked(u, id, hex, from)) continue;
+        if (a.throw) {
+          // Only worth it for a computer player when there is something hot to drop them in.
+          const target = battle.unitAt(hex);
+          const to = battle.burn(hex) ? null : battle.landings(u, id, target).find((h) => battle.burn(h) && !same(h, from));
+          const dealt = battle.burn(to ?? hex) + battle.baseDamage(u, id, target);
+          const value = to && Math.min(dealt, target.hp) * 1.5 + (dealt >= target.hp + target.shield ? 25 : 0);
+          if (to && (!best || value + footing > best.score)) best = { score: value + footing, from, id, hex, to };
+          continue;
+        }
         const value = worth(battle, u, id, hex, from);
         if (value > 0 && (!best || value + footing > best.score)) best = { score: value + footing, from, id, hex };
       }
     }
   }
   if (best) {
-    const plan = { ability: best.id, hex: best.hex };
+    const plan = { ability: best.id, hex: best.hex, to: best.to };
     if (best.from !== u.pos) plan.move = best.from;
     return plan;
   }

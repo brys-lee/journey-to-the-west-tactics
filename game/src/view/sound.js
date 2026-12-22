@@ -1,8 +1,10 @@
 // Plays the files in the sound folder, or the stand-ins from synth.js for any that don't exist yet.
 import { RATE, effect, music } from './synth.js';
+import { settings } from './settings.js';
 
-const EFFECT_VOLUME = 0.7;
-const MUSIC_VOLUME = 0.32;
+// As loud as each gets, with its slider all the way up.
+const effectVolume = () => settings.effects / 100;
+const musicVolume = () => settings.music / 200;
 
 export class Sound {
   constructor(board) {
@@ -15,7 +17,7 @@ export class Sound {
     if (!this.context) {
       this.context = new AudioContext();
       this.master = this.context.createGain();
-      this.master.gain.value = this.muted ? 0 : 1;
+      this.master.gain.value = settings.muted ? 0 : 1;
       this.master.connect(this.context.destination);
       // Quiet while the player is in another tab.
       document.addEventListener('visibilitychange', () => (document.hidden ? this.context.suspend() : this.context.resume()));
@@ -40,7 +42,7 @@ export class Sound {
     gain.gain.value = volume;
     source.connect(gain).connect(this.master);
     source.start();
-    return source;
+    return { stop: () => source.stop(), setVolume: (v) => { gain.gain.value = v; } };
   }
 
   has(key) {
@@ -48,8 +50,8 @@ export class Sound {
   }
 
   play(name) {
-    if (this.has(`sfx-${name}`)) this.board.sound.play(`sfx-${name}`, { volume: EFFECT_VOLUME });
-    else this.standIn(name, () => effect(name), EFFECT_VOLUME);
+    if (this.has(`sfx-${name}`)) this.board.sound.play(`sfx-${name}`, { volume: effectVolume() });
+    else this.standIn(name, () => effect(name), effectVolume());
   }
 
   music(name) {
@@ -58,24 +60,25 @@ export class Sound {
     this.playing = name;
     const loop = ['explore', 'battle', 'boss'].includes(name);
     if (this.has(`music-${name}`)) {
-      this.track = this.board.sound.add(`music-${name}`, { loop, volume: MUSIC_VOLUME });
+      this.track = this.board.sound.add(`music-${name}`, { loop, volume: musicVolume() });
       this.track.play();
     } else {
-      this.track = this.standIn(`music-${name}`, () => music(name), MUSIC_VOLUME, loop);
+      this.track = this.standIn(`music-${name}`, () => music(name), musicVolume(), loop);
     }
   }
 
   voice(name) {
-    if (this.muted) return null;
+    if (settings.muted) return null;
     const a = new Audio(`sound/voice/${name}.mp3`);
+    a.volume = effectVolume();
     a.play().catch(() => {});
     return a;
   }
 
-  toggle() {
-    this.muted = !this.muted;
-    this.board.sound.mute = this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 1;
-    return this.muted;
+  // Takes up a change made on the settings page.
+  update() {
+    this.board.sound.mute = settings.muted;
+    if (this.master) this.master.gain.value = settings.muted ? 0 : 1;
+    this.track?.setVolume(musicVolume());
   }
 }

@@ -175,6 +175,23 @@ export function tile(kind) {
     for (const [x, y] of [[22, 34], [32, 24], [42, 38]]) for (let i = 0; i < 26; i++) box(g, '#8f6be0', x + Math.round(Math.sin(i / 3) * 3), y + i, 2, 1);
     return c;
   }
+  if (kind === 'lava') {
+    // Molten rock with dark crusts floating on it, clipped to the hex.
+    hex(48, '#d9481c');
+    g.globalCompositeOperation = 'source-atop';
+    for (let y = 48; y < 80; y += 2) {
+      for (let x = 0; x < 64; x += 2) {
+        const v = Math.sin(x / 7 + Math.sin(y / 4) * 1.6) + Math.sin(y / 3.1 - x / 11);
+        if (v > 0.75) box(g, v > 1.2 ? '#2a1210' : '#5a1c12', x, y, 2, 2);
+        else if (v < -0.9) box(g, v < -1.4 ? '#ffd35a' : '#ff8a2a', x, y, 2, 2);
+      }
+    }
+    return c;
+  }
+  if (kind === 'glow') {
+    for (const [x, y, s] of [[16, 60, 3], [27, 50, 2], [36, 66, 3], [46, 55, 2], [40, 42, 2], [22, 40, 2]]) box(g, s > 2 ? '#ffb347' : '#ff7a2a', x, y, s, s);
+    return c;
+  }
   if (kind === 'bridge') {
     hex(48, '#120d0c');
     // Planks laid between two ropes, clipped to the hex.
