@@ -119,7 +119,8 @@ def all_effects(manifest):
     for name, (_, (size, anchor), rate) in effects.EFFECTS.items():
         file = f"effects/abilities/{name}.png"
         save_sheet(effects.effect(name), file)
-        manifest["effects"][name] = {"file": file, "size": list(size), "anchor": list(anchor), "rate": rate}
+        manifest["effects"][name] = {"file": file, "size": list(size), "anchor": list(anchor), "rate": rate,
+                                     "under": name in effects.UNDER}
     for name in effects.PROJECTILES:
         file = f"effects/projectiles/{name}.png"
         save_sheet(effects.projectile(name), file)

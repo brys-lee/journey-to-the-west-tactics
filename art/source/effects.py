@@ -776,6 +776,7 @@ EFFECTS = {
     "fan": (fan, ((128, 112), (64, 84)), 14), "venom": (venom, ONE, 10), "spear": (spear, ((128, 128), (64, 92)), 15), "blackwind": (blackwind, WIDE, 11),
     "rest": (rest, ONE, 9), "fortify": (fortify, ONE, 11),
 }
+UNDER = {"boast", "quicksand", "blackwind"}  # these lie on the ground, beneath the characters
 PROJECTILES = {
     "sutra": p_sutra, "binding": p_binding, "water": p_water, "dragonfire": p_dragonfire, "quicksand": p_quicksand,
     "spit": p_spit, "cinder": p_cinder, "fan": p_fan, "venom": p_venom,

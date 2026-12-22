@@ -668,7 +668,8 @@
         56,
         92
       ],
-      "rate": 15
+      "rate": 15,
+      "under": false
     },
     "sweep": {
       "file": "effects/abilities/sweep.png",
@@ -680,7 +681,8 @@
         104,
         104
       ],
-      "rate": 14
+      "rate": 14,
+      "under": false
     },
     "somersault": {
       "file": "effects/abilities/somersault.png",
@@ -692,7 +694,8 @@
         104,
         104
       ],
-      "rate": 12
+      "rate": 12,
+      "under": false
     },
     "clone": {
       "file": "effects/abilities/clone.png",
@@ -704,7 +707,8 @@
         56,
         92
       ],
-      "rate": 10
+      "rate": 10,
+      "under": false
     },
     "sutra": {
       "file": "effects/abilities/sutra.png",
@@ -716,7 +720,8 @@
         56,
         92
       ],
-      "rate": 11
+      "rate": 11,
+      "under": false
     },
     "heal": {
       "file": "effects/abilities/heal.png",
@@ -728,7 +733,8 @@
         56,
         92
       ],
-      "rate": 9
+      "rate": 9,
+      "under": false
     },
     "binding": {
       "file": "effects/abilities/binding.png",
@@ -740,7 +746,8 @@
         64,
         84
       ],
-      "rate": 11
+      "rate": 11,
+      "under": false
     },
     "rake": {
       "file": "effects/abilities/rake.png",
@@ -752,7 +759,8 @@
         56,
         92
       ],
-      "rate": 14
+      "rate": 14,
+      "under": false
     },
     "charge": {
       "file": "effects/abilities/charge.png",
@@ -764,7 +772,8 @@
         88,
         108
       ],
-      "rate": 12
+      "rate": 12,
+      "under": false
     },
     "boast": {
       "file": "effects/abilities/boast.png",
@@ -776,7 +785,8 @@
         184,
         120
       ],
-      "rate": 12
+      "rate": 12,
+      "under": true
     },
     "water": {
       "file": "effects/abilities/water.png",
@@ -788,7 +798,8 @@
         56,
         92
       ],
-      "rate": 13
+      "rate": 13,
+      "under": false
     },
     "dragonfire": {
       "file": "effects/abilities/dragonfire.png",
@@ -800,7 +811,8 @@
         112,
         118
       ],
-      "rate": 11
+      "rate": 11,
+      "under": false
     },
     "spade": {
       "file": "effects/abilities/spade.png",
@@ -812,7 +824,8 @@
         56,
         92
       ],
-      "rate": 15
+      "rate": 15,
+      "under": false
     },
     "ward": {
       "file": "effects/abilities/ward.png",
@@ -824,7 +837,8 @@
         56,
         92
       ],
-      "rate": 10
+      "rate": 10,
+      "under": false
     },
     "quicksand": {
       "file": "effects/abilities/quicksand.png",
@@ -836,7 +850,8 @@
         104,
         104
       ],
-      "rate": 10
+      "rate": 10,
+      "under": true
     },
     "bite": {
       "file": "effects/abilities/bite.png",
@@ -848,7 +863,8 @@
         56,
         92
       ],
-      "rate": 14
+      "rate": 14,
+      "under": false
     },
     "spit": {
       "file": "effects/abilities/spit.png",
@@ -860,7 +876,8 @@
         56,
         92
       ],
-      "rate": 13
+      "rate": 13,
+      "under": false
     },
     "cinder": {
       "file": "effects/abilities/cinder.png",
@@ -872,7 +889,8 @@
         56,
         92
       ],
-      "rate": 12
+      "rate": 12,
+      "under": false
     },
     "elixir": {
       "file": "effects/abilities/elixir.png",
@@ -884,7 +902,8 @@
         56,
         92
       ],
-      "rate": 9
+      "rate": 9,
+      "under": false
     },
     "fan": {
       "file": "effects/abilities/fan.png",
@@ -896,7 +915,8 @@
         64,
         84
       ],
-      "rate": 14
+      "rate": 14,
+      "under": false
     },
     "venom": {
       "file": "effects/abilities/venom.png",
@@ -908,7 +928,8 @@
         56,
         92
       ],
-      "rate": 10
+      "rate": 10,
+      "under": false
     },
     "spear": {
       "file": "effects/abilities/spear.png",
@@ -920,7 +941,8 @@
         64,
         92
       ],
-      "rate": 15
+      "rate": 15,
+      "under": false
     },
     "blackwind": {
       "file": "effects/abilities/blackwind.png",
@@ -932,7 +954,8 @@
         144,
         136
       ],
-      "rate": 11
+      "rate": 11,
+      "under": true
     },
     "rest": {
       "file": "effects/abilities/rest.png",
@@ -944,7 +967,8 @@
         56,
         92
       ],
-      "rate": 9
+      "rate": 9,
+      "under": false
     },
     "fortify": {
       "file": "effects/abilities/fortify.png",
@@ -956,7 +980,8 @@
         56,
         92
       ],
-      "rate": 11
+      "rate": 11,
+      "under": false
     }
   },
   "projectiles": {

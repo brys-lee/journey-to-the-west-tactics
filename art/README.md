@@ -36,7 +36,7 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 - Frames are larger than the standing pictures, so a swung staff isn't cut off: 192 x 144 with the anchor at 96, 108, or 352 x 256 with the anchor at 176, 200 for the Black Wind Demon. Read `size` and `anchor` from `sheets`, not from the character.
 - Three abilities have a movement of their own, under `moves`: `sweep` and `somersault` for Monkey King, and `charge` for Pigsy. Play these in place of the attack or ability row.
 
-**Abilities.** `effects` has one strip for each ability, plus `rest` and `fortify`. Play it once with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them, when the blow lands.
+**Abilities.** `effects` has one strip for each ability, plus `rest` and `fortify`. Play it once with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them, when the blow lands. Draw the ones marked `under` beneath the characters, and the rest on top.
 
 **Things that fly.** `projectiles` has a loop for each ability thrown from a distance. They point right, so turn them towards the target. When one arrives, play the ability's effect.
 
