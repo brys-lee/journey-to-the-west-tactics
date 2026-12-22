@@ -153,7 +153,7 @@ export const FINDABLE = ['tiger_sash', 'cloud_boots', 'bronze_mirror', 'lucky_co
 
 // Loot lies on a hex until a hero walks over it. Chests turn up at random with every wave,
 // and demons sometimes drop a pouch. The numbers after each find are its odds.
-export const CHESTS_PER_WAVE = 2;
+export const CHESTS_PER_WAVE = 3;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: { treasure: 50, iron: 25, peach: 15, merit: 10 } },
@@ -245,53 +245,94 @@ export const SKILLS = {
 
 export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
 
-// The map is a diamond. The first letter of the first row is the back corner, rows run down to the
-// left, and letters within a row run down to the right.
-// . floor   ~ water (blocks movement only)
-// These block movement and sight: # cave wall   ^ stalagmite   I pillar   b brazier   f furnace
-export const MAP = [
-  '#############',
-  '#f..b...I....',
-  '#............',
-  '#..........^.',
-  '#b...........',
-  '#.......~~...',
-  '#..^...~~~...',
-  '#......~.....',
-  '#I....^......',
-  '#.........^..',
-  '#...^........',
-  '#..........^.',
+// What each kind of ground does. walk: can be stood on, with cost the movement it takes to enter.
+// sight: false stops ranged attacks. turn: what happens to a hero who starts a turn there.
+export const GROUND = {
+  '.': { walk: true },
+  '=': { walk: true, name: 'Bridge', desc: 'The only way across, so a good place to hold.' },
+  ',': { walk: true, cost: 2, name: 'Rubble', desc: 'Takes 2 movement to climb over.' },
+  m: { walk: true, turn: 8, name: 'Glowing mushrooms', desc: 'A hero who starts a turn here recovers 8 health.' },
+  v: { walk: true, turn: -6, name: 'Black wind', desc: 'A hero who starts a turn here loses 6 health. Demons are used to it.' },
+  '~': { name: 'Stream', desc: "Can't be crossed on foot, but you can attack over it." },
+  o: { name: 'Chasm', desc: "Can't be crossed on foot, but you can attack over it." },
+  '#': { sight: false },
+  '^': { sight: false },
+  I: { sight: false },
+  b: { sight: false },
+  f: { sight: false },
+  ' ': {},
+};
+
+// The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and
+// units can step up or down one height at a time. A hex touches the ones directly above and below it
+// (two lines away) and the four diagonal ones. Blank space is empty darkness.
+// # cave wall   ^ stalagmite   I pillar   b brazier   f furnace   and the ground listed above
+const CAVE = [
+  '                                                        #7',
+  '                                              #8  #7  #8  #8  #9',
+  '                                            #7  #7  .6  .6  #9  #8  #8  #7',
+  '                                          #8  .6  .6  .7  f7  .6  #8  #7  #8',
+  '                                        #8  .6  ^6  b7  .7  .7  b6  .6  .6',
+  '                                      #7  .6  .6  .6  .7  .7  .6  .6  .6',
+  '                                        .6  .6  .6  .7  .7  .7  v6  I6  .6',
+  '                                          .6  I6  .6  .7  .7  .6  .6  .6',
+  '                                #6  #7      .6  .6  .6  .6  .6  .6  .6',
+  '                                  #7  .5      .6  .6  .6  .6  .6  .6',
+  '                            #6  .5  b5  m5  .5  .6                  .6',
+  '                          #6  .5  .5  .5  .5  .6  .6          .3  .5      #6',
+  '                    #5  #7  .5  .5  .5  .5  .5  .6          .3      .5  #5  #5',
+  '          #7  #6  #6  #7  .5  .5  ^5  .5  .5  ,5  .5  .3  .3  .3  .3  .4  .3  #5',
+  '        #6  #7  .4  .4      .5  .5  .5  .5  ^5  .5  b3  .3  .3  .3  ,3  ^3  .3',
+  '          .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  m3',
+  '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
+  '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
+  '        m5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
+  '      .4  .4  ,4  .4  .4  .4  ~4          .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
+  '            .4  .4  .4  .4  .4  ~3              .3  .3  .3  .3  .3  ^3  .3',
+  '          .4  .4  .4  .4          ~2              .3  .3  .3  .3  .3  .3  .3',
+  '            .4                      .1  .1  .1  .1  v2  .3  .3  .3      .2  .2      #3',
+  '          .2              .1      ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
+  '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
+  '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  .2  .2  .2',
+  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  .2  .2  ,2  .2  b3  .2  #5',
+  '      .1  .1  .1  .1  .1  .1  =1  .1  ,1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .3  .3  .2',
+  '    .1  .1  .1  .1  .1  .1  .1  ~1  .1  .1  .2  .1  .1  .1  .1  .2  ^2  .2  ^2  .3  .2',
+  '      .1  .1  ^1  .1  .1  .1  .1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
+  '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
+  '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
+  '                .1  .1  m1  ~1                  .1',
+  '              .1      .1  ~1',
 ];
 
-// How high each hex stands. Units can step up or down one level at a time.
-export const HEIGHTS = [
-  '7766665565555',
-  '6444321112222',
-  '7444321111222',
-  '6444221001112',
-  '6332211000011',
-  '6222110000000',
-  '5111100000000',
-  '5110000000000',
-  '5211000000000',
-  '5221000000000',
-  '5321100000000',
-  '5322100000000',
-];
+// A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
+const places = CAVE.flatMap((line, row) => (line.match(/../g) ?? []).flatMap((cell, col) => (cell.trim() ? [{ cell, col, row }] : [])));
+const firstC = Math.min(...places.map((p) => (p.row + p.col) / 2));
+const firstR = Math.min(...places.map((p) => (p.row - p.col) / 2));
+const spot = (col, row) => ({ c: (row + col) / 2 - firstC, r: (row - col) / 2 - firstR });
+
+// The same cave as rows of { c, r } hexes, which is how the rules see it. See hex.js.
+const across = Math.max(...places.map((p) => spot(p.col, p.row).c)) + 1;
+const down = Math.max(...places.map((p) => spot(p.col, p.row).r)) + 1;
+const layer = (blank, letter) => {
+  const out = Array.from({ length: down }, () => Array(across).fill(blank));
+  for (const p of places) out[spot(p.col, p.row).r][spot(p.col, p.row).c] = p.cell[letter];
+  return out.map((l) => l.join(''));
+};
+export const MAP = layer(' ', 0);
+export const HEIGHTS = layer('0', 1);
 
 export const HERO_START = {
-  monkey_king: { c: 8, r: 8 },
-  pigsy: { c: 6, r: 9 },
-  sandy: { c: 10, r: 7 },
-  white_dragon_horse: { c: 11, r: 9 },
-  tripitaka: { c: 8, r: 10 },
+  monkey_king: spot(12, 28),
+  pigsy: spot(13, 27),
+  sandy: spot(11, 29),
+  white_dragon_horse: spot(10, 28),
+  tripitaka: spot(9, 29),
 };
 
 // found: the treasure left behind when the wave is beaten.
 export const WAVES = [
-  { name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', 3, 5], ['wolf_demon', 5, 3], ['wolf_demon', 4, 4], ['snake_demon', 3, 2]] },
-  { name: 'The Grey Wolf Taoist', found: 'elixir_gourd', units: [['grey_wolf_taoist', 3, 3], ['wolf_demon', 3, 5], ['wolf_demon', 6, 3], ['snake_demon', 4, 2]] },
-  { name: 'The White Snake Scholar', found: 'snakeskin_boots', units: [['white_snake_scholar', 3, 2], ['snake_demon', 2, 4], ['snake_demon', 4, 2], ['wolf_demon', 4, 5], ['wolf_demon', 5, 4]] },
-  { name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', 2, 2], ['wolf_demon', 3, 4], ['wolf_demon', 5, 2]] },
+  { name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)], ['wolf_demon', spot(22, 24)]] },
+  { name: 'The Grey Wolf Taoist', found: 'elixir_gourd', units: [['grey_wolf_taoist', spot(28, 20)], ['wolf_demon', spot(26, 24)], ['wolf_demon', spot(30, 22)], ['snake_demon', spot(33, 21)], ['wolf_demon', spot(32, 22)]] },
+  { name: 'The White Snake Scholar', found: 'snakeskin_boots', units: [['white_snake_scholar', spot(31, 13)], ['snake_demon', spot(23, 15)], ['snake_demon', spot(36, 16)], ['wolf_demon', spot(27, 13)], ['wolf_demon', spot(34, 16)], ['wolf_demon', spot(23, 17)]] },
+  { name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
 ];

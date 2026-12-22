@@ -1,17 +1,21 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
-import { MAP, WAVES } from '../rules/data.js';
+import { WAVES } from '../rules/data.js';
 import { key, distance } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, ACROSS, DOWN, centre, rows, heightOf, hexAt, paint } from './terrain.js';
+import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a };
 
-// The edges of the whole diamond, in art pixels.
-const LEFT = -ACROSS * (MAP.length - 1) - 32;
-const RIGHT = ACROSS * (MAP[0].length - 1) + 32;
-const TOP = -112;
-const BOTTOM = DOWN * (MAP.length + MAP[0].length - 2) + DOWN + 26;
+// The edges of the whole cave, in art pixels.
+const SPOTS = HEXES.map(centre);
+const LEFT = Math.min(...SPOTS.map((p) => p.x)) - 32;
+const RIGHT = Math.max(...SPOTS.map((p) => p.x)) + 32;
+const TOP = Math.min(...SPOTS.map((p) => p.y)) - DOWN;
+const BOTTOM = Math.max(...HEXES.map((h) => DOWN * rows(h))) + DOWN + SKIRT;
+
+// How much of the cave is on screen at once, in art pixels. The camera moves to show the rest.
+const VIEW = { width: 1150, height: 600 };
 
 // Things that stand on the ground are drawn back to front by row.
 const depthOf = (hex) => 100 + rows(hex) * 10;
@@ -36,7 +40,7 @@ export class Board extends Phaser.Scene {
 
   create() {
     prepare(this);
-    const [, throneC, throneR] = WAVES.at(-1).units[0];
+    const [, throne] = WAVES.at(-1).units[0];
     // Most of the ground is one big picture under everything.
     const ground = document.createElement('canvas');
     ground.width = RIGHT - LEFT;
@@ -45,12 +49,13 @@ export class Board extends Phaser.Scene {
     this.raised = new Map();
     for (const h of HEXES) {
       const { x, y } = centre(h);
-      const art = hexArt(this, h, h.c === throneC && h.r === throneR);
+      const art = hexArt(this, h, h.c === throne.c && h.r === throne.r);
+      if (!art.ground) continue;
       paint(g, h, art.ground, x - LEFT, y - TOP);
       if (hides(h)) {
         const c = document.createElement('canvas');
         c.width = 64;
-        c.height = 160;
+        c.height = 240;
         paint(c.getContext('2d'), h, art.ground, 32, 20);
         const name = `ground-${key(h)}`;
         this.textures.addCanvas(name, c);
@@ -59,7 +64,9 @@ export class Board extends Phaser.Scene {
       }
       if (art.prop) {
         const { image, anchor } = art.prop;
-        this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
+        const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
+        // The black wind comes and goes.
+        if (/wind$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     }
     this.textures.addCanvas('ground', ground);
@@ -71,19 +78,52 @@ export class Board extends Phaser.Scene {
     this.onReady(this);
   }
 
-  // Zoom so that the whole cave sits between the top and bottom bars.
+  // Picks a zoom that suits the window, and keeps looking at the same place.
   fit() {
     const dpr = window.devicePixelRatio || 1;
     const top = 70 * dpr;
     const bottom = (window.innerWidth <= 900 ? 200 : 140) * dpr;
     const { width, height } = this.scale;
-    const room = Math.min(width / (RIGHT - LEFT), (height - top - bottom) / (BOTTOM - TOP));
+    const room = Math.min(width / VIEW.width, (height - top - bottom) / VIEW.height);
     // Pixel art is crispest at whole sizes, so use one when it is close to filling the space.
     const whole = room % 1 > 0.93 ? Math.ceil(room) : Math.floor(room);
     const zoom = whole / room > 0.9 ? whole : room;
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    cam.centerOn((LEFT + RIGHT) / 2, (TOP + BOTTOM) / 2 + (bottom - top) / 2 / zoom);
+    // What can be seen between the top and bottom bars.
+    this.seen = { width: width / zoom, height: (height - top - bottom) / zoom, shift: (bottom - top) / 2 / zoom };
+    this.look(this.eye ?? { x: (LEFT + RIGHT) / 2, y: (TOP + BOTTOM) / 2 });
+  }
+
+  // Points the camera at a place, without going far past the edges of the cave.
+  look({ x, y }) {
+    const keep = (v, a, b, size) => (b - a <= size ? (a + b) / 2 : Math.min(b - size / 2, Math.max(a + size / 2, v)));
+    this.eye = { x: keep(x, LEFT - 60, RIGHT + 60, this.seen.width), y: keep(y, TOP - 70, BOTTOM + 20, this.seen.height) };
+    this.cameras.main.centerOn(this.eye.x, this.eye.y + this.seen.shift);
+  }
+
+  // Glides to a hex. With `loosely` it stays put when the hex is already comfortably in view.
+  async lookAt(hex, loosely) {
+    const to = centre(hex);
+    const { x, y } = this.eye;
+    const off = Math.max(Math.abs(to.x - x) / this.seen.width, Math.abs(to.y - 30 - y) / this.seen.height);
+    if (off < (loosely ? 0.3 : 0.08)) return;
+    this.glide?.stop();
+    this.gliding = new Promise((done) => {
+      this.glide = this.tweens.addCounter({
+        from: 0, to: 1, duration: 260 + Math.min(1, off) * 260, ease: 'Sine.easeInOut',
+        onUpdate: (t) => { const k = t.getValue(); this.look({ x: x + (to.x - x) * k, y: y + (to.y - 30 - y) * k }); },
+        onComplete: done, onStop: done,
+      });
+    });
+    await this.gliding;
+  }
+
+  // Moves the camera by a distance on the screen, for dragging and the arrow keys.
+  drag(dx, dy) {
+    this.glide?.stop();
+    const { zoom } = this.cameras.main;
+    this.look({ x: this.eye.x - dx / zoom, y: this.eye.y - dy / zoom });
   }
 
   // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
@@ -301,6 +341,7 @@ export class Board extends Phaser.Scene {
       this.face(p, h);
       p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
       onStep?.();
+      this.lookAt(h, true);
       if (!p.k.animated) this.tweens.add({ targets: p.sprite, y: -7, angle: p.left ? -3 : 3, duration: 85, yoyo: true, ease: 'Quad.easeOut' });
       await this.tween(p.box, { x, y, duration: 175 });
       p.box.setDepth(depthOf(h) + 1);
@@ -319,6 +360,7 @@ export class Board extends Phaser.Scene {
       this.tweens.add({ targets: p.sprite, angle: p.left ? -360 : 360, duration: 420 });
     }
     p.box.setDepth(4000);
+    this.lookAt(hex, true);
     const rise = Math.min(p.box.y, y) - 90;
     await this.tween(p.box, { x: (p.box.x + x) / 2, y: rise, duration: 230, ease: 'Quad.easeOut' });
     await this.tween(p.box, { x, y, duration: 200, ease: 'Quad.easeIn' });
@@ -376,6 +418,7 @@ export class Board extends Phaser.Scene {
   }
 
   async arrive(u, pos) {
+    await this.lookAt(pos, true);
     const p = this.addPiece(u, pos);
     p.box.setAlpha(0);
     this.burst(pos, 0, u.side === 'hero' ? 0xdca94a : 0x52616b);

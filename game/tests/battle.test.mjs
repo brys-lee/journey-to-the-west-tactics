@@ -3,11 +3,46 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
 import { chooseTurn } from '../src/rules/ai.js';
 import { SKILLS, ABILITIES, UNITS, MAP, HEIGHTS, WAVES, HERO_START } from '../src/rules/data.js';
+import { GROUND } from '../src/rules/data.js';
 import { key, neighbours, distance, direction } from '../src/rules/hex.js';
+
+// A small place to try the rules in, so that redrawing the cave doesn't change these tests.
+const YARD = {
+  map: [
+    '#############',
+    '#f..b...I....',
+    '#............',
+    '#..........^.',
+    '#b...........',
+    '#.......~~...',
+    '#..^...~~~...',
+    '#......~.....',
+    '#I....^......',
+    '#.........^..',
+    '#...^........',
+    '#..........^.',
+  ],
+  heights: [
+    '7766665565555',
+    '6444321112222',
+    '7444321111222',
+    '6444221001112',
+    '6332211000011',
+    '6222110000000',
+    '5111100000000',
+    '5110000000000',
+    '5211000000000',
+    '5221000000000',
+    '5321100000000',
+    '5322100000000',
+  ],
+  start: Object.fromEntries(Object.keys(HERO_START).map((id) => [id, { c: 8, r: 8 }])),
+  waves: WAVES.map((w) => ({ ...w, units: w.units.map(([id], i) => [id, { c: 2 + i, r: 2 }]) })),
+};
 
 // A battle holding only the units a test needs, with the first one about to act.
 function arena(...units) {
-  const b = new Battle(1);
+  const b = new Battle(1, YARD);
   b.units = [];
   b.wave = 0;
   const made = units.map(([id, c, r]) => b.add(id, { c, r }));
@@ -28,9 +63,10 @@ test('every hex has six neighbours one step away, and opposite sides are three a
   }
 });
 
-test('the map is a full rectangle and every unit starts on floor it can walk from', () => {
+test('every letter on the map is known, and every unit starts on floor it can walk from', () => {
   assert.ok([...MAP, ...HEIGHTS].every((l) => l.length === MAP[0].length));
   assert.equal(HEIGHTS.length, MAP.length);
+  for (const ch of MAP.join('')) assert.ok(GROUND[ch], ch);
   const b = new Battle(1);
   const seen = new Set([key(HERO_START.tripitaka)]);
   const queue = [HERO_START.tripitaka];
@@ -42,7 +78,7 @@ test('the map is a full rectangle and every unit starts on floor it can walk fro
       }
     }
   }
-  const starts = [...Object.values(HERO_START), ...WAVES.flatMap((w) => w.units.map(([, c, r]) => ({ c, r })))];
+  const starts = [...Object.values(HERO_START), ...WAVES.flatMap((w) => w.units.map(([, pos]) => pos))];
   for (const s of starts) assert.ok(seen.has(key(s)), key(s));
 });
 
@@ -155,8 +191,8 @@ test('each wave hides chests that heroes can walk to', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const b = new Battle(seed);
     const events = b.start();
-    assert.equal(b.loot.length, 2);
-    assert.equal(events.filter((e) => e.t === 'loot').length, 2);
+    assert.equal(b.loot.length, 3);
+    assert.equal(events.filter((e) => e.t === 'loot').length, 3);
     for (const l of b.loot) {
       assert.ok(b.walkable(l.pos) && !b.unitAt(l.pos));
       assert.ok(b.stepsFrom(l.pos).length > 0);
@@ -183,6 +219,27 @@ test('heroes pick up what they walk over, and each kind of find helps', () => {
     assert.equal(hero.hp, 40 + ({ peach: 10, elixir: 25 }[found.find] ?? 0));
   }
   assert.deepEqual([...seen].sort(), ['elixir', 'iron', 'merit', 'peach', 'treasure']);
+});
+
+test('rubble is slow, mushrooms heal, black wind hurts heroes only', () => {
+  const [b, hero, wolf] = arena(['sandy', 7, 9], ['wolf_demon', 1, 5]);
+  const flat = { ...YARD, heights: YARD.heights.map((l) => l.replace(/./g, '1')) };
+  const near = { c: 7, r: 10 };
+  b.place = { ...flat, map: YARD.map.map((l, r) => (r === near.r ? `${l.slice(0, near.c)},${l.slice(near.c + 1)}` : l)) };
+  assert.equal(b.moves(hero).get(key(near)).cost, 2);
+
+  const under = (ch, u) => { b.place = { ...flat, map: YARD.map.map((l, r) => (r === u.pos.r ? l.slice(0, u.pos.c) + ch + l.slice(u.pos.c + 1) : l)) }; };
+  const turnOf = (u) => { b.units.forEach((x) => { x.next = b.now + (x === u ? 1 : 500); }); b.nextTurn(); assert.equal(b.active, u); };
+  hero.hp = 40;
+  under('m', hero);
+  turnOf(hero);
+  assert.equal(hero.hp, 48);
+  under('v', hero);
+  turnOf(hero);
+  assert.equal(hero.hp, 42);
+  under('v', wolf);
+  turnOf(wolf);
+  assert.equal(wolf.hp, wolf.maxHp);
 });
 
 test('demons walk past loot and leave it there', () => {

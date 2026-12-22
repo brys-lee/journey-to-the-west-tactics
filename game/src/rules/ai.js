@@ -61,7 +61,8 @@ export function chooseTurn(battle) {
   let best = null;
   for (const from of places) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
-    const footing = (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1;
+    const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
+    const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1;
     for (const id of u.abilities) {
       const a = battle.ability(u, id);
       if (a.leap) continue;

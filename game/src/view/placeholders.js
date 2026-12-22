@@ -171,9 +171,25 @@ export function tile(kind) {
     hex(48, '#16292e');
     return c;
   }
-  if (kind === 'floor') {
+  if (kind === 'wind') {
+    for (const [x, y] of [[22, 34], [32, 24], [42, 38]]) for (let i = 0; i < 26; i++) box(g, '#8f6be0', x + Math.round(Math.sin(i / 3) * 3), y + i, 2, 1);
+    return c;
+  }
+  if (kind === 'bridge') {
+    hex(48, '#120d0c');
+    // Planks laid between two ropes, clipped to the hex.
+    g.globalCompositeOperation = 'source-atop';
+    for (let x = 0; x < 64; x += 8) {
+      box(g, x % 16 ? '#6b4a2e' : '#5c3f28', x, 48, 7, 32);
+      box(g, '#81603f', x, 48, 7, 1);
+    }
+    for (const y of [54, 72]) box(g, '#a98a58', 0, y, 64, 2);
+    return c;
+  }
+  if (kind === 'water') return c;
+  if (kind !== 'rock') {
     hex(58, '#131c1d');
-    hex(48, '#33423f');
+    hex(48, { rubble: '#4a4640', moss: '#23603f', vent: '#30204e' }[kind] ?? '#33423f');
     return c;
   }
   for (let y = 26; y < 76; y++) {

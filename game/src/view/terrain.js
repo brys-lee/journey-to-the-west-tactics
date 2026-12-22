@@ -5,7 +5,7 @@ import { MAP, HEIGHTS } from '../rules/data.js';
 export const ACROSS = 48;
 export const DOWN = 20;
 export const LEVEL = 13; // how much one height level lifts a hex
-const SKIRT = 26; // rock shown under the lowest level
+export const SKIRT = 46; // rock shown under the lowest level, fading into the dark
 
 export const CORNERS = [[-16, -20], [16, -20], [32, 0], [16, 20], [-16, 20], [-32, 0]];
 
@@ -14,7 +14,8 @@ export const centre = (h) => ({ x: ACROSS * (h.c - h.r), y: DOWN * (h.c + h.r) -
 export const rows = (h) => h.c + h.r; // rows nearer the camera are drawn later
 
 // Every hex, back to front.
-export const HEXES = MAP.flatMap((line, r) => [...line].map((_, c) => ({ c, r }))).sort((a, b) => rows(a) - rows(b));
+const gone = (h) => ' o'.includes(MAP[h.r]?.[h.c] ?? ' '); // nothing there but a long way down
+export const HEXES = MAP.flatMap((line, r) => [...line].map((_, c) => ({ c, r }))).filter((h) => MAP[h.r][h.c] !== ' ').sort((a, b) => rows(a) - rows(b));
 
 // How far the front edge of a hex lies below its centre, dx pixels across from it.
 const edge = (dx) => (Math.abs(dx) <= 16 ? DOWN : (DOWN * (32 - Math.abs(dx))) / 16);
@@ -27,7 +28,7 @@ export function hexAt(x, y) {
     const dx = x - p.x;
     if (Math.abs(dx) >= 32) continue;
     const dy = y - p.y;
-    if (dy >= -edge(dx) && dy < edge(dx) + LEVEL * heightOf(h) + SKIRT) return h;
+    if (dy >= -edge(dx) && dy < edge(dx) + (gone(h) ? 0 : LEVEL * heightOf(h))) return h;
   }
   return null;
 }
@@ -36,11 +37,13 @@ export function hexAt(x, y) {
 export function paint(g, h, art, x, y) {
   const wet = MAP[h.r][h.c] === '~';
   const wall = MAP[h.r][h.c] === '#';
-  if (!wet) {
-    // Each front face reaches down to the hex it meets, or past the ground at the rim of the map.
+  // A chasm is the dark, with the rock of the hexes behind falling away into it.
+  if (gone(h)) return;
+  {
+    // Each front face reaches down to the hex it meets, or into the dark at the rim of the map.
     const drop = (c, r) => {
       const front = { c: h.c + c, r: h.r + r };
-      if (!HEIGHTS[front.r]?.[front.c]) return LEVEL * heightOf(h) + SKIRT;
+      if (gone(front)) return LEVEL * heightOf(h) + SKIRT;
       return LEVEL * (heightOf(h) - heightOf(front)) + (MAP[front.r][front.c] === '~' ? 5 : 0);
     };
     const drops = [drop(0, 1), drop(1, 1), drop(1, 0)];
@@ -49,6 +52,17 @@ export function paint(g, h, art, x, y) {
       // Light from the upper left: the left face is brightest and the right face darkest.
       const face = dx < -16 ? [52, 48, 72] : dx < 16 ? [40, 37, 57] : [27, 25, 40];
       const top = Math.round(y + edge(dx + 0.5));
+      if (wet) {
+        // Where the stream drops a level or more, it falls.
+        const streak = (dx * 11 + h.c * 7) % 13;
+        for (let d = 5; d < depth; d++) {
+          const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
+          const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
+          g.fillStyle = `rgb(${(foam ? [92, 158, 168] : [20, 58 + (streak & 3) * 5, 74]).map((v) => Math.round(Math.max(5, v * fade))).join()})`;
+          g.fillRect(x + dx, top + d, 1, 1);
+        }
+        continue;
+      }
       for (let d = 0; d < depth; d++) {
         const seam = d % LEVEL === 0 ? -12 : 0;
         const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
@@ -71,9 +85,15 @@ export function paint(g, h, art, x, y) {
     g.beginPath();
     corners.forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo'](x + dx, y + dy));
   };
+  // Low ground is darker and high ground catches more light, so that climbs read at a glance.
+  const lift = heightOf(h) - 3.5;
+  outline(CORNERS);
+  if (!wet) {
+    g.fillStyle = lift < 0 ? `rgba(4, 5, 14, ${-lift * 0.11})` : `rgba(176, 166, 214, ${lift * 0.045})`;
+    g.fill();
+  }
   if (wall) {
-    outline(CORNERS);
-    g.fillStyle = 'rgba(7, 6, 13, 0.3)';
+    g.fillStyle = 'rgba(7, 6, 13, 0.4)';
     g.fill();
   }
   if (!wet) {

@@ -236,6 +236,7 @@ export class Hud {
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to see each hero\'s stats, items and skills. Every wave you beat earns merit to spend there.',
+      'Drag the map or use the arrow keys to look around. Point at odd ground, such as mushrooms or black wind, to see what it does.',
       'Walk a hero over a chest to open it. Each wave hides new ones, and demons sometimes drop a pouch.',
       'Fallen heroes come back with half health when the next wave arrives. You lose only if all five fall.',
     ];
@@ -244,7 +245,7 @@ export class Hud {
       [
         first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Fight through three waves of its followers, then take it back." }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
-        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' cancel, ', ' sound'][i]])),
+        el('p', {}, 'Keys: ', ...['1–4', 'Q', 'R', 'F', 'E', 'P', 'C', 'Esc', 'M'].flatMap((k, i) => [el('kbd', { textContent: k }), [' ability, ', ' move again, ', ' rest, ', ' fortify, ', ' end turn, ', ' party, ', ' back to whoever is acting, ', ' cancel, ', ' sound'][i]])),
       ].filter(Boolean),
       first ? 'Enter the cave' : 'Back to the battle',
     );
