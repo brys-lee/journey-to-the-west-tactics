@@ -138,6 +138,22 @@ A scene can also be an object, to add more than lines. All of these but `lines` 
 
 `title` and `above` make a title page. Without a `backdrop`, the scene plays over the darkened map. `goal` is a last page that tells the player what to do next.
 
+### How each character talks
+
+You should be able to tell who is speaking with the names covered up.
+
+| Who | Voice |
+| --- | --- |
+| Monkey King | Playful, disruptive and vain. Teases everyone, brags about wrecking Heaven, shouts, and can't resist a prank. Obeys Tripitaka, eventually |
+| Tripitaka | Gentle and devout. Worries, scolds Monkey King, prays for enemies, and looks for the good in them |
+| Pigsy | Hungry, lazy and put upon. Complains, and is often right |
+| Sandy | Calm and loyal, in short plain sentences. Looks after Tripitaka and the bags, and says little |
+| White Dragon Horse | A proud exiled prince. Dry, formal, and stung by being used as a horse |
+| Black Wind Demon | Vain and cultured, a host with a grand manner. Underneath, he wants to be admired |
+| Grey Wolf Taoist | Polite and exact, obsessed with his recipe |
+| White Snake Scholar | Silky and witty, with an elegant excuse for anything |
+| Guanyin | Serene and kind, in few words |
+
 ### Where scenes appear
 
 `moments` in the same file says which scenes play when. Any moment you list replaces the sample's. A moment can have several scenes, or `[]` for none.
