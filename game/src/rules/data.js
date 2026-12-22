@@ -96,6 +96,37 @@ export const ABILITIES = {
     desc: 'Nine skulls fly at one demon and leave it poisoned.',
     use: 'You need to hurt someone you can\'t reach.' },
 
+  skythrow: { name: 'Thrown Staff', target: 'enemy', range: 4, stat: 'str', power: 5, cooldown: 2, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'Hurl the staff at a demon and call it back.',
+    use: 'A stream or a chasm lies between you and a demon.' },
+  fixing: { name: 'Fixing Spell', target: 'enemy', range: 3, stat: 'mag', power: -6, effect: { type: 'bind', turns: 2 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: 'One word, and a demon is rooted to the spot for 2 turns.',
+    use: 'A demon is standing in lava, or you want it kept out of the fight.' },
+  lotus: { name: 'Lotus Step', target: 'ally', range: 4, throw: 3, cooldown: 2, anim: 'ability', sfx: 'heal',
+    desc: 'A lotus opens under one hero and carries them to a hex you choose, up to 3 away, over anything.',
+    use: 'Someone needs to get out of trouble, over a stream, or up to high ground.' },
+  bell: { name: 'Golden Bell', target: 'ally', range: 3, shield: 16, cure: true, cooldown: 2, anim: 'ability', sfx: 'heal',
+    desc: 'Shields a hero, and rids them of poison, slowness and binding.',
+    use: 'Snakes have poisoned someone, or a hero is stuck.' },
+  barge: { name: 'Shoulder Barge', target: 'enemy', range: 1, stat: 'str', power: 2, throw: 2, cooldown: 3, anim: 'attack', sfx: 'hit-heavy',
+    desc: 'Knocks a demon to a hex you choose, up to 2 away. The boss budges only 1.',
+    use: 'There is lava close by, or a demon is standing over a friend.' },
+  stamp: { name: 'Mudslide', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'str', power: 0, effect: { type: 'slow', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'hit-heavy',
+    desc: 'Stamps the ground to mud, hurting and slowing every demon within 2 hexes.',
+    use: 'You are holding a bridge or a narrow way.' },
+  dragonleap: { name: 'Dragon Leap', target: 'hex', range: 5, leap: true, radius: 1, hits: 'enemy', stat: 'mag', power: 3, cooldown: 3, anim: 'ability', sfx: 'leap',
+    desc: 'Leap over anything to an empty hex, scalding every demon beside it.',
+    use: 'You want to cross a stream or a chasm, or get away to high ground.' },
+  mist: { name: 'Sea Mist', target: 'ally', range: 4, radius: 1, hits: 'ally', effect: { type: 'guard', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'wind',
+    desc: 'Mist hides a hero and every hero beside them, who are guarded for 2 turns.',
+    use: 'Your heroes are standing together and about to be hit.' },
+  whirlpool: { name: 'Whirlpool', target: 'enemy', range: 3, radius: 1, hits: 'enemy', stat: 'mag', power: -2, effect: { type: 'bind', turns: 1 }, cooldown: 4, anim: 'ability', sfx: 'magic',
+    desc: "Holds a demon and every demon beside it, so that they can't move on their next turn.",
+    use: 'Demons are coming up a slope or over a bridge together.' },
+  chant: { name: 'River Chant', target: 'ally', range: 3, effect: { type: 'frenzy', turns: 2 }, cooldown: 3, anim: 'ability', sfx: 'roar',
+    desc: 'A rowing song from the Flowing Sands. One hero hits much harder for 2 turns.',
+    use: 'Your strongest hero is next to the demon you want down.' },
+
   // Heavenly favours. Each hero has one god to call on, once the favour bar is full.
   // from: who answers. revive: fallen heroes get up with this share of their health. cure: takes off harmful statuses.
   thunder: { name: 'Thunder of Heaven', from: 'The Duke of Thunder', target: 'enemy', range: 6, radius: 1, hits: 'enemy', stat: 'str', power: 32, anim: 'ability', sfx: 'thunder',
@@ -123,6 +154,9 @@ export const ABILITIES = {
   spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
+
+// How many abilities a hero takes into a fight. The first is always their weapon.
+export const ABILITY_SLOTS = 4;
 
 // How a hero fills the favour bar. It carries over from fight to fight.
 export const FAVOUR = { full: 100, hit: 10, help: 10, defeat: 12, hurt: 10 };

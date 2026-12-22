@@ -7,6 +7,7 @@ import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
+import { Items } from './view/items.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
 import { Settings, actionFor, settings } from './view/settings.js';
@@ -45,6 +46,8 @@ class Game {
       },
       open: () => this.openParty(),
     });
+    this.items = new Items();
+    document.querySelector('#items-open').onclick = () => this.items.open(this.battle);
     this.map = new MiniMap(board);
     this.yours = false;
     this.armed = null;
@@ -82,6 +85,9 @@ class Game {
     });
     board.input.mouse.disableContextMenu();
     window.addEventListener('keydown', (e) => this.press(e));
+    const tabbing = (on) => document.documentElement.classList.toggle('tabbing', on);
+    window.addEventListener('keydown', (e) => e.code === 'Tab' && tabbing(true), true);
+    window.addEventListener('pointerdown', () => tabbing(false), true);
   }
 
   // Items and skills can be changed on the player's turn; at other times the page is for reading.
@@ -310,7 +316,7 @@ class Game {
   }
 
   get dialogOpen() {
-    return this.hud.panelOpen || this.party.isOpen || this.settings.isOpen;
+    return this.hud.panelOpen || this.party.isOpen || this.items.isOpen || this.settings.isOpen;
   }
 
   press(e) {
@@ -331,6 +337,7 @@ class Game {
     if (e.code === 'Enter' && this.placing) this.pass();
     const action = actionFor(e.code);
     if (action === 'party') this.openParty();
+    else if (action === 'items') this.items.open(this.battle);
     else if (action === 'centre' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     else if (action === 'map') this.map.toggle();
     else if (action === 'mute') {
@@ -411,9 +418,10 @@ class Game {
     if (hover && !battle.known.has(key(hover))) return this.leading ? 'Dark. Walk closer to see what is there.' : '';
     if (hover && battle.waitingAt(hover)) return "It hasn't noticed you yet. Get closer to start the fight.";
     if (this.held) {
-      const name = battle.unitAt(this.held).name;
-      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop the ${name} in the lava for ${battle.burn(hover)} damage.` : `Put the ${name} down here.`;
-      return `Now choose where the ${name} lands. Red hexes burn it. Esc to pick another demon.`;
+      const u = battle.unitAt(this.held);
+      const name = u.side === 'demon' ? `the ${u.name}` : u.name;
+      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop ${name} in the lava for ${battle.burn(hover)} damage.` : `Put ${name} down here.`;
+      return `Now choose where ${name} lands. Red hexes are lava. Esc to pick someone else.`;
     }
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
@@ -421,7 +429,7 @@ class Game {
     const ground = !armed && hover && !battle.unitAt(hover) && GROUND[battle.tile(hover)];
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
     if (this.leading) return 'Click any ground you can see to lead the party there.';
-    if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Start the fight when you're set.`;
+    if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Open Party to change abilities.`;
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];

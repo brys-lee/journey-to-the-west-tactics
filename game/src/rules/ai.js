@@ -59,6 +59,7 @@ export function chooseTurn(battle) {
           : battle.alive().map((t) => (t === u ? from : t.pos));
       for (const hex of spots) {
         if (battle.blocked(u, id, hex, from)) continue;
+        if (a.throw && a.target === 'ally') continue;
         if (a.throw) {
           // Only worth it for a computer player when there is something hot to drop them in.
           const target = battle.unitAt(hex);

@@ -17,6 +17,7 @@ export const ACTIONS = {
   fortify: ['Fortify', 'KeyF'],
   end: ['End turn', 'KeyE'],
   party: ['Party', 'KeyP'],
+  items: ['Items', 'KeyI'],
   centre: ['Centre the view', 'KeyC'],
   map: ['Small map', 'KeyN'],
   mute: ['Sound on or off', 'KeyM'],

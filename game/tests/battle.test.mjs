@@ -340,7 +340,7 @@ test('skills cost merit, grow from a known neighbour, and only one of two master
   assert.equal(b.notYet(hero, web(hero, 'Pillar of Heaven')), 'rival');
   assert.throws(() => b.learn(hero, web(hero, 'Pillar of Heaven')));
   hero.merit = 0;
-  assert.equal(b.notYet(hero, web(hero, 'Mountain Grip')), 'merit');
+  assert.equal(b.notYet(hero, web(hero, 'Thrown Staff')), 'merit');
 });
 
 test('every web hangs together, and every skill does something the game knows', () => {
@@ -648,4 +648,44 @@ test('every hero has a favour of their own that explains itself', () => {
   const gifts = HEROES.map((id) => UNITS[id].blessing);
   assert.equal(new Set(gifts).size, 5);
   for (const id of gifts) assert.ok(ABILITIES[id].from && ABILITIES[id].desc && ABILITIES[id].use);
+});
+
+test('a hero takes four abilities into a fight, chosen from all they know', () => {
+  const b = new Battle(1);
+  b.start();
+  const monkey = b.units.find((u) => u.id === 'monkey_king');
+  teach(b, monkey, 'Fixing Spell', 'Thrown Staff');
+  assert.equal(monkey.known.length, 6);
+  assert.equal(monkey.abilities.length, 4);
+  assert.ok(!monkey.abilities.includes('fixing'));
+  b.prepare(monkey, 3, 'fixing');
+  assert.deepEqual(monkey.abilities, ['staff', 'sweep', 'somersault', 'fixing']);
+  b.prepare(monkey, 1, 'fixing');
+  assert.deepEqual(monkey.abilities, ['staff', 'fixing', 'somersault', 'sweep']);
+  assert.throws(() => b.prepare(monkey, 0, 'clone'));
+  // Gear changes and new skills leave the choice alone. Losing one fills the gap.
+  b.refit(monkey);
+  assert.deepEqual(monkey.abilities, ['staff', 'fixing', 'somersault', 'sweep']);
+  monkey.skills.delete(web(monkey, 'Fixing Spell'));
+  b.refit(monkey);
+  assert.equal(monkey.abilities.length, 4);
+  // Not in the middle of a fight.
+  b.camps[0].state = 'awake';
+  b.units.push({ ...b.waiting[0] });
+  assert.ok(!b.exploring);
+  assert.throws(() => b.prepare(monkey, 1, 'skythrow'));
+});
+
+test('Lotus Step carries a friend, and Golden Bell cures them', () => {
+  const [b, monk] = arena(['tripitaka', 7, 9], ['wolf_demon', 1, 5]);
+  teach(b, monk, 'Lotus Step', 'Golden Bell');
+  monk.abilities = ['sutra', 'heal', 'lotus', 'bell'];
+  const pigsy = b.add('pigsy', { c: 8, r: 9 });
+  pigsy.status.poison = { turns: 2 };
+  b.act('bell', pigsy.pos);
+  assert.ok(pigsy.shield === 16 && !pigsy.status.poison);
+  b.acted = false;
+  const to = b.landings(monk, 'lotus', pigsy)[0];
+  b.act('lotus', pigsy.pos, to);
+  assert.deepEqual(pigsy.pos, to);
 });

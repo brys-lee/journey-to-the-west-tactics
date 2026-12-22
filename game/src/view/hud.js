@@ -29,7 +29,8 @@ export function headline(battle, u, id) {
   if (a.heal) return `Heals ${battle.healing(u, id)}${a.revive ? ' and raises the fallen' : ''}`;
   if (a.shield) return `Blocks ${a.shield} damage`;
   if (a.summon) return 'Summons an ally';
-  if (a.power === undefined) return 'Draws attacks';
+  if (a.power === undefined && a.throw) return `Carries them ${a.throw} hexes`;
+  if (a.power === undefined) return a.hits === 'enemy' ? 'Draws attacks' : `Makes them ${a.effects.map((e) => STATUS[e.type].name.toLowerCase()).join(' and ')}`;
   // Against the demons on the board right now, since each has its own defences.
   const amounts = battle.alive('demon').map((d) => battle.baseDamage(u, id, d));
   const low = Math.min(...amounts);
@@ -42,7 +43,7 @@ export function whom(a) {
   if (a.summon) return 'On an empty hex';
   if (a.leap) return 'All demons where you land';
   if (a.target === 'self') return a.radius === undefined ? 'The user' : a.hits === 'ally' ? 'All heroes' : 'All demons';
-  if (a.target === 'ally') return '1 hero';
+  if (a.target === 'ally') return a.radius === undefined ? '1 hero' : '1 hero and all beside them';
   return a.radius === undefined ? '1 demon' : '1 demon and all beside it';
 }
 

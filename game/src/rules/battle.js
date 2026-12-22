@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -380,11 +380,28 @@ export class Battle {
   refit(u) {
     const total = (k) => UNITS[u.id][k] + this.fromItems(u, k) + this.fromSkills(u, k);
     for (const k of ['str', 'mag', 'def', 'spi', 'spd', 'move', 'crit']) u[k] = total(k);
-    u.abilities = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
+    // Anything new goes in an empty slot if there is one. The slots are never left empty while something could fill them.
+    u.known = [...UNITS[u.id].abilities, ...this.learned(u).map((s) => s.teach).filter(Boolean)];
+    const kept = u.abilities.filter((id) => u.known.includes(id));
+    u.abilities = [...kept, ...u.known.filter((id) => !kept.includes(id))].slice(0, ABILITY_SLOTS);
     const gained = total('hp') + u.peaches * FINDS.peach.amount - u.maxHp;
     u.maxHp += gained;
     u.hp = Math.min(u.maxHp, u.hp);
     return gained;
+  }
+
+  // Abilities can be changed at any time except in the middle of a fight.
+  get canSwap() {
+    return this.exploring || this.placing;
+  }
+
+  // Puts a known ability in one of a hero's slots. One that already has a slot trades places.
+  prepare(u, slot, id) {
+    if (!this.canSwap) throw new Error("Abilities can't be changed during a fight");
+    if (!u.known.includes(id) || slot < 1 || slot >= u.abilities.length || id === u.abilities[0]) throw new Error("That can't go there");
+    const at = u.abilities.indexOf(id);
+    if (at > 0) u.abilities[at] = u.abilities[slot];
+    u.abilities[slot] = id;
   }
 
   // ---- loot ----
@@ -743,7 +760,7 @@ export class Battle {
       const [{ target }] = hits;
       const before = target.hp;
       target.pos = { ...to };
-      events.push({ t: 'throw', uid: target.uid, to: { ...to } });
+      events.push({ t: 'throw', uid: target.uid, to: { ...to } }, ...this.uncover(), ...this.collect(target, [to]));
       if (this.burn(to)) events.push(...this.hurt(target, this.burn(to), { burn: true }));
       if (target.hp <= 0) events.push(...this.aftermath(u, target, before));
     }
@@ -935,9 +952,9 @@ export class Battle {
   please(u, hits) {
     const events = [];
     let gain = 0;
-    for (const { target, damage, heal, shield } of hits) {
+    for (const { target, damage, heal } of hits) {
       if (target.side === u.side) {
-        if (heal || shield) gain += FAVOUR.help;
+        if (heal !== 0) gain += FAVOUR.help;
       } else {
         gain += FAVOUR.hit + (target.hp <= 0 ? FAVOUR.defeat : 0);
         if (damage !== undefined) events.push(...this.notice(target, FAVOUR.hurt));
