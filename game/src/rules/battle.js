@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, UNITS, ITEMS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT,
+  ABILITIES, UNITS, ITEMS, STARTING_ITEMS, STARTING_MERIT, FINDABLE, CHESTS, DROP_CHANCE, LOOT, FINDS, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { SKILLS } from './skills.js';
@@ -27,6 +27,8 @@ export class Battle {
     this.camps = place.camps.map((c) => ({ ...c, state: 'hidden' }));
     this.barrier = new Set(place.barrier.map(key));
     this.active = null;
+    this.met = false;
+    this.free = [];
     this.result = null;
     this.count = 0;
     this.merit = STARTING_MERIT;
@@ -97,12 +99,13 @@ export class Battle {
   order(n = 10) {
     const times = this.alive().map((u) => ({
       u,
-      at: u === this.active ? this.now : u.next,
+      at: u === this.active && !this.placing ? this.now : u.next,
       step: 1000 / this.stat(u, 'spd'),
     }));
     const out = [];
     while (out.length < n && times.length) {
-      times.sort((a, b) => (b.u === this.active && !out.length) - (a.u === this.active && !out.length)
+      const first = !this.placing && !out.length && this.active;
+      times.sort((a, b) => (b.u === first) - (a.u === first)
         || a.at - b.at || b.u.spd - a.u.spd || a.u.uid - b.u.uid);
       out.push(times[0].u);
       times[0].at += times[0].step;
@@ -439,12 +442,49 @@ export class Battle {
       walks.push({ u, path: [u.pos, ...(this.route(u.pos, hex) ?? [])] });
       u.pos = { ...hex };
     }
-    return [
+    const events = [
       { t: 'travel', walks: walks.map((w) => ({ uid: w.u.uid, path: w.path.slice(1) })) },
       ...this.uncover(walks.flatMap((w) => w.path)),
       ...walks.flatMap((w) => this.collect(w.u, w.path)),
-      ...(this.exploring ? [] : this.nextTurn()),
     ];
+    if (!this.exploring) {
+      this.met = true;
+      // Settled now, so that no one can creep closer by moving again and again.
+      this.free = this.spots();
+    }
+    return events;
+  }
+
+  // Demons have been found: the heroes may take their places before the first turn.
+  get placing() {
+    return this.met && !this.result;
+  }
+
+  // Where heroes may stand before a fight: close to where they are, and not right beside the demons.
+  spots() {
+    const party = this.alive('hero').map((u) => u.pos);
+    const demons = this.alive('demon');
+    return [...this.stepsTo(party)].filter(([, n]) => n <= PLACE_STEPS)
+      .map(([k]) => k.split(',').map(Number))
+      .map(([c, r]) => ({ c, r }))
+      .filter((h) => !this.unitAt(h) && !this.lootAt(h) && demons.every((d) => distance(d.pos, h) >= PLACE_GAP));
+  }
+
+  // Moves a hero before the fight. Swapping is two moves.
+  station(u, hex) {
+    if (!this.placing || u.side !== 'hero' || !this.free.some((h) => same(h, hex)) || this.unitAt(hex)) throw new Error("The hero can't stand there");
+    const path = this.route(u.pos, hex);
+    this.free = [...this.free.filter((h) => !same(h, hex)), u.pos];
+    u.pos = { ...hex };
+    this.active = u;
+    return [{ t: 'travel', walks: [{ uid: u.uid, path }] }];
+  }
+
+  // Everyone is in place, so the turns begin.
+  begin() {
+    if (!this.placing) throw new Error('There is no fight to begin');
+    this.met = false;
+    return this.nextTurn();
   }
 
   // Finds the camps and chests near where heroes have been.

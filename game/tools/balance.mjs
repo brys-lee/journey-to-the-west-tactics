@@ -18,6 +18,7 @@ for (let seed = 1; seed <= games; seed++) {
     spend(b);
     if (b.exploring) {
       b.travel(chooseWay(b));
+      if (b.placing) b.begin();
       continue;
     }
     const plan = chooseTurn(b);

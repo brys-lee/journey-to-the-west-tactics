@@ -101,6 +101,7 @@ class Game {
     while (!battle.result) {
       if (battle.exploring) {
         await this.lead();
+        if (battle.placing) await this.setUp();
       } else if (battle.active.side === 'hero') {
         await this.playerTurn();
       } else {
@@ -140,6 +141,17 @@ class Game {
     this.finishTurn();
   }
 
+  // Before a fight: click a hero, then a blue hex, as often as you like.
+  get placing() {
+    return this.yours && !!this.battle?.placing;
+  }
+
+  async setUp() {
+    await this.board.lookAt(this.battle.active.pos, true);
+    await this.playerTurn();
+    await this.play(this.battle.begin());
+  }
+
   // ---- the player's turn ----
 
   playerTurn() {
@@ -176,7 +188,7 @@ class Game {
   }
 
   arm(id) {
-    if (!this.yours || this.leading) return;
+    if (!this.yours || this.leading || this.placing) return;
     if (id && (this.battle.acted || !this.battle.ready(this.battle.active, id))) return;
     // Pressing a self-targeted ability twice uses it.
     if (id && id === this.armed && ABILITIES[id].target === 'self') {
@@ -190,7 +202,7 @@ class Game {
 
   // Moving again needs a hex to be picked; the others happen at once.
   basic(id) {
-    if (!this.yours || this.leading || this.battle.basicBlocked(id)) return;
+    if (!this.yours || this.leading || this.placing || this.battle.basicBlocked(id)) return;
     if (id !== 'again') {
       this.doing(this.battle.basic(id));
       return;
@@ -225,6 +237,17 @@ class Game {
       this.walkTo(hover);
       return;
     }
+    if (this.placing) {
+      const u = battle.unitAt(hover);
+      if (u?.side === 'hero') {
+        battle.active = u;
+        this.sound.play('click');
+        this.draw();
+      } else if (battle.free.some((h) => same(h, hover))) {
+        this.doing(battle.station(battle.active, hover));
+      }
+      return;
+    }
     const aim = this.aim(hover);
     if (aim) {
       if (aim.reason) this.hud.hint(aim.reason);
@@ -247,7 +270,7 @@ class Game {
     if (e.code === 'KeyP') this.openParty();
     if (e.code === 'KeyC' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     if (e.code === 'KeyM') this.hud.setMuted(this.sound.toggle());
-    if (e.code === 'KeyE') this.pass();
+    if (e.code === 'KeyE' || (e.code === 'Enter' && this.placing)) this.pass();
     if (e.code === 'Escape') this.arm(null);
     const basic = Object.keys(BASICS).find((id) => e.code === `Key${BASICS[id].key}`);
     if (basic) this.basic(basic);
@@ -266,11 +289,11 @@ class Game {
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.alive().length, battle.merit].join();
+    const state = [u.uid, u.hp, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, battle.alive().length, battle.merit].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
-      hud.setActive(battle, { armed, yours: yours && !this.leading, leading: this.leading });
+      hud.setActive(battle, { armed, yours: yours && !this.leading && !this.placing, leading: this.leading, placing: this.placing });
     }
 
     const marks = { active: u.hp > 0 ? u.pos : null };
@@ -280,6 +303,8 @@ class Game {
     let path = null;
     if (this.leading) {
       if (hover) path = battle.route(u.pos, hover);
+    } else if (this.placing) {
+      marks.moves = battle.free;
     } else if (yours) {
       if (armed && armed !== 'again') {
         const a = battle.ability(u, armed);
@@ -319,6 +344,7 @@ class Game {
     const ground = !armed && hover && !battle.unitAt(hover) && GROUND[battle.tile(hover)];
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
     if (this.leading) return 'Click anywhere to lead the party there.';
+    if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Start the fight when you're set.`;
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];

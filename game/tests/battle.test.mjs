@@ -5,7 +5,7 @@ import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { GROUND } from '../src/rules/data.js';
-import { key, neighbours, distance, direction } from '../src/rules/hex.js';
+import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A small place to try the rules in, so that redrawing the cave doesn't change these tests.
 const YARD = {
@@ -97,6 +97,7 @@ test('the fastest unit acts first and fast units act more often', () => {
   const b = new Battle(1);
   b.start();
   while (b.exploring) b.travel(chooseWay(b));
+  b.begin();
   assert.equal(b.active.id, 'monkey_king');
   const order = b.order(60).map((u) => u.id);
   const turns = (id) => order.filter((x) => x === id).length;
@@ -224,6 +225,20 @@ test('the party walks together until it finds a camp, and then a fight starts', 
   assert.equal(b.alive('demon').length, CAMPS[0].units.length);
   assert.ok(!b.exploring);
   assert.throws(() => b.travel(start));
+  // Before the first turn, heroes can take their places, but not beside a demon or again and again closer.
+  assert.ok(b.placing);
+  const pigsy = b.alive('hero').find((u) => u.id === 'pigsy');
+  const free = b.free.map(key);
+  const [spot] = b.free;
+  const before = pigsy.pos;
+  assert.deepEqual(b.station(pigsy, spot)[0].walks[0].path.at(-1), spot);
+  assert.deepEqual(pigsy.pos, spot);
+  assert.ok(b.free.every((h) => free.includes(key(h)) || same(h, before)));
+  for (const h of b.free) assert.ok(b.alive('demon').every((d) => distance(d.pos, h) >= 3) || same(h, before));
+  assert.throws(() => b.station(pigsy, b.alive('demon')[0].pos));
+  b.begin();
+  assert.ok(!b.placing);
+  assert.throws(() => b.station(pigsy, before));
 });
 
 test('black wind bars the throne until both seals are broken', () => {
@@ -449,6 +464,7 @@ test('a hundred computer-played battles all finish, with no two units on one hex
       spend(b);
       if (b.exploring) {
         b.travel(chooseWay(b));
+        if (b.placing) b.begin();
         continue;
       }
       const plan = chooseTurn(b);

@@ -286,6 +286,9 @@ export const HERO_START = {
 // found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
 // the way to the throne. scene: the dialogue that plays when the camp is found.
 export const SIGHT = 6;
+// Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
+export const PLACE_STEPS = 2;
+export const PLACE_GAP = 3;
 export const CAMP_GROWTH = { hp: 0.15, power: 2 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },

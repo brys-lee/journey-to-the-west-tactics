@@ -94,7 +94,7 @@ export class Hud {
     for (const li of document.querySelectorAll('#order li')) li.classList.toggle('lit', li.dataset.uid === String(uid));
   }
 
-  setActive(battle, { armed, yours, leading }) {
+  setActive(battle, { armed, yours, leading, placing }) {
     const u = battle.active;
     const statuses = statusLine(u);
     const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
@@ -105,12 +105,12 @@ export class Hud {
       el('h2', {}, u.name, el('small', { textContent: u.role })),
       healthBar(u),
       el('p', { textContent: healthText(u) }),
-      el('p', { textContent: leading ? 'Leading the party' : yours ? `Can ${left}` : 'Taking its turn' }),
+      el('p', { textContent: leading ? 'Leading the party' : placing ? 'Taking a place' : yours ? `Can ${left}` : 'Taking its turn' }),
       el('p', { textContent: statuses }),
     );
     $('#party-open').textContent = battle.merit ? `Party (${battle.merit} merit)` : 'Party';
     const basics = Object.entries(BASICS).map(([id, a]) => {
-      const reason = leading ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
+      const reason = leading || placing ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
       const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: a.key }));
       b.setAttribute('aria-disabled', !!reason);
       b.setAttribute('aria-pressed', armed === id);
@@ -118,7 +118,7 @@ export class Hud {
       b.onmouseleave = b.onblur = () => this.detail();
       return b;
     });
-    $('#basics').replaceChildren(...basics, el('button', { type: 'button', id: 'end', disabled: !yours, onclick: () => this.on.end() }, 'End turn ', el('kbd', { textContent: 'E' })));
+    $('#basics').replaceChildren(...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: 'E' })));
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : u.abilities.map((id, i) => {
       const a = battle.ability(u, id);
       const wait = u.cooldowns[id];
@@ -239,7 +239,7 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'While no demons are about, click anywhere to walk the whole party there. Demons and chests stay hidden until you come near. When you find demons, a fight starts and everyone takes turns.',
+      'While no demons are about, click anywhere to walk the whole party there. Demons and chests stay hidden until you come near. When you find demons, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
