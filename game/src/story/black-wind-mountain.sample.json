@@ -106,19 +106,23 @@
       ],
       "goal": "Climb to the throne and face the Black Wind Demon."
     },
-    "boss": [
-      { "who": "black_wind_demon", "text": "Welcome to my hall. I had hoped for guests of taste. Instead I get a monk, a pig, a river ghoul, a horse, and the stable boy of Heaven." },
-      { "who": "monkey_king", "text": "STABLE BOY? I was Keeper of the Heavenly Horses! For two weeks! Then I found out what it paid! Give it back, you overgrown rug!" },
-      { "who": "black_wind_demon", "text": "The cassock? Look how it hangs on me. Your monk kept it in a bag. In a bag! I would build it a temple." },
-      { "who": "tripitaka", "text": "You ran into a burning house to save a friend. That was the finest thing you own, and you dropped it for a robe." },
-      { "who": "black_wind_demon", "text": "...I was a bear in a cave, monk. In this, I am someone. Come, then. Let the wind decide who wears it better." }
-    ],
+    "boss": {
+      "backdrop": "burning_temple",
+      "lines": [
+        { "who": "black_wind_demon", "text": "Welcome to my hall. I had hoped for guests of taste. Instead I get a monk, a pig, a river ghoul, a horse, and the stable boy of Heaven." },
+        { "who": "monkey_king", "text": "STABLE BOY? I was Keeper of the Heavenly Horses! For two weeks! Then I found out what it paid! Give it back, you overgrown rug!" },
+        { "who": "black_wind_demon", "text": "The cassock? Look how it hangs on me. Your monk kept it in a bag. In a bag! I would build it a temple." },
+        { "who": "tripitaka", "text": "You ran into a burning house to save a friend. That was the finest thing you own, and you dropped it for a robe." },
+        { "who": "black_wind_demon", "text": "...I was a bear in a cave, monk. In this, I am someone. Come, then. Let the wind decide who wears it better." }
+      ]
+    },
     "enrage": [
       { "who": "black_wind_demon", "text": "Enough! The Taoist's pill. Nine years of fire, and tonight it burns for me!" },
       { "who": "pigsy", "text": "He ate it. Brother, he ate it, and he's getting bigger. Was he meant to get bigger?" },
       { "who": "monkey_king", "text": "Hee hee! He didn't even chew! That's one of my hairs, fuzzy. Wait till it starts dancing. Hit him, hit him!" }
     ],
     "victory": {
+      "backdrop": "burning_temple",
       "lines": [
         { "who": "black_wind_demon", "text": "My belly... Something is turning somersaults in there. What did you give me?" },
         { "who": "monkey_king", "text": "Me! A very small me, with a very small staff. He's having a lovely time. Say \"Great Sage, I'm sorry\" and I'll whistle him out." },
@@ -140,9 +144,12 @@
         { "who": "monkey_king", "text": "Giddy up!" }
       ]
     },
-    "defeat": [
-      { "who": "black_wind_demon", "text": "Lay them by the door, and gently. My guests will want to see who came to take it. Straighten the monk's hat." },
-      { "text": "But the Monkey King once crossed his own name out of the book of the dead, and drew a rude face beside it. Somewhere in the dark, one golden eye opens." }
-    ]
+    "defeat": {
+      "backdrop": "burning_temple",
+      "lines": [
+        { "who": "black_wind_demon", "text": "Lay them by the door, and gently. My guests will want to see who came to take it. Straighten the monk's hat." },
+        { "text": "But the Monkey King once crossed his own name out of the book of the dead, and drew a rude face beside it. Somewhere in the dark, one golden eye opens." }
+      ]
+    }
   }
 }

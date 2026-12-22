@@ -14,29 +14,30 @@
   border: 0;
   outline: 0;
   cursor: pointer;
-  --face: min(400px, 48vh, 36vw);
+  --face: min(620px, 66vh, 44vw);
   --words: 220px;
 }
 #dialogue::backdrop { background: none; }
 #dialogue.painted { background: var(--ink); }
 #dialogue .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+#dialogue .backdrop.soft { image-rendering: auto; filter: blur(min(1.1vw, 16px)) saturate(1.15); transform: scale(1.06); }
 #dialogue:not(.painted) .backdrop { display: none; }
 #dialogue .face {
   position: absolute;
   bottom: calc(var(--words) - 1px);
   width: var(--face);
   height: var(--face);
-  background: #121116;
-  border: 1px solid var(--stone-edge);
-  filter: brightness(.42) saturate(.7);
-  transition: filter .2s;
+  filter: brightness(.38) saturate(.7);
+  transition: filter .25s, transform .25s;
 }
 #dialogue .face:empty { visibility: hidden; }
-#dialogue .face.left { left: max(4vw, calc(50% - 600px)); }
-#dialogue .face.right { right: max(4vw, calc(50% - 600px)); }
-#dialogue .face.speaking { filter: none; }
+#dialogue .face.left { left: max(0px, calc(50% - 640px)); }
+#dialogue .face.right { right: max(0px, calc(50% - 640px)); }
+#dialogue .face.speaking { filter: none; transform: translateY(-6px); }
 #dialogue .face > * { display: block; width: 100%; height: 100%; }
-#dialogue .face canvas { image-rendering: pixelated; }
+/* Portraits have a nearly black ground, so their edges fade into the scene rather than showing a square. */
+#dialogue .face img { mask: radial-gradient(ellipse 52% 78% at 50% 74%, #000 62%, transparent); }
+#dialogue .face canvas { width: 66%; height: 66%; margin: 34% auto 0; image-rendering: pixelated; }
 /* The portraits all look to the right, so the one on the right is turned to face the other. */
 #dialogue .face.right > * { transform: scaleX(-1); }
 #dialogue .words {
@@ -44,8 +45,8 @@
   inset: auto 0 0;
   height: var(--words);
   padding: 22px max(4vw, calc(50% - 600px)) 16px;
-  background: rgb(7 6 13 / .95);
-  border-top: 1px solid var(--stone-edge);
+  background: rgb(7 6 13 / .96);
+  box-shadow: 0 -14px 34px 10px rgb(7 6 13 / .96);
 }
 #dialogue strong { display: block; min-height: 29px; color: var(--gold); font-size: calc(21px * var(--text)); font-weight: 600; }
 #dialogue p { max-width: 44em; margin: 4px 0 0; font-size: calc(23px * var(--text)); line-height: 1.4; }
@@ -57,11 +58,11 @@
 #dialogue[data-kind="narration"] strong { display: none; }
 #dialogue[data-kind="goal"] p { color: var(--gold); }
 #dialogue[data-kind="goal"] strong { color: var(--ash); }
-#dialogue[data-kind="title"] .words { inset: 0; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgb(7 6 13 / .5); border: 0; }
+#dialogue[data-kind="title"] .words { inset: 0; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgb(7 6 13 / .4); box-shadow: none; }
 #dialogue[data-kind="title"] p { font-size: clamp(32px, 5vw, 60px); line-height: 1.15; text-wrap: balance; text-shadow: 0 2px 12px #000; }
 #dialogue[data-kind="title"] strong { text-shadow: 0 1px 6px #000; }
 @media (max-width: 760px) {
-  #dialogue { --face: min(44vw, 40vh); --words: calc(250px * var(--text)); }
+  #dialogue { --face: min(54vw, 44vh); --words: calc(250px * var(--text)); }
   #dialogue p { font-size: calc(18px * var(--text)); }
   #dialogue small { display: none; }
 }

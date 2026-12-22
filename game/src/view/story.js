@@ -8,6 +8,8 @@ import { el } from './hud.js';
 
 const SAMPLE = 'game/src/story/black-wind-mountain.sample.json';
 const OWN = 'story/black-wind-mountain.json';
+// Cut from Josh's art/previews/burning_temple.png, between the characters.
+const PICTURES = { burning_temple: 'game/src/story/burning_temple.png' };
 const LETTER = 18; // milliseconds between letters
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,6 +50,14 @@ export class Story {
   async load() {
     const [sample, own] = await Promise.all([read(SAMPLE), read(OWN)]);
     this.story = combine(sample, own);
+    // Fetched ahead, so that no one appears late to their own line.
+    this.portraits = {};
+    const cast = new Set(Object.values(this.story.scenes).flatMap((s) => s.lines.map((l) => l.who)));
+    for (const who of cast) {
+      const { portrait } = this.manifest.units?.[who] ?? {};
+      if (portrait) this.portraits[who] = el('img', { src: `art/${portrait}`, alt: '' });
+    }
+    await Promise.allSettled(Object.values(this.portraits).map((img) => img.decode()));
   }
 
   get manifest() {
@@ -62,7 +72,7 @@ export class Story {
   async play(name) {
     const { root, parts } = this;
     const scene = this.story.scenes[name];
-    const all = pages(scene, (who) => this.manifest.units?.[who]?.portrait || this.board.kit[who]);
+    const all = pages(scene, (who) => this.portraits[who] || this.board.kit[who]);
     if (scene.music) this.sound.music(scene.music);
     root.classList.toggle('painted', !!scene.backdrop);
     const stop = scene.backdrop ? this.backdrop(scene.backdrop) : null;
@@ -102,8 +112,7 @@ export class Story {
 
   // Josh's portrait, or the character's battle picture until there is one.
   face(who) {
-    const { portrait } = this.manifest.units?.[who] ?? {};
-    if (portrait) return el('img', { src: `art/${portrait}`, alt: '' });
+    if (this.portraits[who]) return this.portraits[who];
     const canvas = el('canvas', { width: 256, height: 256 });
     drawFace(this.board, canvas, who);
     return canvas;
@@ -134,7 +143,10 @@ export class Story {
   backdrop(name) {
     const canvas = this.parts.backdrop;
     const art = this.manifest.backdrops?.[name];
-    if (!art) return paint(canvas, name, still());
+    const file = art ? `art/${art.file}` : PICTURES[name];
+    // The ones drawn in code are out of focus, as light and colour behind the portraits.
+    canvas.classList.toggle('soft', !file);
+    if (!file) return paint(canvas, name, still());
     const image = new Image();
     let live = true;
     image.onload = () => {
@@ -143,7 +155,7 @@ export class Story {
       canvas.height = image.height;
       canvas.getContext('2d').drawImage(image, 0, 0);
     };
-    image.src = `art/${art.file}`;
+    image.src = file;
     return () => { live = false; };
   }
 
