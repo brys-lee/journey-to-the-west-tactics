@@ -93,8 +93,9 @@ export class Hud {
 
   setOrder(battle) {
     $('#order').replaceChildren(...(battle.exploring ? [battle.active, ...battle.alive('hero').filter((u) => u !== battle.active)] : battle.order(10)).map((u) => {
-      const face = el('canvas', { width: 48, height: 48 });
-      drawFace(this.board, face, u.art);
+      const painted = this.board.textures.exists(`portrait-${u.art}`);
+      const face = el('canvas', { width: painted ? 128 : 48, height: painted ? 128 : 48, className: painted ? 'painted' : '' });
+      drawFace(this.board, face, u.art, true);
       const li = el('li', { className: u.side, title: u.name }, face);
       li.dataset.uid = u.uid;
       return li;

@@ -52,6 +52,8 @@ export function preload(scene) {
   });
   for (const m of MUSIC) scene.load.audio(`music-${m}`, `sound/music/${m}.mp3`);
   for (const s of SFX) scene.load.audio(`sfx-${s}`, `sound/sfx/${s}.mp3`);
+  // Abilities can have a sound of their own, used in place of the shared one. Potions borrow an ability's.
+  for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) scene.load.audio(`sfx-ability-${id}`, `sound/sfx/abilities/${id}.mp3`);
 }
 
 // The drawn part of a picture's first frame: where the head starts, and its middle.
@@ -169,7 +171,7 @@ export function hexArt(scene, { c, r }, throne) {
   return { ground: pick(names, 'floor'), prop: PROPS[ch] && pick(PROPS[ch], 'rock') };
 }
 
-// A face for the turn order (cut from the unit), or the portrait where there is one and it's asked for.
+// A unit's portrait, or its face cut from the sprite when it has no portrait yet or a sprite is asked for.
 export function drawFace(scene, canvas, art, portrait = false) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;

@@ -89,6 +89,7 @@ button:disabled kbd { color: inherit; }
 #order li:first-child { width: 58px; height: 58px; margin-right: 8px; border-color: var(--gold); }
 #order li.lit { background: #45322a; border-color: var(--gold); }
 #order canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+#order canvas.painted { image-rendering: auto; }
 
 #bottom { bottom: 0; align-items: stretch; background: linear-gradient(transparent, rgb(7 6 13 / .85) 35%); padding-top: 24px; }
 #active { width: 250px; flex: none; }

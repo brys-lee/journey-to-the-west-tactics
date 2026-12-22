@@ -37,7 +37,7 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 **Characters.** A character's `sheets` entry has a sheet for each direction under `views`, with 6 rows: idle, move, attack, ability, hurt and defeat. Idle and move loop. Blows and spells land on frame 4, and the last defeat frame can be held.
 
 - Frames are larger than the standing pictures, so a swung staff isn't cut off: 192 x 144 with the anchor at 96, 108, or 352 x 256 with the anchor at 176, 200 for the Black Wind Demon. Read `size` and `anchor` from `sheets`, not from the character.
-- Nine abilities have a movement of their own, under `moves`: `sweep`, `somersault` and `sixarms` for Monkey King, `mantra` for Tripitaka, `charge` and `feast` for Pigsy, `current` and `tidalwave` for White Dragon Horse, and `skullstorm` for Sandy. Play these in place of the attack or ability row.
+- Most abilities learned later have a movement of their own, listed under `moves` by ability name, as do `sweep`, `somersault`, `charge` and `current`. Play these in place of the attack or ability row.
 
 **Abilities.** `effects` has one strip for each ability, plus `rest` and `fortify`. Play it once with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them, when the blow lands. Draw the ones marked `under` beneath the characters, and the rest on top.
 

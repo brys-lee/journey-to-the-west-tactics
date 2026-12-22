@@ -500,12 +500,12 @@ class Game {
         const from = p.at;
         const colour = COLOURS[a.sfx];
         hud.hint(`${u.name}: ${a.name}`);
-        if (!a.from) sound.play(a.sfx);
+        if (!a.from) sound.ability(a.art ?? e.id, a.sfx);
         await board.lookAt(e.hex, true);
         if (a.from) {
           await board.strike(p, a.anim, e.id);
           await hud.banner(a.name, `${a.from} answers ${u.name}`, 1200);
-          sound.play(a.sfx);
+          sound.ability(e.id, a.sfx);
           // Whoever has fallen is already on the hex where they will get up.
           const on = e.targets.map((id) => battle.unit(id)).filter((t) => t && t !== u || a.hits === 'ally');
           await board.heaven(e.id, on.map((t) => t.pos), HEAVENS[e.id]);
