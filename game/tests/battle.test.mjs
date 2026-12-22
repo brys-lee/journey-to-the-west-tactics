@@ -171,6 +171,31 @@ test('a unit can move and then attack, but not attack and then move', () => {
   assert.throws(() => b2.move({ c: 6, r: 9 }));
 });
 
+test('a unit can walk in several goes, up to its full movement', () => {
+  const [b, hero, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 1, 5]);
+  const full = b.moves(hero);
+  let used = 0;
+  while (b.moves(hero).size) {
+    const step = [...b.moves(hero).values()].find((m) => m.cost === 1) ?? [...b.moves(hero).values()][0];
+    used += step.cost;
+    b.move(step.hex);
+    assert.equal(b.left(hero), hero.move - used);
+  }
+  assert.equal(used, hero.move);
+  assert.ok(full.has(key(hero.pos)) || same(hero.pos, { c: 7, r: 9 }), 'no farther than one walk could reach');
+  assert.equal(b.basicBlocked('again'), null);
+
+  // Stopping beside a demon ends the walk, however short it was.
+  const [b2, hero2, wolf2] = arena(['monkey_king', 6, 9], ['wolf_demon', 8, 9]);
+  b2.move({ c: 7, r: 9 });
+  assert.equal(b2.moves(hero2).size, 0);
+  assert.throws(() => b2.move({ c: 6, r: 9 }), /out of reach/);
+  b2.act('staff', wolf2.pos);
+  // The next turn starts with full movement again.
+  b2.nextTurn();
+  assert.equal(b2.left(b2.active), b2.active.move);
+});
+
 test('instead of attacking, a unit can move again, rest or fortify', () => {
   const setup = () => arena(['monkey_king', 7, 9], ['wolf_demon', 1, 5]);
   const [b, hero, wolf] = setup();

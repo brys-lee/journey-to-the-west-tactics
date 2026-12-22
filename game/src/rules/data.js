@@ -195,7 +195,7 @@ export const FAVOUR = { full: 100, hit: 10, help: 10, defeat: 12, hurt: 10 };
 // What anyone can do instead of attacking or using an ability. Like those, each one ends the turn.
 export const REST_FRACTION = 0.2;
 export const BASICS = {
-  again: { name: 'Move again', sfx: 'step', desc: 'Move a second time instead of attacking.',
+  again: { name: 'Move again', sfx: 'step', desc: 'Walk a second full move instead of attacking.',
     use: 'You need to cross the cave, or get someone out of danger.' },
   rest: { name: 'Rest', sfx: 'heal', desc: 'Recover a fifth of full health, and shake off poison and slowness.',
     use: 'A hero is hurt and nobody can heal them.' },

@@ -110,7 +110,7 @@ export class Hud {
   setActive(battle, { armed, yours, leading, placing, packed }) {
     const u = battle.active;
     const statuses = statusLine(u);
-    const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
+    const left = !battle.moves(u).size ? 'act' : battle.moved ? 'keep moving, then act' : 'move, then act';
     const face = el('canvas', { width: 160, height: 160 });
     drawFace(this.board, face, u.art, true);
     $('#active').replaceChildren(
@@ -279,7 +279,7 @@ export class Hud {
       'While no demons are about, click any ground you can see to walk the whole party there. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'The red border on the ground shows where a demon camp will notice you. Step inside it and the fight starts. During a fight, the borders around other camps shrink.',
-      'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
+      'On their turn, a hero can move and then attack or use an ability. They can walk a few steps at a time until their movement is used up, but stopping beside a demon ends the walk. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       `Each hero can call on one god. Fighting fills their favour bar, and when it is full, press ${keyName('favour')} for a heavenly favour. The bar carries over between fights.`,
       'Attacks never miss. Some land as critical hits for 50% more.',

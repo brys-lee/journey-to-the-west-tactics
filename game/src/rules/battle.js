@@ -33,6 +33,7 @@ export class Battle {
     this.camps = place.camps.map((c) => ({ ...c, state: 'hidden' }));
     this.barrier = new Set(place.barrier.map(key));
     this.active = null;
+    this.walked = 0; // movement the active unit has used this turn
     this.met = false;
     this.free = [];
     this.result = null;
@@ -161,23 +162,31 @@ export class Battle {
     return steps;
   }
 
+  // How much of its movement a unit can still use this turn.
+  left(u) {
+    return u === this.active ? Math.max(0, u.move - this.walked) : u.move;
+  }
+
+  // Whether an enemy is close enough to stop this unit from walking on past this hex.
+  watched(u, h) {
+    return !this.perk(u, 'slip') && this.alive().some((e) => e.side !== u.side && distance(e.pos, h) === 1);
+  }
+
   // Every hex the unit can stop on: Map of key -> { hex, cost, from }.
   // Zone of control: stepping next to an enemy ends the move there.
-  moves(u) {
+  moves(u, reach = this.left(u)) {
     const seen = new Map([[key(u.pos), { hex: u.pos, cost: 0, from: null }]]);
     if (u.status.bind) return new Map();
-    const enemies = this.alive().filter((e) => e.side !== u.side);
     const slip = this.perk(u, 'slip');
-    const watched = (h) => !slip && enemies.some((e) => distance(e.pos, h) === 1);
     const queue = [u.pos];
     while (queue.length) {
       queue.sort((a, b) => seen.get(key(a)).cost - seen.get(key(b)).cost);
       const h = queue.shift();
       const { cost } = seen.get(key(h));
-      if (cost >= u.move || (cost > 0 && watched(h))) continue;
+      if (cost >= reach || (cost > 0 && this.watched(u, h))) continue;
       for (const n of this.stepsFrom(h)) {
         const total = cost + (slip ? 1 : this.ground(n).cost ?? 1);
-        if (total > u.move || total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
+        if (total > reach || total >= (seen.get(key(n))?.cost ?? Infinity)) continue;
         const other = this.unitAt(n);
         if ((other && other.side !== u.side) || this.waitingAt(n)) continue;
         if (!seen.has(key(n))) queue.push(n);
@@ -190,8 +199,8 @@ export class Battle {
     return out;
   }
 
-  path(u, to) {
-    let step = this.moves(u).get(key(to));
+  path(u, to, reach = this.left(u)) {
+    let step = this.moves(u, reach).get(key(to));
     if (!step) return null;
     const { all } = step;
     const out = [];
@@ -659,6 +668,7 @@ export class Battle {
       // Whoever acted last leads the way, or the first hero still standing.
       if (!(this.active?.side === 'hero' && this.active.hp > 0)) [this.active] = this.alive('hero');
       this.moved = false;
+      this.walked = 0;
       this.acted = false;
       return [{ t: 'explore' }];
     }
@@ -668,6 +678,7 @@ export class Battle {
       this.active = u;
       this.now = u.next;
       this.moved = false;
+      this.walked = 0;
       this.acted = false;
       for (const id of Object.keys(u.cooldowns)) if (u.cooldowns[id] > 0) u.cooldowns[id]--;
       events.push({ t: 'turn', uid: u.uid });
@@ -690,14 +701,16 @@ export class Battle {
     return events;
   }
 
-  move(to) {
+  // A unit can walk in several goes until its movement is used up. Moving comes before acting, never after.
+  move(to, reach = this.left(this.active)) {
     const u = this.active;
-    // Moving comes before acting, never after.
-    const path = !this.moved && !this.acted && !this.result && this.path(u, to);
+    const path = !this.acted && !this.result && this.path(u, to, reach);
     if (!path) throw new Error('That hex is out of reach');
     const start = u.pos;
+    const { cost } = this.moves(u, reach).get(key(to));
     u.pos = { ...to };
     this.moved = true;
+    this.walked = this.watched(u, to) ? Infinity : this.walked + cost;
     return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u)];
   }
 
@@ -735,13 +748,9 @@ export class Battle {
     const reason = this.basicBlocked(id);
     if (reason) throw new Error(reason);
     if (id === 'again') {
-      this.moved = false;
-      try {
-        return this.move(to);
-      } finally {
-        this.acted = this.moved;
-        this.moved = true;
-      }
+      const events = this.move(to, u.move);
+      this.acted = true;
+      return events;
     }
     this.acted = true;
     const events = [{ t: 'basic', uid: u.uid, id }];
