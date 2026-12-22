@@ -327,8 +327,8 @@ class Game {
       }
       else this.use(aim.id, aim.hex);
     } else if (this.armed === 'again') {
-      if (battle.moves(battle.active).has(key(hover))) this.doing(battle.basic('again', hover));
-    } else if (!battle.moved && battle.moves(battle.active).has(key(hover))) {
+      if (battle.moves(battle.active, battle.active.move).has(key(hover))) this.doing(battle.basic('again', hover));
+    } else if (battle.moves(battle.active).has(key(hover))) {
       this.doing(battle.move(hover));
     }
   }
@@ -381,7 +381,7 @@ class Game {
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.acted, battle.exploring, battle.placing, this.packed, ...Object.values(battle.pack), battle.alive().length, ...battle.units.map((x) => x.merit)].join();
+    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.walked, battle.acted, battle.exploring, battle.placing, this.packed, ...Object.values(battle.pack), battle.alive().length, ...battle.units.map((x) => x.merit)].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
@@ -409,10 +409,11 @@ class Game {
         marks.range = a.target === 'self'
           ? (a.radius === EVERYWHERE ? [] : HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h)))
           : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
-      } else if (!battle.moved || armed) {
-        const moves = battle.moves(u);
+      } else {
+        const reach = armed ? u.move : battle.left(u);
+        const moves = battle.moves(u, reach);
         marks.moves = [...moves.values()].map((m) => m.hex);
-        if (hover && moves.has(key(hover))) path = battle.path(u, hover);
+        if (hover && moves.has(key(hover))) path = battle.path(u, hover, reach);
       }
       const aim = this.aim(hover);
       if (aim && !aim.reason) {
@@ -464,6 +465,7 @@ class Game {
       if (t === 'self') return `${desc} Click the marked area to use it, or Esc to cancel.`;
       return `${desc} Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel.`;
     }
+    if (battle.moved && battle.moves(battle.active).size) return 'You can keep walking on the blue hexes, or attack, use an ability, rest or fortify.';
     return battle.moved ? 'Attack, use an ability, or move again, rest or fortify.' : 'Move first if you want to. Any action after that ends your turn.';
   }
 
