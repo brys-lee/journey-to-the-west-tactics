@@ -1,0 +1,2201 @@
+{
+  "units": {
+    "monkey_king": {
+      "file": "characters/heroes/monkey_king/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/monkey_king/down_left.png",
+        "down_right": "characters/heroes/monkey_king/down_right.png",
+        "up_left": "characters/heroes/monkey_king/up_left.png",
+        "up_right": "characters/heroes/monkey_king/up_right.png"
+      },
+      "portrait": "portraits/monkey_king.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
+          "down_right": "characters/heroes/monkey_king/sheets/down_right.png",
+          "up_left": "characters/heroes/monkey_king/sheets/up_left.png",
+          "up_right": "characters/heroes/monkey_king/sheets/up_right.png"
+        },
+        "moves": {
+          "sweep": {
+            "down_left": "characters/heroes/monkey_king/sheets/sweep_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sweep_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sweep_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sweep_up_right.png"
+          },
+          "somersault": {
+            "down_left": "characters/heroes/monkey_king/sheets/somersault_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/somersault_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/somersault_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/somersault_up_right.png"
+          },
+          "sixarms": {
+            "down_left": "characters/heroes/monkey_king/sheets/sixarms_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sixarms_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sixarms_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sixarms_up_right.png"
+          }
+        }
+      }
+    },
+    "tripitaka": {
+      "file": "characters/heroes/tripitaka/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/tripitaka/down_left.png",
+        "down_right": "characters/heroes/tripitaka/down_right.png",
+        "up_left": "characters/heroes/tripitaka/up_left.png",
+        "up_right": "characters/heroes/tripitaka/up_right.png"
+      },
+      "portrait": "portraits/tripitaka.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/tripitaka/sheets/down_left.png",
+          "down_right": "characters/heroes/tripitaka/sheets/down_right.png",
+          "up_left": "characters/heroes/tripitaka/sheets/up_left.png",
+          "up_right": "characters/heroes/tripitaka/sheets/up_right.png"
+        },
+        "moves": {
+          "mantra": {
+            "down_left": "characters/heroes/tripitaka/sheets/mantra_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/mantra_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/mantra_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/mantra_up_right.png"
+          }
+        }
+      }
+    },
+    "pigsy": {
+      "file": "characters/heroes/pigsy/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/pigsy/down_left.png",
+        "down_right": "characters/heroes/pigsy/down_right.png",
+        "up_left": "characters/heroes/pigsy/up_left.png",
+        "up_right": "characters/heroes/pigsy/up_right.png"
+      },
+      "portrait": "portraits/pigsy.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
+          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
+          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
+          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
+        },
+        "moves": {
+          "charge": {
+            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          },
+          "feast": {
+            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
+          }
+        }
+      }
+    },
+    "white_dragon_horse": {
+      "file": "characters/heroes/white_dragon_horse/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/white_dragon_horse/down_left.png",
+        "down_right": "characters/heroes/white_dragon_horse/down_right.png",
+        "up_left": "characters/heroes/white_dragon_horse/up_left.png",
+        "up_right": "characters/heroes/white_dragon_horse/up_right.png"
+      },
+      "portrait": "portraits/white_dragon_horse.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/white_dragon_horse/sheets/down_left.png",
+          "down_right": "characters/heroes/white_dragon_horse/sheets/down_right.png",
+          "up_left": "characters/heroes/white_dragon_horse/sheets/up_left.png",
+          "up_right": "characters/heroes/white_dragon_horse/sheets/up_right.png"
+        },
+        "moves": {
+          "current": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/current_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/current_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/current_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/current_up_right.png"
+          },
+          "tidalwave": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_right.png"
+          }
+        }
+      }
+    },
+    "sandy": {
+      "file": "characters/heroes/sandy/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/sandy/down_left.png",
+        "down_right": "characters/heroes/sandy/down_right.png",
+        "up_left": "characters/heroes/sandy/up_left.png",
+        "up_right": "characters/heroes/sandy/up_right.png"
+      },
+      "portrait": "portraits/sandy.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/sandy/sheets/down_left.png",
+          "down_right": "characters/heroes/sandy/sheets/down_right.png",
+          "up_left": "characters/heroes/sandy/sheets/up_left.png",
+          "up_right": "characters/heroes/sandy/sheets/up_right.png"
+        },
+        "moves": {
+          "skullstorm": {
+            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
+          }
+        }
+      }
+    },
+    "wolf_demon": {
+      "file": "characters/enemies/wolf_demon/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/wolf_demon/down_left.png",
+        "down_right": "characters/enemies/wolf_demon/down_right.png",
+        "up_left": "characters/enemies/wolf_demon/up_left.png",
+        "up_right": "characters/enemies/wolf_demon/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/wolf_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/wolf_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/wolf_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/wolf_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "snake_demon": {
+      "file": "characters/enemies/snake_demon/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/snake_demon/down_left.png",
+        "down_right": "characters/enemies/snake_demon/down_right.png",
+        "up_left": "characters/enemies/snake_demon/up_left.png",
+        "up_right": "characters/enemies/snake_demon/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/snake_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/snake_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/snake_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/snake_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "grey_wolf_taoist": {
+      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
+        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
+        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
+        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
+          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
+          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
+          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "white_snake_scholar": {
+      "file": "characters/enemies/white_snake_scholar/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
+        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
+        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
+        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
+          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
+          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
+          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "black_wind_demon": {
+      "file": "characters/enemies/black_wind_demon/down_right.png",
+      "size": [
+        192,
+        176
+      ],
+      "anchor": [
+        96,
+        150
+      ],
+      "views": {
+        "down_left": "characters/enemies/black_wind_demon/down_left.png",
+        "down_right": "characters/enemies/black_wind_demon/down_right.png",
+        "up_left": "characters/enemies/black_wind_demon/up_left.png",
+        "up_right": "characters/enemies/black_wind_demon/up_right.png"
+      },
+      "portrait": "portraits/black_wind_demon.png",
+      "sheets": {
+        "size": [
+          352,
+          256
+        ],
+        "anchor": [
+          176,
+          200
+        ],
+        "views": {
+          "down_left": "characters/enemies/black_wind_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    }
+  },
+  "tiles": {
+    "cave_floor_1": {
+      "file": "tiles/cave_floor_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_2": {
+      "file": "tiles/cave_floor_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_3": {
+      "file": "tiles/cave_floor_3.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_4": {
+      "file": "tiles/cave_floor_4.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_floor_cracked": {
+      "file": "tiles/cave_floor_cracked.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_moss": {
+      "file": "tiles/cave_moss.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_bones": {
+      "file": "tiles/cave_bones.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_dais": {
+      "file": "tiles/cave_dais.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_bridge": {
+      "file": "tiles/cave_bridge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "cave_rubble": {
+      "file": "tiles/cave_rubble.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "rough",
+      "lift": 0
+    },
+    "cave_water_1": {
+      "file": "tiles/cave_water_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "water",
+      "lift": 0
+    },
+    "cave_water_2": {
+      "file": "tiles/cave_water_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "water",
+      "lift": 0
+    },
+    "cave_lava": {
+      "file": "tiles/cave_lava.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_wind_vent": {
+      "file": "tiles/cave_wind_vent.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_chasm": {
+      "file": "tiles/cave_chasm.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "pit",
+      "lift": 0
+    }
+  },
+  "props": {
+    "chest": {
+      "file": "props/chest.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "pouch": {
+      "file": "props/pouch.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "cave_lava_glow": {
+      "file": "props/cave_lava_glow.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_wind": {
+      "file": "props/cave_wind.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "cave_ledge": {
+      "file": "props/cave_ledge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "high",
+      "lift": 16
+    },
+    "cave_wall_1": {
+      "file": "props/cave_wall_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_wall_2": {
+      "file": "props/cave_wall_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_stalagmite_1": {
+      "file": "props/cave_stalagmite_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_stalagmite_2": {
+      "file": "props/cave_stalagmite_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_pillar": {
+      "file": "props/cave_pillar.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_brazier": {
+      "file": "props/cave_brazier.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "cave_furnace": {
+      "file": "props/cave_furnace.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    }
+  },
+  "effects": {
+    "staff": {
+      "file": "effects/abilities/staff.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 15,
+      "under": false
+    },
+    "sweep": {
+      "file": "effects/abilities/sweep.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 14,
+      "under": false
+    },
+    "somersault": {
+      "file": "effects/abilities/somersault.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 12,
+      "under": false
+    },
+    "clone": {
+      "file": "effects/abilities/clone.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10,
+      "under": false
+    },
+    "sutra": {
+      "file": "effects/abilities/sutra.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 11,
+      "under": false
+    },
+    "heal": {
+      "file": "effects/abilities/heal.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "binding": {
+      "file": "effects/abilities/binding.png",
+      "size": [
+        128,
+        112
+      ],
+      "anchor": [
+        64,
+        84
+      ],
+      "rate": 11,
+      "under": false
+    },
+    "rake": {
+      "file": "effects/abilities/rake.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 14,
+      "under": false
+    },
+    "charge": {
+      "file": "effects/abilities/charge.png",
+      "size": [
+        176,
+        176
+      ],
+      "anchor": [
+        88,
+        108
+      ],
+      "rate": 12,
+      "under": false
+    },
+    "boast": {
+      "file": "effects/abilities/boast.png",
+      "size": [
+        368,
+        240
+      ],
+      "anchor": [
+        184,
+        120
+      ],
+      "rate": 12,
+      "under": true
+    },
+    "water": {
+      "file": "effects/abilities/water.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "dragonfire": {
+      "file": "effects/abilities/dragonfire.png",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        118
+      ],
+      "rate": 11,
+      "under": false
+    },
+    "spade": {
+      "file": "effects/abilities/spade.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 15,
+      "under": false
+    },
+    "ward": {
+      "file": "effects/abilities/ward.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10,
+      "under": false
+    },
+    "quicksand": {
+      "file": "effects/abilities/quicksand.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 10,
+      "under": true
+    },
+    "bite": {
+      "file": "effects/abilities/bite.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 14,
+      "under": false
+    },
+    "spit": {
+      "file": "effects/abilities/spit.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "cinder": {
+      "file": "effects/abilities/cinder.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 12,
+      "under": false
+    },
+    "elixir": {
+      "file": "effects/abilities/elixir.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "fan": {
+      "file": "effects/abilities/fan.png",
+      "size": [
+        128,
+        112
+      ],
+      "anchor": [
+        64,
+        84
+      ],
+      "rate": 14,
+      "under": false
+    },
+    "venom": {
+      "file": "effects/abilities/venom.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10,
+      "under": false
+    },
+    "spear": {
+      "file": "effects/abilities/spear.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        92
+      ],
+      "rate": 15,
+      "under": false
+    },
+    "blackwind": {
+      "file": "effects/abilities/blackwind.png",
+      "size": [
+        288,
+        224
+      ],
+      "anchor": [
+        144,
+        136
+      ],
+      "rate": 11,
+      "under": true
+    },
+    "current": {
+      "file": "effects/abilities/current.png",
+      "size": [
+        112,
+        152
+      ],
+      "anchor": [
+        56,
+        116
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "sixarms": {
+      "file": "effects/abilities/sixarms.png",
+      "size": [
+        192,
+        176
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "mantra": {
+      "file": "effects/abilities/mantra.png",
+      "size": [
+        288,
+        208
+      ],
+      "anchor": [
+        144,
+        116
+      ],
+      "rate": 8,
+      "under": true
+    },
+    "feast": {
+      "file": "effects/abilities/feast.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        108
+      ],
+      "rate": 8,
+      "under": false
+    },
+    "tidalwave": {
+      "file": "effects/abilities/tidalwave.png",
+      "size": [
+        288,
+        224
+      ],
+      "anchor": [
+        144,
+        128
+      ],
+      "rate": 10,
+      "under": false
+    },
+    "skullstorm": {
+      "file": "effects/abilities/skullstorm.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        96
+      ],
+      "rate": 11,
+      "under": false
+    },
+    "rest": {
+      "file": "effects/abilities/rest.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "fortify": {
+      "file": "effects/abilities/fortify.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 11,
+      "under": false
+    }
+  },
+  "projectiles": {
+    "sutra": {
+      "file": "effects/projectiles/sutra.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "binding": {
+      "file": "effects/projectiles/binding.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "water": {
+      "file": "effects/projectiles/water.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "dragonfire": {
+      "file": "effects/projectiles/dragonfire.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "quicksand": {
+      "file": "effects/projectiles/quicksand.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "spit": {
+      "file": "effects/projectiles/spit.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "cinder": {
+      "file": "effects/projectiles/cinder.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "fan": {
+      "file": "effects/projectiles/fan.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "venom": {
+      "file": "effects/projectiles/venom.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "current": {
+      "file": "effects/projectiles/current.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "tidalwave": {
+      "file": "effects/projectiles/tidalwave.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "skullstorm": {
+      "file": "effects/projectiles/skullstorm.png",
+      "size": [
+        128,
+        64
+      ],
+      "anchor": [
+        84,
+        32
+      ],
+      "rate": 12
+    }
+  },
+  "statuses": {
+    "bind": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/bind.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/bind_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "slow": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/slow.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/slow_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "taunt": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/taunt.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/taunt_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "guard": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/guard.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/guard_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "frenzy": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/frenzy.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/frenzy_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "poison": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/poison.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/poison_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "shield": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/shield.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/shield_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    }
+  },
+  "animation": {
+    "frames": 6,
+    "rows": [
+      "idle",
+      "move",
+      "attack",
+      "ability",
+      "hurt",
+      "defeat"
+    ],
+    "rates": {
+      "idle": 6,
+      "move": 10,
+      "attack": 12,
+      "ability": 10,
+      "hurt": 12,
+      "defeat": 8,
+      "sweep": 12,
+      "somersault": 12,
+      "charge": 11,
+      "current": 10,
+      "sixarms": 9,
+      "mantra": 7,
+      "feast": 7,
+      "tidalwave": 10,
+      "skullstorm": 11
+    },
+    "loops": [
+      "idle",
+      "move"
+    ],
+    "lands": 4
+  },
+  "items": {
+    "golden_staff": {
+      "file": "items/golden_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "nine_ring_staff": {
+      "file": "items/nine_ring_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "nine_tooth_rake": {
+      "file": "items/nine_tooth_rake.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dragon_pearl": {
+      "file": "items/dragon_pearl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "crescent_spade": {
+      "file": "items/crescent_spade.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scholars_fan": {
+      "file": "items/scholars_fan.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_dagger": {
+      "file": "items/tiger_dagger.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_bell": {
+      "file": "items/prayer_bell.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_buckler": {
+      "file": "items/iron_buckler.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_shield": {
+      "file": "items/river_shield.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_drum": {
+      "file": "items/thunder_drum.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "banana_fan": {
+      "file": "items/banana_fan.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "twin_staff": {
+      "file": "items/twin_staff.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "golden_fillet": {
+      "file": "items/golden_fillet.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_cap": {
+      "file": "items/bronze_cap.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scholar_hat": {
+      "file": "items/scholar_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "boatman_hat": {
+      "file": "items/boatman_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wolf_hood": {
+      "file": "items/wolf_hood.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "vairocana_hat": {
+      "file": "items/vairocana_hat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "phoenix_crown": {
+      "file": "items/phoenix_crown.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rosary": {
+      "file": "items/rosary.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "skull_necklace": {
+      "file": "items/skull_necklace.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_amulet": {
+      "file": "items/jade_amulet.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tooth_string": {
+      "file": "items/tooth_string.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "moon_locket": {
+      "file": "items/moon_locket.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_pearl": {
+      "file": "items/river_pearl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dragon_torc": {
+      "file": "items/dragon_torc.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "straw_cape": {
+      "file": "items/straw_cape.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_pauldrons": {
+      "file": "items/iron_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_shawl": {
+      "file": "items/prayer_shawl.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "crane_mantle": {
+      "file": "items/crane_mantle.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "spiked_pauldrons": {
+      "file": "items/spiked_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "lion_pauldrons": {
+      "file": "items/lion_pauldrons.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "padded_coat": {
+      "file": "items/padded_coat.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "patch_robe": {
+      "file": "items/patch_robe.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scale_vest": {
+      "file": "items/scale_vest.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_kilt": {
+      "file": "items/tiger_kilt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "trigram_robe": {
+      "file": "items/trigram_robe.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "brocade_cassock": {
+      "file": "items/brocade_cassock.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "marshal_plate": {
+      "file": "items/marshal_plate.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cloth_wraps": {
+      "file": "items/cloth_wraps.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "silk_gloves": {
+      "file": "items/silk_gloves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_gauntlets": {
+      "file": "items/iron_gauntlets.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "fisher_gloves": {
+      "file": "items/fisher_gloves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tiger_claws": {
+      "file": "items/tiger_claws.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_gauntlets": {
+      "file": "items/thunder_gauntlets.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "belly_sash": {
+      "file": "items/belly_sash.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rope_belt": {
+      "file": "items/rope_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bandit_belt": {
+      "file": "items/bandit_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "scroll_belt": {
+      "file": "items/scroll_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "gourd_belt": {
+      "file": "items/gourd_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_belt": {
+      "file": "items/jade_belt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "copper_ring": {
+      "file": "items/copper_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bone_ring": {
+      "file": "items/bone_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "prayer_ring": {
+      "file": "items/prayer_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ink_ring": {
+      "file": "items/ink_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "coin_ring": {
+      "file": "items/coin_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "blood_ring": {
+      "file": "items/blood_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "hunter_ring": {
+      "file": "items/hunter_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "mercy_ring": {
+      "file": "items/mercy_ring.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "diamond_snare": {
+      "file": "items/diamond_snare.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "hemp_trousers": {
+      "file": "items/hemp_trousers.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_greaves": {
+      "file": "items/bronze_greaves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "pilgrim_skirt": {
+      "file": "items/pilgrim_skirt.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "rider_leggings": {
+      "file": "items/rider_leggings.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_leggings": {
+      "file": "items/river_leggings.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "general_greaves": {
+      "file": "items/general_greaves.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "snakeskin_boots": {
+      "file": "items/snakeskin_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "straw_sandals": {
+      "file": "items/straw_sandals.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "iron_boots": {
+      "file": "items/iron_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "court_shoes": {
+      "file": "items/court_shoes.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cloud_boots": {
+      "file": "items/cloud_boots.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wind_fire_wheels": {
+      "file": "items/wind_fire_wheels.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "elixir_gourd": {
+      "file": "items/elixir_gourd.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "clay_flask": {
+      "file": "items/clay_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "peach_wine": {
+      "file": "items/peach_wine.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ginseng_flask": {
+      "file": "items/ginseng_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "dew_vase": {
+      "file": "items/dew_vase.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "tea_flask": {
+      "file": "items/tea_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "star_flask": {
+      "file": "items/star_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "thunder_flask": {
+      "file": "items/thunder_flask.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_bridle": {
+      "file": "items/jade_bridle.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wolf_fang": {
+      "file": "items/wolf_fang.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "paper_talisman": {
+      "file": "items/paper_talisman.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "cinnabar_brush": {
+      "file": "items/cinnabar_brush.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "boar_tusk": {
+      "file": "items/boar_tusk.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "river_stone": {
+      "file": "items/river_stone.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "monkey_hair": {
+      "file": "items/monkey_hair.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bronze_mirror": {
+      "file": "items/bronze_mirror.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "storm_seal": {
+      "file": "items/storm_seal.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "pig_bell": {
+      "file": "items/pig_bell.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "heart_sutra": {
+      "file": "items/heart_sutra.png",
+      "size": [
+        48,
+        48
+      ]
+    }
+  },
+  "finds": {
+    "iron": {
+      "file": "finds/iron.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "peach": {
+      "file": "finds/peach.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "elixir": {
+      "file": "finds/elixir.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "merit": {
+      "file": "finds/merit.png",
+      "size": [
+        48,
+        48
+      ]
+    }
+  }
+}

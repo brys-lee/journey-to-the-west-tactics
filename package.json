@@ -1,0 +1,10 @@
+{
+  "name": "journey-to-the-west-tactics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node game/tools/serve.mjs",
+    "test": "node --test game/tests/*.test.mjs",
+    "balance": "node game/tools/balance.mjs"
+  }
+}

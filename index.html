@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journey to the West Tactics</title>
+  <meta name="claude:search" content="A single-player turn-based tactics game played on an isometric hex map in a demon cave. Lead the Monkey King, Tripitaka, Pigsy, the White Dragon Horse and Sandy through a cave of hidden demon camps to its boss. Dark fantasy pixel art, similar to Final Fantasy Tactics or XCOM.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="game/style.css">
+  <link rel="stylesheet" href="game/story.css">
+</head>
+<body>
+  <div id="board"></div>
+
+  <header id="top" hidden>
+    <div id="goals"><strong></strong><span></span><ul aria-label="Objectives"></ul></div>
+    <ol id="order" aria-label="Turn order, next to act first"></ol>
+    <nav>
+      <button id="party-open" type="button">Party</button>
+      <button id="items-open" type="button">Items</button>
+      <button id="settings-open" type="button">Settings</button>
+      <button id="help" type="button">How to play</button>
+    </nav>
+  </header>
+
+  <div id="map" hidden><canvas role="img" aria-label="Map of the explored cave"></canvas></div>
+
+  <footer id="bottom" hidden>
+    <section id="active"></section>
+    <section id="abilities" aria-label="Abilities"></section>
+    <section id="basics" aria-label="Other actions"></section>
+  </footer>
+
+  <div id="over"><div id="detail" hidden></div><div id="hint" role="status"></div></div>
+  <div id="tip" hidden></div>
+  <div id="banner" hidden></div>
+  <dialog id="dialogue" aria-label="Story"></dialog>
+  <div id="found" role="status" hidden></div>
+  <dialog id="party" aria-label="Party"></dialog>
+  <dialog id="panel"></dialog>
+  <dialog id="items" aria-label="Items"></dialog>
+  <dialog id="settings" aria-label="Settings"></dialog>
+
+  <script type="module" src="game/src/main.js"></script>
+</body>
+</html>

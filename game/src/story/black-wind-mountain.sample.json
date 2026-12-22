@@ -1,0 +1,155 @@
+{
+  "moments": {
+    "opening": ["prologue", "road"],
+    "start": ["intro"],
+    "camp:gate": ["gate"],
+    "beaten:gate": [],
+    "camp:nest": ["nest"],
+    "beaten:nest": [],
+    "camp:taoist": ["wave2"],
+    "beaten:taoist": ["after_taoist"],
+    "camp:scholar": ["wave3"],
+    "beaten:scholar": ["after_scholar"],
+    "wall-falls": ["seals_broken"],
+    "camp:throne": ["boss"],
+    "enrage": ["enrage"],
+    "victory": ["victory", "epilogue"],
+    "defeat": ["defeat"]
+  },
+  "scenes": {
+    "prologue": {
+      "title": "The Night the Monastery Burned",
+      "above": "Chapter One",
+      "backdrop": "monastery_fire",
+      "music": "explore",
+      "lines": [
+        { "text": "Five pilgrims are walking west to fetch the holy scriptures. Below Black Wind Mountain, a monastery takes them in for the night." },
+        { "text": "Its abbot has hoarded fine robes for two hundred years. He begs to hold Tripitaka's jewelled cassock, only until morning." },
+        { "who": "tripitaka", "text": "Monkey, I told you not to boast about the cassock. Pride opens the door, and greed walks in. Now these poor men are burning." },
+        { "who": "monkey_king", "text": "He showed us eight hundred robes, Master! Eight hundred! Was old Monkey supposed to sit there and be polite? How was I to know he'd light the straw?" },
+        { "who": "pigsy", "text": "I knew. I said so. Nobody listens to a pig until something smells like bacon." },
+        { "who": "sandy", "text": "The bags are out. Master is out. The fire has turned back on the abbot's own halls. That's strange." },
+        { "who": "monkey_king", "text": "Isn't it? I may have blown on it. One little puff! They started it. I only made it interesting." },
+        { "who": "tripitaka", "text": "You fed the fire? There were people in there! Must I say the words that tighten that band?" },
+        { "who": "white_dragon_horse", "text": "Scold him later, Master. I was born to storms, and that wind isn't his. Something with manners as poor as Monkey's is coming down the mountain." },
+        { "text": "A black cloud drops through the smoke, with two orange eyes in it. The abbot's old friend has come to save him. Then it sees the cassock, shining in the ashes, and forgets him." },
+        { "text": "By dawn the abbot lies dead among his robes, and the cassock is gone." }
+      ]
+    },
+    "road": {
+      "backdrop": "mountain",
+      "lines": [
+        { "who": "tripitaka", "text": "The Bodhisattva Guanyin put that robe in my hands. I've lost it, and a man has died for it. I'll pray for him as we climb." },
+        { "who": "monkey_king", "text": "Pray fast, Master! I smell bear, incense and stolen silk. Oh, I haven't had a good burglary since I ate all of Heaven's peaches." },
+        { "who": "pigsy", "text": "Up. It's always up. Does no demon ever steal something and run downhill?" },
+        { "who": "white_dragon_horse", "text": "My father's palace had nine gates of coral. This one has a hole in a rock, and it breathes. I miss being a prince." },
+        { "who": "sandy", "text": "I'll carry the bags. Stay close to Master, all of you. We go in together and we come out together." }
+      ],
+      "goal": "Track the Black Wind Demon into its cave."
+    },
+    "intro": [
+      { "who": "tripitaka", "text": "Amitabha. It's so dark. Please, let's harm no one we don't have to." },
+      { "who": "monkey_king", "text": "Hello, bears! The Great Sage, Equal of Heaven, is at your door! ...What? It's rude not to knock." },
+      { "who": "sandy", "text": "Two voices are chanting, far in. They're holding up a wall of black wind. If we stop them both, it falls." },
+      { "who": "white_dragon_horse", "text": "So much for surprise. I once entered rooms behind forty trumpets. They were quieter than he is." },
+      { "who": "pigsy", "text": "And if we find his kitchen on the way, I say we search it thoroughly." }
+    ],
+    "gate": [
+      { "who": "wolf_demon", "text": "Halt! No one enters before the feast. Show your invitation." },
+      { "who": "monkey_king", "text": "Invitation? Of course! I had it a moment ago. It's in my ear. Hold still, it gets a bit bigger when I take it out." },
+      { "who": "wolf_demon", "text": "In your ear? That's a needle. That's a stick. That's... that's the one who wrecked Heaven! Sound the alarm!" },
+      { "who": "monkey_king", "text": "He's heard of me! Did you all hear that? He's heard of me!" }
+    ],
+    "nest": [
+      { "who": "snake_demon", "text": "Warm feet. Five pairs. They walked right into the nessst." },
+      { "who": "pigsy", "text": "Four pairs and some hooves. If you're going to eat us, at least count properly." },
+      { "who": "white_dragon_horse", "text": "I am a dragon of the Western Sea, you garden worm. The hooves are temporary." }
+    ],
+    "wave2": [
+      { "who": "grey_wolf_taoist", "text": "Mind the furnace, please. I have a pill in there for my lord's birthday. Nine years, two months and four days at an even heat." },
+      { "who": "tripitaka", "text": "You wear the robes of a holy man, friend. It isn't too late to live like one. Come away from this place." },
+      { "who": "grey_wolf_taoist", "text": "Heaven shut its gates on beasts like me. He opened his. Now stand still, monk. The recipe calls for one pure heart, finely chopped." },
+      { "who": "monkey_king", "text": "Forty-nine days I sat in Lord Lao's own furnace, wolf! All it did was give me these pretty red eyes. Yours wouldn't warm my tea." },
+      { "who": "sandy", "text": "Nobody is chopping Master. Step back from him. I won't ask twice." }
+    ],
+    "after_taoist": {
+      "lines": [
+        { "who": "sandy", "text": "He's gone, and his chanting with him. The pill is still warm. I'll put it with the bags." },
+        { "who": "pigsy", "text": "It smells like honey. One lick. One!" },
+        { "who": "monkey_king", "text": "Paws off, piggy! I've had a wonderful, terrible idea. Pluck a hair, blow on it, and look: a birthday pill. Guess who gets to eat me?" },
+        { "who": "tripitaka", "text": "Monkey, that's a lie wrapped up as a gift." },
+        { "who": "monkey_king", "text": "Yes, Master! I'm rather proud of it." }
+      ]
+    },
+    "wave3": [
+      { "who": "white_snake_scholar", "text": "Guests, and so early. I'm still writing the invitations. \"You are asked to the Feast of the Buddha's Robe, to admire my lord's new cassock.\"" },
+      { "who": "tripitaka", "text": "That robe isn't his to show. It belongs to the Buddha, and I'm only the one who carries it." },
+      { "who": "white_snake_scholar", "text": "Everything beautiful was taken from someone, little monk. I only choose nicer words for it." },
+      { "who": "white_dragon_horse", "text": "I grew up among courtiers like you. Silk on the outside, cold all the way through. Put down the brush, sir. You're addressing a prince." },
+      { "who": "monkey_king", "text": "Ooh, he's using his palace voice. Now you've done it." }
+    ],
+    "after_scholar": {
+      "lines": [
+        { "who": "white_dragon_horse", "text": "Every demon for a hundred miles is invited. The brushwork is excellent. It's a pity about the company." },
+        { "who": "monkey_king", "text": "Look, he's spelled my name wrong! No, wait. I'm not on the list. I'm not on the LIST? Now I'm really going to spoil his party." },
+        { "who": "tripitaka", "text": "Then the cassock is still here, and unharmed. Let me say a prayer for the scholar before we go on." },
+        { "who": "sandy", "text": "Take your time, Master. I'll keep watch." }
+      ]
+    },
+    "seals_broken": {
+      "lines": [
+        { "who": "sandy", "text": "Listen. The chanting has stopped. The wall is coming down." },
+        { "who": "monkey_king", "text": "Finally! Last one to the throne is a boiled turnip!" },
+        { "who": "tripitaka", "text": "Monkey, wait. If he gives back the robe, let him live. He has a heart in there somewhere. Promise me." },
+        { "who": "monkey_king", "text": "Fine, fine, I promise. I'll ask him nicely. Once. Very quickly." },
+        { "who": "pigsy", "text": "Can the turnip sit down first? The turnip's feet hurt." }
+      ],
+      "goal": "Climb to the throne and face the Black Wind Demon."
+    },
+    "boss": {
+      "backdrop": "burning_temple",
+      "lines": [
+        { "who": "black_wind_demon", "text": "Welcome to my hall. I had hoped for guests of taste. Instead I get a monk, a pig, a river ghoul, a horse, and the stable boy of Heaven." },
+        { "who": "monkey_king", "text": "STABLE BOY? I was Keeper of the Heavenly Horses! For two weeks! Then I found out what it paid! Give it back, you overgrown rug!" },
+        { "who": "black_wind_demon", "text": "The cassock? Look how it hangs on me. Your monk kept it in a bag. In a bag! I would build it a temple." },
+        { "who": "tripitaka", "text": "You ran into a burning house to save a friend. That was the finest thing you own, and you dropped it for a robe." },
+        { "who": "black_wind_demon", "text": "...I was a bear in a cave, monk. In this, I am someone. Come, then. Let the wind decide who wears it better." }
+      ]
+    },
+    "enrage": [
+      { "who": "black_wind_demon", "text": "Enough! The Taoist's pill. Nine years of fire, and tonight it burns for me!" },
+      { "who": "pigsy", "text": "He ate it. Brother, he ate it, and he's getting bigger. Was he meant to get bigger?" },
+      { "who": "monkey_king", "text": "Hee hee! He didn't even chew! That's one of my hairs, fuzzy. Wait till it starts dancing. Hit him, hit him!" }
+    ],
+    "victory": {
+      "backdrop": "burning_temple",
+      "lines": [
+        { "who": "black_wind_demon", "text": "My belly... Something is turning somersaults in there. What did you give me?" },
+        { "who": "monkey_king", "text": "Me! A very small me, with a very small staff. He's having a lovely time. Say \"Great Sage, I'm sorry\" and I'll whistle him out." },
+        { "who": "black_wind_demon", "text": "Great Sage, I'm sorry. Take the robe. Take it. I only wanted to be worth looking at." },
+        { "who": "tripitaka", "text": "That's enough, Monkey. He's asked for mercy, and we have plenty." }
+      ]
+    },
+    "epilogue": {
+      "backdrop": "dawn",
+      "lines": [
+        { "text": "The black wind blows itself out. In the quiet, a light settles on the mountain, and with it a voice that even the Monkey King doesn't interrupt. For a moment." },
+        { "who": "guanyin", "name": "Guanyin", "text": "A thief who weeps for beauty can learn to guard it. Bear, my own mountain needs a keeper. Will you come?" },
+        { "who": "black_wind_demon", "text": "I would... Yes. I would sweep the steps, if you asked me to. I would sweep them beautifully." },
+        { "who": "monkey_king", "text": "He gets a job on a holy mountain? I got five hundred years UNDER one!" },
+        { "who": "tripitaka", "text": "And look how well you turned out. Thank you, all of you. The robe smells of smoke now. I'll leave it that way, to remember him by." },
+        { "who": "sandy", "text": "I've folded it, Master. It's at the bottom of the bag, under the rice, where nobody will boast about it." },
+        { "who": "pigsy", "text": "Lovely. Holy. Is anyone going to mention that we never found the kitchen?" },
+        { "who": "white_dragon_horse", "text": "The sky over the next ridge is turning yellow. Mount up, Master. And nobody is to say \"giddy up\"." },
+        { "who": "monkey_king", "text": "Giddy up!" }
+      ]
+    },
+    "defeat": {
+      "backdrop": "burning_temple",
+      "lines": [
+        { "who": "black_wind_demon", "text": "Lay them by the door, and gently. My guests will want to see who came to take it. Straighten the monk's hat." },
+        { "text": "But the Monkey King once crossed his own name out of the book of the dead, and drew a rude face beside it. Somewhere in the dark, one golden eye opens." }
+      ]
+    }
+  }
+}

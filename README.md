@@ -11,6 +11,34 @@ A single-player, turn-based tactics game based on Journey to the West, made by B
 | `story/` | Dialogue, plot and credits text |
 | `sound/` | Music and sound effects |
 
+The game picks up art, story and sound files by itself. [docs/ASSETS.md](docs/ASSETS.md) lists the names, sizes and formats.
+
+## Playing it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer. There is nothing else to install.
+
+1. In the project folder, run `npm start`.
+2. Open http://localhost:8080.
+
+Add `?seed=3` to the address to get the same critical hits every time, which helps when checking a change.
+
+`npm test` checks the battle rules. `npm run balance` plays 300 battles by computer and prints how often the heroes win.
+
+## Where the code is
+
+| File | What it does |
+| --- | --- |
+| `game/src/rules/data.js` | Heroes, demons, abilities, items, skills, loot, map and demon camps. Change numbers here |
+| `game/src/rules/battle.js` | The rules: turns, movement, damage, exploring, the dark |
+| `game/src/rules/skills.js` | Every hero's skill web |
+| `game/src/rules/gear.js` | Every item, its slot, and its class bonus |
+| `game/src/rules/ai.js` | How demons choose what to do |
+| `game/src/story/` | Sample dialogue, until `story/` has its own |
+| `game/src/view/` | Everything you see and hear |
+| `game/src/main.js` | Joins the rules to the screen |
+
+The game is drawn with [Phaser](https://phaser.io) 4.3.0 (MIT licence), kept in `game/lib/`.
+
 ## Working at the same time
 
 1. Pull the latest `main` before you start.

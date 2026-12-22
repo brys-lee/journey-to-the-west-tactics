@@ -1,0 +1,310 @@
+// The bars, tooltips and panels around the board. All of it is ordinary HTML.
+import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS } from '../rules/data.js';
+import { drawFace } from './assets.js';
+import { picture } from './gear.js';
+import { keyName } from './settings.js';
+
+export const $ = (sel) => document.querySelector(sel);
+
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c != null));
+  return node;
+}
+
+const statusLine = (u) => Object.keys(u.status).map((s) => STATUS[s].name).join(', ');
+
+function healthBar(u) {
+  const fill = el('i');
+  fill.style.width = `${(100 * u.hp) / u.maxHp}%`;
+  return el('div', { className: `bar ${u.side}` }, fill);
+}
+
+const healthText = (u) => `${u.hp} / ${u.maxHp} health${u.shield ? `, ${u.shield} shield` : ''}`;
+
+export const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+
+// The three things that tell abilities apart: how much, to whom, and how far.
+export function headline(battle, u, id) {
+  const a = battle.ability(u, id);
+  if (a.share) return `Heals ${Math.round(a.share * 100)}%`;
+  if (a.potion && a.cure) return `Cures, heals ${a.heal}`;
+  if (a.potion && !a.heal) return a.effects.map((e) => `${STATUS[e.type].name} ${turns(e.turns)}`).join(', ');
+  if (a.heal) return `Heals ${battle.healing(u, id)}${a.revive ? ' and raises the fallen' : ''}`;
+  if (a.shield) return `Blocks ${a.shield} damage`;
+  if (a.summon) return 'Summons an ally';
+  if (a.power === undefined && a.throw) return `Carries them ${a.throw} hexes`;
+  if (a.power === undefined) return a.hits === 'enemy' ? 'Draws attacks' : `Makes them ${a.effects.map((e) => STATUS[e.type].name.toLowerCase()).join(' and ')}`;
+  // Against the demons on the board right now, since each has its own defences.
+  const amounts = battle.alive('demon').map((d) => battle.baseDamage(u, id, d));
+  const low = Math.min(...amounts);
+  const high = Math.max(...amounts);
+  if (!amounts.length) return 'Damage';
+  return `${low === high ? low : `${low} to ${high}`} damage${a.effects.map((e) => ` + ${STATUS[e.type].name}`).join('')}${a.throw ? ' + moves it' : ''}`;
+}
+
+export function whom(a) {
+  if (a.summon) return 'On an empty hex';
+  if (a.leap) return 'All demons where you land';
+  if (a.target === 'self') return a.radius === undefined ? 'The user' : a.hits === 'ally' ? 'All heroes' : 'All demons';
+  if (a.target === 'ally') return a.radius === undefined ? '1 hero' : '1 hero and all beside them';
+  return a.radius === undefined ? '1 demon' : '1 demon and all beside it';
+}
+
+export function reach(a) {
+  if (a.radius === EVERYWHERE) return 'anywhere';
+  if (a.target === 'self' && a.radius === undefined) return 'no aiming needed';
+  if (a.target === 'self') return a.radius === 1 ? 'next to you' : `within ${a.radius} hexes`;
+  if (a.leap) return `up to ${a.range} hexes away`;
+  return a.range === 1 ? 'next to you' : `up to ${a.range} hexes away`;
+}
+
+export class Hud {
+  constructor(board, on) {
+    this.board = board;
+    this.on = on;
+    $('#help').onclick = () => this.showHelp();
+    $('#settings-open').onclick = () => on.settings();
+    // Hints sit just above the bar, however tall it is.
+    new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('#bottom').offsetHeight}px`)).observe($('#bottom'));
+  }
+
+  show() {
+    $('#top').hidden = false;
+    $('#bottom').hidden = false;
+    $('#map').hidden = false;
+  }
+
+  // Where things stand, and what there is to do.
+  setGoals(battle) {
+    const fighting = battle.camps.filter((c) => c.state === 'awake');
+    const left = battle.alive('demon').length;
+    $('#goals strong').textContent = fighting.map((c) => c.name).join(' and ') || 'Black Wind Mountain';
+    $('#goals span').textContent = fighting.length ? `${left} ${left === 1 ? 'demon' : 'demons'} left` : 'Exploring the cave';
+    const seals = battle.camps.filter((c) => c.seal);
+    const broken = seals.length - battle.sealsLeft;
+    const goals = [
+      [`Find and beat the seal keepers (${broken} of ${seals.length})`, !battle.sealsLeft],
+      [battle.sealsLeft ? 'Break through the black wind to the throne' : 'Take the cassock back from the Black Wind Demon', battle.result === 'victory'],
+      ...battle.camps.filter((c) => c.optional && c.spotted).map((c) => [`Extra: clear ${c.name[0].toLowerCase()}${c.name.slice(1)}`, c.state === 'beaten']),
+    ];
+    $('#goals ul').replaceChildren(...goals.map(([text, done]) => el('li', { className: done ? 'done' : '', textContent: text })));
+  }
+
+  setOrder(battle) {
+    $('#order').replaceChildren(...(battle.exploring ? [battle.active, ...battle.alive('hero').filter((u) => u !== battle.active)] : battle.order(10)).map((u) => {
+      const face = el('canvas', { width: 48, height: 48 });
+      drawFace(this.board, face, u.art);
+      const li = el('li', { className: u.side, title: u.name }, face);
+      li.dataset.uid = u.uid;
+      return li;
+    }));
+  }
+
+  lightOrder(uid) {
+    for (const li of document.querySelectorAll('#order li')) li.classList.toggle('lit', li.dataset.uid === String(uid));
+  }
+
+  // packed: the cards show the party's potions in place of the hero's abilities.
+  setActive(battle, { armed, yours, leading, placing, packed }) {
+    const u = battle.active;
+    const statuses = statusLine(u);
+    const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
+    const face = el('canvas', { width: 160, height: 160 });
+    drawFace(this.board, face, u.art, true);
+    $('#active').replaceChildren(
+      face,
+      el('h2', {}, u.name, el('small', { textContent: u.role })),
+      healthBar(u),
+      el('p', { textContent: healthText(u) }),
+      el('p', { textContent: leading ? 'Leading the party' : placing ? 'Taking a place' : yours ? `Can ${left}` : 'Taking its turn' }),
+      el('p', { textContent: statuses }),
+    );
+    $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
+    const basics = Object.entries(BASICS).map(([id, a]) => {
+      const reason = leading || placing ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
+      const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: keyName(id) }));
+      b.setAttribute('aria-disabled', !!reason);
+      b.setAttribute('aria-pressed', armed === id);
+      b.onmouseenter = b.onfocus = () => this.explain(a, [reason ? `Not now: ${reason.toLowerCase()}.` : 'Ends your turn.']);
+      b.onmouseleave = b.onblur = () => this.detail();
+      return b;
+    });
+    const god = u.blessing && battle.ability(u, u.blessing);
+    const full = god && battle.ready(u, u.blessing);
+    const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
+      el('span', {}, god.name, el('kbd', { textContent: keyName('favour') })),
+      el('small', { textContent: full ? 'Heaven is listening' : `Favour ${u.favour} / ${FAVOUR.full}` }));
+    if (favour) {
+      favour.style.setProperty('--fill', `${(100 * u.favour) / FAVOUR.full}%`);
+      favour.setAttribute('aria-disabled', !yours || battle.acted || !full);
+      favour.setAttribute('aria-pressed', armed === u.blessing);
+      favour.onmouseenter = favour.onfocus = () => this.detail(battle, u, u.blessing);
+      favour.onmouseleave = favour.onblur = () => this.detail();
+    }
+    $('#basics').replaceChildren(...[favour].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
+    const held = POTIONS.filter((id) => battle.pack[id] > 0);
+    const cards = (packed ? held : u.abilities).map((id, i) => {
+      const a = battle.ability(u, id);
+      const wait = u.cooldowns[id];
+      const number = i < 5 ? el('kbd', { textContent: keyName(`ability${i + 1}`) }) : null;
+      const b = el('button', { type: 'button', onclick: () => this.on.arm(id) }, ...(packed ? [
+        picture(id),
+        el('b', {}, `${a.name} x${battle.pack[id]}`, number),
+        el('strong', { textContent: headline(battle, u, id) }),
+      ] : [
+        el('b', {}, a.name, number),
+        el('strong', { textContent: headline(battle, u, id) }),
+        el('span', { textContent: `${whom(a)}, ${reach(a)}` }),
+        el('span', { className: 'wait', textContent: wait > 0 ? `Ready in ${turns(wait)}` : '' }),
+      ]));
+      // Not truly disabled, so that it can still be pointed at and read.
+      b.setAttribute('aria-disabled', !yours || battle.acted || wait > 0);
+      b.setAttribute('aria-pressed', armed === id);
+      b.onmouseenter = b.onfocus = () => this.detail(battle, u, id);
+      b.onmouseleave = b.onblur = () => this.detail();
+      return b;
+    });
+    // The bag of potions stands beside the abilities, since using one takes the same place in a turn.
+    const count = held.reduce((t, id) => t + battle.pack[id], 0);
+    const bag = el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
+      el('b', {}, packed ? 'Abilities' : 'Potions', el('kbd', { textContent: keyName('pack') })), el('span', { textContent: packed ? 'Go back' : `${count} in the bag` }));
+    bag.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
+    bag.setAttribute('aria-pressed', !!packed);
+    $('#abilities').classList.toggle('packed', !!packed);
+    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : [...cards, ...(u.summoned ? [] : [bag])]));
+    this.detail();
+  }
+
+  // The full explanation of one ability, above the cards, while it is pointed at.
+  detail(battle, u, id) {
+    const box = $('#detail');
+    box.hidden = !id;
+    if (!id) return;
+    const a = battle.ability(u, id);
+    const effects = [...(a.effects ?? (a.effect ? [a.effect] : [])), ...(a.selfEffect ? [a.selfEffect] : [])];
+    this.explain(a, [
+      ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
+      [
+        a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover` : 'Can be used every turn',
+        a.potion ? `For ${whom(a)}, ${reach(a)}`.toLowerCase().replace('for', 'For') : null,
+        a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
+        a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
+      ].filter(Boolean).join('. ') + '.',
+    ]);
+  }
+
+  // What something does, when to use it, then any further lines.
+  explain(a, more) {
+    const box = $('#detail');
+    box.hidden = false;
+    box.replaceChildren(
+      el('p', {}, el('strong', { textContent: `${a.name}. ` }), a.desc),
+      el('p', {}, el('strong', { textContent: 'Use it when: ' }), a.use),
+      ...more.map((m) => (typeof m === 'string' ? el('p', { className: 'quiet', textContent: m }) : m)),
+    );
+  }
+
+  hint(text = '') {
+    $('#hint').textContent = text;
+  }
+
+  // Who is under the pointer, and what the chosen ability would do to them.
+  tip(at, u, hit, reason) {
+    const tip = $('#tip');
+    tip.hidden = !u;
+    if (!u) return;
+    const statuses = Object.keys(u.status).map((s) => `${STATUS[s].name}: ${STATUS[s].desc}`);
+    let out = null;
+    if (hit) {
+      const lines = [];
+      if (hit.damage !== undefined) {
+        lines.push(el('div', { className: 'big', textContent: `${hit.damage} damage` }));
+        lines.push(el('div', { textContent: `${Math.round(hit.critChance * 100)}% chance of a critical ${hit.critDamage}` }));
+        if (hit.flank === 'behind') lines.push(el('div', { textContent: 'From behind: +50%' }));
+        if (hit.flank === 'flank') lines.push(el('div', { textContent: 'Flanking: +25%' }));
+        if (hit.high) lines.push(el('div', { textContent: 'High ground: +15%' }));
+        if (hit.kills) lines.push(el('div', { className: 'kill', textContent: 'This defeats it' }));
+      }
+      if (hit.heal !== undefined) lines.push(el('div', { className: 'big', textContent: `Heals ${hit.heal}` }));
+      if (hit.shield) lines.push(el('div', { className: 'big', textContent: `Shield of ${hit.shield}` }));
+      for (const e of hit.effects) lines.push(el('div', { textContent: `${STATUS[e.type].name}: ${STATUS[e.type].desc.toLowerCase()}` }));
+      out = el('div', { className: 'out' }, ...lines);
+    } else if (reason) {
+      out = el('div', { className: 'out' }, el('div', { textContent: reason }));
+    }
+    tip.replaceChildren(...[
+      el('strong', { textContent: u.name }), ` ${u.role}`, healthBar(u), el('div', { textContent: healthText(u) }),
+      ...statuses.map((s) => el('div', { textContent: s })), out,
+    ].filter(Boolean));
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    tip.style.left = `${at.x + 60 + w > innerWidth ? at.x - 60 - w : at.x + 60}px`;
+    tip.style.top = `${Math.max(80, Math.min(at.y - h / 2 - 20, innerHeight - h - 10))}px`;
+  }
+
+  // A short note about something found, which doesn't stop play.
+  found(title, text) {
+    const f = $('#found');
+    clearTimeout(this.foundTimer);
+    f.replaceChildren(el('strong', { textContent: title }), el('span', { textContent: text }));
+    f.hidden = false;
+    this.foundTimer = setTimeout(() => { f.hidden = true; }, 6000);
+  }
+
+  async banner(title, sub, time = 1500) {
+    const b = $('#banner');
+    b.replaceChildren(el('strong', { textContent: title }), el('span', { textContent: sub }));
+    b.hidden = false;
+    await new Promise((done) => setTimeout(done, time));
+    b.hidden = true;
+  }
+
+  get panelOpen() {
+    return $('#panel').open;
+  }
+
+  // Resolves when the panel is closed, by its button or by Esc.
+  panel(title, body, action) {
+    const p = $('#panel');
+    if (p.open) return Promise.resolve();
+    p.replaceChildren(el('h1', { textContent: title }), ...body, el('button', { type: 'button', textContent: action, onclick: () => p.close() }));
+    p.showModal();
+    return new Promise((done) => p.addEventListener('close', done, { once: true }));
+  }
+
+  showHelp(first) {
+    const rules = [
+      'While no demons are about, click any ground you can see to walk the whole party there. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
+      'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
+      'The red border on the ground shows where a demon camp will notice you. Step inside it and the fight starts. During a fight, the borders around other camps shrink.',
+      'On their turn, a hero can move and then attack or use an ability. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
+      'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
+      `Each hero can call on one god. Fighting fills their favour bar, and when it is full, press ${keyName('favour')} for a heavenly favour. The bar carries over between fights.`,
+      'Attacks never miss. Some land as critical hits for 50% more.',
+      'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
+      'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
+      'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
+      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items, and merit for every hero to spend on their own skills. You can undo a skill until you close the page.',
+      `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
+      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
+      `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
+      'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
+    ];
+    return this.panel(
+      first ? 'Black Wind Mountain' : 'How to play',
+      [
+        first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Explore the cave, deal with its followers, then take it back." }) : null,
+        el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
+        el('p', {}, el('kbd', { textContent: 'Esc' }), ' cancels, or opens Settings, where you can see and change every key, the volume and the text size.'),
+      ].filter(Boolean),
+      first ? 'Enter the cave' : 'Back to the battle',
+    );
+  }
+
+  showEnd(result) {
+    return result === 'victory'
+      ? this.panel('The cassock is yours', [el('p', { textContent: 'The Black Wind Demon has fallen, and the road west is open again.' })], 'Play again')
+      : this.panel('The pilgrims have fallen', [el('p', { textContent: 'The Black Wind Demon keeps the cassock. Heal early, and let Pigsy take the blows.' })], 'Try again');
+  }
+}
