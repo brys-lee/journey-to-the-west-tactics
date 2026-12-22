@@ -58,10 +58,13 @@ The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/b
 
 | File | What it shows |
 | --- | --- |
-| `cave_water_1`, `cave_water_2` | Lava |
+| `cave_water_1`, `cave_water_2` | The lava stream, bright from edge to edge. Nobody can cross it |
+| `cave_lava`, `cave_lava_glow` | A bed of black coals with low flames. It can be walked on, and burns whoever stops there |
 | `cave_moss` | A pale lotus alive in the ash, on the hex that heals |
 | `cave_brazier` | A stone lantern |
 | `cave_pillar` | A burning temple pillar |
+
+Only ground that hurts glows orange: the cracked floor is safe, so its cracks are dark.
 
 `source/temple.py` draws these and the rest of the temple's ground.
 

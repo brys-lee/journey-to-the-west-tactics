@@ -116,14 +116,31 @@ def floor(seed):
 
 
 def cracked(seed=21):
-    """Paving broken open, with fire still in the cracks."""
+    """Paving broken open. Nothing glows, because this floor is safe to stand on."""
     n = Noise(seed)
     gap, stone = cells(seed, 15)
-    top = colours(STONE, 0.33 + 0.16 * stone + 0.35 * (n.rough(X / 12, Y / 8) - 0.5))
+    top = colours(STONE, 0.35 + 0.18 * stone + 0.32 * (n.rough(X / 12, Y / 8) - 0.5))
     reach = np.hypot(X, Y * 1.6) + 16 * (n(X / 9, Y / 7) - 0.5)
-    top[gap < 2.6] *= 0.62
-    hot = (gap < 1.5) & (reach < 25)
-    top[hot] = colours(FIRE, 0.86 - reach / 40)[hot]
+    split = (gap < 1.7) & (reach < 27)
+    lit = np.roll(split, 1, 0) & ~split
+    top[lit] = np.minimum(top[lit] * 1.35, 255)
+    top[split] = colours(SOOT, 0.1 + reach / 60)[split]
+    return finish(top, seed)
+
+
+def coals(seed=61):
+    """The ground that burns: a bed of black coals, red underneath, ringed by paving."""
+    n = Noise(seed)
+    top = colours(STONE, paving(seed))
+    gap, stone = cells(seed, 8)
+    bed = np.hypot(X / 30, Y / 18.5) + 0.22 * (n(X / 7, Y / 5) - 0.5)
+    top[bed < 1.04] *= 0.5
+    heat = 0.5 - gap * 0.1 + 0.3 * (n.rough(X / 14, Y / 9) - 0.5) - 0.25 * bed
+    m = bed < 0.95
+    top[m] = colours(FIRE, np.clip(heat, 0.02, 0.5))[m]
+    coal = m & (gap > 1.5)
+    top[coal] = colours(SOOT, 0.2 + 0.75 * stone)[coal]
+    top[coal & ~np.roll(coal, 1, 0)] = STONE[3]
     return finish(top, seed)
 
 
@@ -286,6 +303,15 @@ def burning_pillar(seed=8):
     scorch(p, LACQUER, 0.52, 0.022, seed)
     flames(p, c, 35, w - 1, 29, seed)
     return standing(p, 18, 1)
+
+
+def low_flames():
+    """Small flames over the coals. The game fades them in and out."""
+    p = Sprite(W, H)
+    for i, (x, y, w, h) in enumerate(((21, 60, 4, 12), (43, 61, 4, 14), (31, 69, 5, 17), (48, 70, 3, 8), (15, 69, 3, 8))):
+        flames(p, x, y, w, h, 70 + i)
+    p.px([(26, 46), (38, 42), (17, 43), (47, 41), (33, 36)], FIRE, 3)
+    return p.image(outline=None)
 
 
 def spikes(shape, seed):

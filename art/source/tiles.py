@@ -6,7 +6,8 @@ and 16 down, or 32 straight down, and fit without gaps or overlaps.
 
 The ground, lava, lanterns and pillars of the Burning Temple are in temple.py.
 Their file names (cave_moss, cave_water, cave_brazier) are the ones the game
-already loads: moss is the healing lotus, water is lava, brazier is a lantern.
+already loads: moss is the healing lotus, brazier is a lantern, water is the lava stream that
+nobody can cross, and lava is the bed of coals that burns whoever stops on it.
 
 TILES are flat ground and are drawn first. PROPS are taller things that stand
 on a tile; they use the same frame and are sorted together with the units.
@@ -202,11 +203,13 @@ TILES = {
     "cave_rubble": (temple.rubble, "rough"),
     "cave_water_1": (lambda: temple.lava(51), "water"),
     "cave_water_2": (lambda: temple.lava(52), "water"),
+    "cave_lava": (temple.coals, "hazard"),
     "cave_wind_vent": (temple.wind_vent, "hazard"),
     "cave_chasm": (chasm, "pit"),
 }
 
 PROPS = {
+    "cave_lava_glow": (temple.low_flames, "hazard"),
     "cave_wind": (wind, "hazard"),
     "cave_ledge": (ledge, "high"),
     "cave_wall_1": (lambda: wall(61), "blocked"),
