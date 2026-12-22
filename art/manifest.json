@@ -16,7 +16,37 @@
         "up_left": "characters/heroes/monkey_king/up_left.png",
         "up_right": "characters/heroes/monkey_king/up_right.png"
       },
-      "portrait": "portraits/monkey_king.png"
+      "portrait": "portraits/monkey_king.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
+          "down_right": "characters/heroes/monkey_king/sheets/down_right.png",
+          "up_left": "characters/heroes/monkey_king/sheets/up_left.png",
+          "up_right": "characters/heroes/monkey_king/sheets/up_right.png"
+        },
+        "moves": {
+          "sweep": {
+            "down_left": "characters/heroes/monkey_king/sheets/sweep_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sweep_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sweep_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sweep_up_right.png"
+          },
+          "somersault": {
+            "down_left": "characters/heroes/monkey_king/sheets/somersault_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/somersault_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/somersault_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/somersault_up_right.png"
+          }
+        }
+      }
     },
     "tripitaka": {
       "file": "characters/heroes/tripitaka/down_right.png",
@@ -34,7 +64,24 @@
         "up_left": "characters/heroes/tripitaka/up_left.png",
         "up_right": "characters/heroes/tripitaka/up_right.png"
       },
-      "portrait": "portraits/tripitaka.png"
+      "portrait": "portraits/tripitaka.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/tripitaka/sheets/down_left.png",
+          "down_right": "characters/heroes/tripitaka/sheets/down_right.png",
+          "up_left": "characters/heroes/tripitaka/sheets/up_left.png",
+          "up_right": "characters/heroes/tripitaka/sheets/up_right.png"
+        },
+        "moves": {}
+      }
     },
     "pigsy": {
       "file": "characters/heroes/pigsy/down_right.png",
@@ -52,7 +99,31 @@
         "up_left": "characters/heroes/pigsy/up_left.png",
         "up_right": "characters/heroes/pigsy/up_right.png"
       },
-      "portrait": "portraits/pigsy.png"
+      "portrait": "portraits/pigsy.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
+          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
+          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
+          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
+        },
+        "moves": {
+          "charge": {
+            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          }
+        }
+      }
     },
     "white_dragon_horse": {
       "file": "characters/heroes/white_dragon_horse/down_right.png",
@@ -70,7 +141,24 @@
         "up_left": "characters/heroes/white_dragon_horse/up_left.png",
         "up_right": "characters/heroes/white_dragon_horse/up_right.png"
       },
-      "portrait": "portraits/white_dragon_horse.png"
+      "portrait": "portraits/white_dragon_horse.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/white_dragon_horse/sheets/down_left.png",
+          "down_right": "characters/heroes/white_dragon_horse/sheets/down_right.png",
+          "up_left": "characters/heroes/white_dragon_horse/sheets/up_left.png",
+          "up_right": "characters/heroes/white_dragon_horse/sheets/up_right.png"
+        },
+        "moves": {}
+      }
     },
     "sandy": {
       "file": "characters/heroes/sandy/down_right.png",
@@ -88,7 +176,24 @@
         "up_left": "characters/heroes/sandy/up_left.png",
         "up_right": "characters/heroes/sandy/up_right.png"
       },
-      "portrait": "portraits/sandy.png"
+      "portrait": "portraits/sandy.png",
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/sandy/sheets/down_left.png",
+          "down_right": "characters/heroes/sandy/sheets/down_right.png",
+          "up_left": "characters/heroes/sandy/sheets/up_left.png",
+          "up_right": "characters/heroes/sandy/sheets/up_right.png"
+        },
+        "moves": {}
+      }
     },
     "wolf_demon": {
       "file": "characters/enemies/wolf_demon/down_right.png",
@@ -105,6 +210,23 @@
         "down_right": "characters/enemies/wolf_demon/down_right.png",
         "up_left": "characters/enemies/wolf_demon/up_left.png",
         "up_right": "characters/enemies/wolf_demon/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/wolf_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/wolf_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/wolf_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/wolf_demon/sheets/up_right.png"
+        },
+        "moves": {}
       }
     },
     "snake_demon": {
@@ -122,6 +244,23 @@
         "down_right": "characters/enemies/snake_demon/down_right.png",
         "up_left": "characters/enemies/snake_demon/up_left.png",
         "up_right": "characters/enemies/snake_demon/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/snake_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/snake_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/snake_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/snake_demon/sheets/up_right.png"
+        },
+        "moves": {}
       }
     },
     "grey_wolf_taoist": {
@@ -139,6 +278,23 @@
         "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
         "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
         "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
+          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
+          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
+          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
+        },
+        "moves": {}
       }
     },
     "white_snake_scholar": {
@@ -156,6 +312,23 @@
         "down_right": "characters/enemies/white_snake_scholar/down_right.png",
         "up_left": "characters/enemies/white_snake_scholar/up_left.png",
         "up_right": "characters/enemies/white_snake_scholar/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
+          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
+          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
+          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
+        },
+        "moves": {}
       }
     },
     "black_wind_demon": {
@@ -174,7 +347,24 @@
         "up_left": "characters/enemies/black_wind_demon/up_left.png",
         "up_right": "characters/enemies/black_wind_demon/up_right.png"
       },
-      "portrait": "portraits/black_wind_demon.png"
+      "portrait": "portraits/black_wind_demon.png",
+      "sheets": {
+        "size": [
+          352,
+          256
+        ],
+        "anchor": [
+          176,
+          200
+        ],
+        "views": {
+          "down_left": "characters/enemies/black_wind_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
     }
   },
   "tiles": {
@@ -466,5 +656,621 @@
       "kind": "blocked",
       "lift": 0
     }
+  },
+  "effects": {
+    "staff": {
+      "file": "effects/abilities/staff.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 15
+    },
+    "sweep": {
+      "file": "effects/abilities/sweep.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 14
+    },
+    "somersault": {
+      "file": "effects/abilities/somersault.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 12
+    },
+    "clone": {
+      "file": "effects/abilities/clone.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10
+    },
+    "sutra": {
+      "file": "effects/abilities/sutra.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 11
+    },
+    "heal": {
+      "file": "effects/abilities/heal.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9
+    },
+    "binding": {
+      "file": "effects/abilities/binding.png",
+      "size": [
+        128,
+        112
+      ],
+      "anchor": [
+        64,
+        84
+      ],
+      "rate": 11
+    },
+    "rake": {
+      "file": "effects/abilities/rake.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 14
+    },
+    "charge": {
+      "file": "effects/abilities/charge.png",
+      "size": [
+        176,
+        176
+      ],
+      "anchor": [
+        88,
+        108
+      ],
+      "rate": 12
+    },
+    "boast": {
+      "file": "effects/abilities/boast.png",
+      "size": [
+        368,
+        240
+      ],
+      "anchor": [
+        184,
+        120
+      ],
+      "rate": 12
+    },
+    "water": {
+      "file": "effects/abilities/water.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 13
+    },
+    "dragonfire": {
+      "file": "effects/abilities/dragonfire.png",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        118
+      ],
+      "rate": 11
+    },
+    "spade": {
+      "file": "effects/abilities/spade.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 15
+    },
+    "ward": {
+      "file": "effects/abilities/ward.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10
+    },
+    "quicksand": {
+      "file": "effects/abilities/quicksand.png",
+      "size": [
+        208,
+        176
+      ],
+      "anchor": [
+        104,
+        104
+      ],
+      "rate": 10
+    },
+    "bite": {
+      "file": "effects/abilities/bite.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 14
+    },
+    "spit": {
+      "file": "effects/abilities/spit.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 13
+    },
+    "cinder": {
+      "file": "effects/abilities/cinder.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 12
+    },
+    "elixir": {
+      "file": "effects/abilities/elixir.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9
+    },
+    "fan": {
+      "file": "effects/abilities/fan.png",
+      "size": [
+        128,
+        112
+      ],
+      "anchor": [
+        64,
+        84
+      ],
+      "rate": 14
+    },
+    "venom": {
+      "file": "effects/abilities/venom.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 10
+    },
+    "spear": {
+      "file": "effects/abilities/spear.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        92
+      ],
+      "rate": 15
+    },
+    "blackwind": {
+      "file": "effects/abilities/blackwind.png",
+      "size": [
+        288,
+        224
+      ],
+      "anchor": [
+        144,
+        136
+      ],
+      "rate": 11
+    },
+    "rest": {
+      "file": "effects/abilities/rest.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 9
+    },
+    "fortify": {
+      "file": "effects/abilities/fortify.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        92
+      ],
+      "rate": 11
+    }
+  },
+  "projectiles": {
+    "sutra": {
+      "file": "effects/projectiles/sutra.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "binding": {
+      "file": "effects/projectiles/binding.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "water": {
+      "file": "effects/projectiles/water.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "dragonfire": {
+      "file": "effects/projectiles/dragonfire.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "quicksand": {
+      "file": "effects/projectiles/quicksand.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "spit": {
+      "file": "effects/projectiles/spit.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "cinder": {
+      "file": "effects/projectiles/cinder.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "fan": {
+      "file": "effects/projectiles/fan.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "venom": {
+      "file": "effects/projectiles/venom.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    }
+  },
+  "statuses": {
+    "bind": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/bind.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/bind_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "slow": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/slow.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/slow_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "taunt": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/taunt.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/taunt_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "guard": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/guard.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/guard_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "frenzy": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/frenzy.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/frenzy_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "poison": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/poison.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/poison_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    },
+    "shield": {
+      "rate": 8,
+      "normal": {
+        "file": "effects/statuses/shield.png",
+        "size": [
+          96,
+          112
+        ],
+        "anchor": [
+          48,
+          84
+        ]
+      },
+      "boss": {
+        "file": "effects/statuses/shield_boss.png",
+        "size": [
+          168,
+          196
+        ],
+        "anchor": [
+          84,
+          147
+        ]
+      }
+    }
+  },
+  "animation": {
+    "frames": 6,
+    "rows": [
+      "idle",
+      "move",
+      "attack",
+      "ability",
+      "hurt",
+      "defeat"
+    ],
+    "rates": {
+      "idle": 6,
+      "move": 10,
+      "attack": 12,
+      "ability": 10,
+      "hurt": 12,
+      "defeat": 8,
+      "sweep": 12,
+      "somersault": 12,
+      "charge": 11
+    },
+    "loops": [
+      "idle",
+      "move"
+    ],
+    "lands": 4
   }
 }

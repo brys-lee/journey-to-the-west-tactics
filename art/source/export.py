@@ -5,11 +5,15 @@
 """
 import json
 import random
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
+import animate
 import cast
+import effects
 from tiles import PROPS, TILES
 
 ART = Path(__file__).resolve().parent.parent
@@ -24,6 +28,17 @@ def save(im, path):
     path = ART / path
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path, optimize=True)
+
+
+def save_sheet(im, path):
+    """Sheets are large, so store them with a palette when that loses nothing."""
+    pixels = np.asarray(im)
+    colours, which = np.unique(pixels.reshape(-1, 4), axis=0, return_inverse=True)
+    if len(colours) <= 256:
+        im = Image.fromarray(which.reshape(pixels.shape[:2]).astype(np.uint8), "P")
+        im.putpalette(colours[:, :3].tobytes())
+        im.info["transparency"] = colours[:, 3].tobytes()
+    save(im, path)
 
 
 def unit_anchor(name):
@@ -74,8 +89,53 @@ def sample_scene(units, tiles, props):
     return scene.resize((scene.width * 2, scene.height * 2), Image.Resampling.NEAREST)
 
 
+def draw_sheet(job):
+    name, view, rows, path = job
+    save_sheet(animate.strip(name, view, rows), path)
+
+
+def animations(manifest):
+    """Sheets for every character: the six usual rows, and one row for each extra move."""
+    jobs = []
+    for name, look in cast.CAST.items():
+        size, anchor = animate.frame(name)
+        folder = f"characters/{look['side']}/{name}"
+        sheets = {"size": list(size), "anchor": list(anchor), "views": {}, "moves": {}}
+        for view in cast.VIEWS:
+            sheets["views"][view] = f"{folder}/sheets/{view}.png"
+            jobs.append((name, view, animate.ROWS, sheets["views"][view]))
+            for extra in animate.extras(name):
+                file = f"{folder}/sheets/{extra}_{view}.png"
+                sheets["moves"].setdefault(extra, {})[view] = file
+                jobs.append((name, view, [extra], file))
+        manifest["units"][name]["sheets"] = sheets
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(draw_sheet, jobs))
+    manifest["animation"] = {"frames": animate.FRAMES, "rows": animate.ROWS, "rates": animate.RATES,
+                             "loops": ["idle", "move"], "lands": animate.LANDS}
+
+
+def all_effects(manifest):
+    for name, (_, (size, anchor), rate) in effects.EFFECTS.items():
+        file = f"effects/abilities/{name}.png"
+        save_sheet(effects.effect(name), file)
+        manifest["effects"][name] = {"file": file, "size": list(size), "anchor": list(anchor), "rate": rate}
+    for name in effects.PROJECTILES:
+        file = f"effects/projectiles/{name}.png"
+        save_sheet(effects.projectile(name), file)
+        size, anchor = effects.BOLT
+        manifest["projectiles"][name] = {"file": file, "size": list(size), "anchor": list(anchor), "rate": 12}
+    for name in effects.STATUSES:
+        entry = manifest["statuses"][name] = {"rate": effects.LOOP_RATE}
+        for key, big in (("normal", False), ("boss", True)):
+            size, anchor = effects.status_frame(big)
+            file = f"effects/statuses/{name}{'_boss' if big else ''}.png"
+            save_sheet(effects.status(name, big), file)
+            entry[key] = {"file": file, "size": list(size), "anchor": list(anchor)}
+
+
 def main():
-    manifest = {"units": {}, "tiles": {}, "props": {}}
+    manifest = {"units": {}, "tiles": {}, "props": {}, "effects": {}, "projectiles": {}, "statuses": {}}
     pictures = {"units": {}, "tiles": {}, "props": {}}
     for name, look in cast.CAST.items():
         views = {}
@@ -97,6 +157,8 @@ def main():
             save(im, file)
             manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(TILE_ANCHOR),
                                      "kind": kind, "lift": LIFT.get(name, 0)}
+    animations(manifest)
+    all_effects(manifest)
     (ART / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     save(sample_scene(**pictures), "previews/cave_scene.png")
 

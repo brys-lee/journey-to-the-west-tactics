@@ -4,6 +4,10 @@ Shapes are written once for a front view (facing down right) and a back view
 (facing up right). Facing left turns the measurements before anything is lit,
 so light always comes from the upper left and weapons stay in the left hand.
 """
+from contextlib import contextmanager
+
+import numpy as np
+
 from pixel import Sprite, ramp
 
 FUR=ramp("1c1210 3a261c 5c3f2a 82603f a8845a ccae80");ASH=ramp("1e1c22 3c3a40 625e60 8c8680 b6ae9e dcd4c0")
@@ -21,12 +25,34 @@ EM=ramp("6a1a06 f07018 ffd880");CY=ramp("0c4058 46c0d8 d8fcff");VI=ramp("3a1460 
 
 
 class Fig(Sprite):
+    """A figure whose parts can be posed. With no rig it is the standing picture."""
     def __init__(s, w, h, x, y, turn):
-        super().__init__(w, h);s.turn=-1 if turn else 1;s.base=(40,78,x,y);s.k=(1,1)
-    def at(s, x, y):
+        super().__init__(w, h);s.turn=-1 if turn else 1;s.base=(40,78,x,y);s.k=(1,1);s.foot=(x,y)
+        s.rig=None;s.A=None;s.rest=None;s.log=[]
+    def raw(s, x, y):   # where a measurement lands before any posing
         px,py,ox,oy=s.base;return ox+(x-px)*s.k[0]*s.turn, oy+(y-py)*s.k[1]
+    def pose(s, x, y, A):   # A moves points measured from the feet, as if facing right
+        fx,fy=s.foot;X,Y=(x-fx)*s.turn,y-fy
+        return fx+(A[0,0]*X+A[0,1]*Y+A[0,2])*s.turn, fy+A[1,0]*X+A[1,1]*Y+A[1,2]
+    def at(s, x, y):
+        x,y=s.raw(x,y);return (x,y) if s.A is None else s.pose(x,y,s.A)
+    @contextmanager
+    def part(s, name):   # everything drawn inside belongs to this part of the rig
+        old=s.A
+        if s.rig is not None:s.A=s.rig.get(name,old)
+        yield
+        s.A=old
+    def _hairs(s, hairs):   # fur keeps the places it has in the standing picture
+        fx,fy=s.foot
+        if s.rest is None:s.log.append([(x-fx,y-fy,d,n) for x,y,d,n in hairs]);return hairs
+        s.log.append(0);out=[]
+        for x,y,d,n in s.rest[len(s.log)-1]:
+            x,y=x+fx,y+fy
+            if s.A is not None:x,y=s.pose(x,y,s.A)
+            out.append((x,y,d,n))
+        return out
     def scale(s, kx, ky, px=40, py=78):   # resize what follows, keeping (px, py) where it is
-        x,y=s.at(px,py);s.base=(px,py,x,y);s.k=(kx,ky)
+        x,y=s.raw(px,py);s.base=(px,py,x,y);s.k=(kx,ky)
     def f(s, pts):
         r=(s.k[0]+s.k[1])/2;return [(*s.at(p[0],p[1]),*[v*r for v in p[2:]]) for p in pts]
     def _poly(s, p, smooth=True):return super()._poly(s.f(p),smooth)
@@ -81,19 +107,34 @@ def w_glaive(s,x,a,b,h):
     s.limb([(x,a+12,2.6),(x-1,a+18,3),(x-2,a+24,1)],PLUM);s.limb([(x,a+11,2),(x,a+12,2)],GO);pole(s,x,b-5,b,GO,1.7)
 
 
+def in_part(name):
+    def wrap(draw):
+        def inner(s,*a,**k):
+            with s.part(name):return draw(s,*a,**k)
+        return inner
+    return wrap
+
+
 # ---- body parts ----------------------------------------------------------------------------------
 def boots(s,v,cloth,boot,guard=None):
     if v=='f':
-        s.limb([(46,61,4),(48,67,3.3),(47,72,2.5)],cloth,bias=-1);s.blob([(44,69),(50,69),(51,73),(55,75),(54,78),(45,77)],boot,3,bias=-1)
-        s.limb([(36,62,4.3),(33,69,3.6),(34,75,2.7)],cloth);s.blob([(30,72),(37,72),(38,76),(43,79),(42,82),(31,81)],boot,3)
-        if guard:s.blob([(45,64),(51,64),(50,71),(46,71)],guard,3,bias=-1);s.blob([(30,66),(37,66),(37,74),(31,74)],guard,3.5);s.stroke([(30,67),(37,67)],GO,3)
+        with s.part('leg1'):s.limb([(46,61,4),(48,67,3.3),(47,72,2.5)],cloth,bias=-1);s.blob([(44,69),(50,69),(51,73),(55,75),(54,78),(45,77)],boot,3,bias=-1)
+        with s.part('leg2'):s.limb([(36,62,4.3),(33,69,3.6),(34,75,2.7)],cloth);s.blob([(30,72),(37,72),(38,76),(43,79),(42,82),(31,81)],boot,3)
+        if guard:
+            with s.part('leg1'):s.blob([(45,64),(51,64),(50,71),(46,71)],guard,3,bias=-1)
+            with s.part('leg2'):s.blob([(30,66),(37,66),(37,74),(31,74)],guard,3.5);s.stroke([(30,67),(37,67)],GO,3)
     else:
-        s.limb([(34,60,4),(33,67,3.3),(34,72,2.5)],cloth,bias=-1);s.blob([(30,67),(37,67),(38,72),(36,77),(31,76)],boot,3,bias=-1)
-        s.limb([(46,61,4.3),(47,69,3.6),(47,75,2.7)],cloth);s.blob([(43,70),(50,70),(54,74),(52,80),(44,81)],boot,3)
-        if guard:s.stroke([(43,71),(50,71)],GO,3)
+        with s.part('leg1'):s.limb([(34,60,4),(33,67,3.3),(34,72,2.5)],cloth,bias=-1);s.blob([(30,67),(37,67),(38,72),(36,77),(31,76)],boot,3,bias=-1)
+        with s.part('leg2'):
+            s.limb([(46,61,4.3),(47,69,3.6),(47,75,2.7)],cloth);s.blob([(43,70),(50,70),(54,74),(52,80),(44,81)],boot,3)
+            if guard:s.stroke([(43,71),(50,71)],GO,3)
 def robe(s,v,r,trim,shoe=LE):
-    if v=='f':s.blob([(33,75),(40,76),(42,81),(33,81)],shoe,3);s.blob([(47,73),(53,73),(55,78),(47,78)],shoe,3,bias=-1)
-    else:s.blob([(32,72),(38,72),(38,77),(32,77)],shoe,3,bias=-1);s.blob([(45,74),(51,74),(52,80),(45,80)],shoe,3)
+    if v=='f':
+        with s.part('foot2'):s.blob([(33,75),(40,76),(42,81),(33,81)],shoe,3)
+        with s.part('foot1'):s.blob([(47,73),(53,73),(55,78),(47,78)],shoe,3,bias=-1)
+    else:
+        with s.part('foot1'):s.blob([(32,72),(38,72),(38,77),(32,77)],shoe,3,bias=-1)
+        with s.part('foot2'):s.blob([(45,74),(51,74),(52,80),(45,80)],shoe,3)
     p=[(31,44),(51,44),(53,56),(58,71),(53,76),(47,73),(42,78),(35,76),(29,78),(23,73),(28,56)]
     s.blob(p,r,9,folds=[([(33,54),(29,75)],2,1.6),([(40,56),(39,76)],2,1.6),([(48,54),(53,74)],2,1.6)]);m=s.inside(p)
     s.stroke([(24,72),(30,76),(36,74),(42,76),(48,71),(54,74),(58,70)],trim,3,clip=m)
@@ -115,49 +156,62 @@ def kilt(s,v,r,marks=LE,b=True):
             for q in[((25,63),(30,64)),((28,59),(32,61)),((31,67),(34,66)),((37,61),(41,63)),((41,67),(44,66)),((50,58),(47,60)),((54,62),(49,63))]:s.stroke(q,marks,0,clip=k)
         if b:belt(s,LE)
     else:s.blob([(28,55),(52,55),(57,64),(52,69),(46,66),(40,71),(35,66),(29,69),(24,63)],r,7,smooth=False,folds=[([(34,58),(31,67)],1.5,1.5),([(46,58),(50,67)],1.5,1.5)])
+@in_part('cape')
 def cape(s,v,r):
     if v=='f':s.blob([(31,43),(44,41),(48,60),(42,70),(38,64),(33,78),(28,70),(22,79),(20,70),(14,74),(18,58),(24,48)],r,9,smooth=False,folds=[([(33,46),(28,60),(23,76)],2,1.8),([(38,46),(36,58),(33,74)],2,1.8)])
     else:s.blob([(30,42),(51,42),(55,53),(57,64),(54,71),(50,65),(46,75),(41,67),(36,74),(32,66),(27,71),(25,62),(27,51)],r,10,smooth=False,folds=[([(35,46),(32,58),(29,69)],2.2,1.8),([(42,46),(42,58),(41,66)],2,1.6),([(48,46),(50,58),(52,68)],2.2,1.8)])
+@in_part('tail')
 def tail(s,v,r,k=1):
     if v=='f':s.limb([(33,60,2*k),(24,64,2.1*k),(16,60,2*k),(13,52,1.8*k),(17,47,1.5*k),(20,50,1)],r)
     else:s.limb([(41,60,2.1*k),(34,67,2.2*k),(23,66,2*k),(14,60,1.9*k),(11,52,1.7*k),(15,47,1.4*k),(18,50,1)],r)
+@in_part('tail')
 def brushtail(s,v,r):
     p=[(34,58,2.5),(25,61,4),(17,58,4.6),(12,50,3.4),(11,44,1)] if v=='f' else [(41,59,2.5),(33,66,4.2),(23,66,4.8),(15,59,3.8),(12,51,1)]
     s.limb(p,r);s.fur(21,50,length=4,lean=(-.6,-.5))
 def pauldron(s,q,r,b,trim=GO):
     p=s.blob(q,r,5,bias=b)
     if trim:s.stroke(q[2:5],trim,3,clip=p)
-def arm(s,pts,c,b=0):
+def arm(s,pts,c,b=0,move=((0,0),(0,0))):
+    (ex,ey),(hx,hy)=move;p0,p1,p2=pts;pts=[p0,(p1[0]+ex,p1[1]+ey,p1[2]),(p2[0]+hx,p2[1]+hy,p2[2])]
     s.limb(pts,c['sleeve'],bias=b);(x0,y0,_),(x1,y1,_)=pts[1:]
     if c.get('wide'):s.limb([(x0,y0,3),(x1+(x0-x1)*.25,y1+(y0-y1)*.25,4.3)],c['sleeve'],bias=b)
     else:s.limb([(x0,y0+.5,3),(x1+(x0-x1)*.2,y1+(y0-y1)*.2,2.6)],c['bracer'],bias=b)
     s.ell(x1,y1+1.5,2.8,2.6,c['hand'],bias=b)
 
-def figure(s,v,near,c):
-    """near: the weapon hand (always the left) is on the side closest to us."""
-    s.scale(*c.get('bulk',(1,1)));sh=c.get('shoulder')
+def figure(s,v,near,c,rig=None):
+    """near: the weapon hand (always the left) is on the side closest to us.
+    rig: a function from animate.py that says how far each part has moved."""
+    s.scale(*c.get('bulk',(1,1)));sh=c.get('shoulder');held=free=((0,0),(0,0))
+    grip=((17,53) if near else (62,47)) if v=='f' else ((63,53) if near else (18,46))   # the hand on the weapon
+    if rig:s.rig,held,free=rig(s,grip);s.A=s.rig['body']
     P=lambda q,b:pauldron(s,q,sh,b,c.get('trim',GO)) if sh else None
+    def weapon(*a):
+        with s.part('weapon'):c['weapon'](s,*a)
     if v=='f':
         if 'behind' in c:c['behind'](s,v)
         c['lower'](s,v)
-        if near:arm(s,[(51,46,3.2),(56,53,2.8),(55,59,2.3)],c,-1)
+        if near:arm(s,[(51,46,3.2),(56,53,2.8),(55,59,2.3)],c,-1,free)
         else:
-            c['weapon'](s,62,9,82,47);arm(s,[(51,46,3.2),(57,52,2.8),(61,46,2.4)],c,-1)
+            weapon(62,9,82,47);arm(s,[(51,46,3.2),(57,52,2.8),(61,46,2.4)],c,-1,held)
         P([(47,41),(54,42),(58,48),(54,51),(48,48)],-1)
-        if near:c['weapon'](s,17,11,84,53);arm(s,[(31,47,3.6),(24,55,3),(18,52,2.4)],c)
-        else:arm(s,[(31,47,3.6),(24,54,3),(26,61,2.4)],c)
+        if near:weapon(17,11,84,53);arm(s,[(31,47,3.6),(24,55,3),(18,52,2.4)],c,0,held)
+        else:arm(s,[(31,47,3.6),(24,54,3),(26,61,2.4)],c,0,free)
         P([(35,41),(27,42),(21,50),(25,54),(34,52),(37,46)],0)
     else:
-        if not near:c['weapon'](s,18,9,80,46);arm(s,[(29,46,3.2),(22,51,2.8),(18.5,45,2.4)],c,-1)
+        if not near:weapon(18,9,80,46);arm(s,[(29,46,3.2),(22,51,2.8),(18.5,45,2.4)],c,-1,held)
         c['lower'](s,v)
-        if near:arm(s,[(29,46,3.2),(24,53,2.8),(24,59,2.3)],c,-1)
+        if near:arm(s,[(29,46,3.2),(24,53,2.8),(24,59,2.3)],c,-1,free)
         if 'behind' in c:c['behind'](s,v)
         P([(34,41),(27,41),(22,47),(25,51),(33,48)],-1)
-        if not near:arm(s,[(51,47,3.6),(57,54,3),(55,61,2.4)],c)
-        else:c['weapon'](s,63,11,84,53);arm(s,[(51,47,3.6),(57,55,3),(62,52,2.4)],c)
+        if not near:arm(s,[(51,47,3.6),(57,54,3),(55,61,2.4)],c,0,free)
+        else:weapon(63,11,84,53);arm(s,[(51,47,3.6),(57,55,3),(62,52,2.4)],c,0,held)
         P([(46,41),(54,42),(60,50),(56,54),(47,52),(44,46)],0)
     if 'neck' in c:c['neck'](s,v)
-    s.scale(*c.get('head_size',(1,1)),41,45);c['head'](s,v)
+    body=s.base,s.k;s.scale(*c.get('head_size',(1,1)),41,45)
+    with s.part('head'):c['head'](s,v)
+    if rig and s.over:   # an empty hand lifted to the face goes in front of it
+        s.base,s.k=body
+        arm(s,([(51,46,3.2),(56,53,2.8),(55,59,2.3)] if near else [(31,47,3.6),(24,54,3),(26,61,2.4)]) if v=='f' else [(29,46,3.2),(24,53,2.8),(24,59,2.3)] if near else [(51,47,3.6),(57,54,3),(55,61,2.4)],c,0,free)
 def scarf(r):return lambda s,v:s.limb([(33,44,2.4),(42,46.5,2.8),(50,43,2.2)] if v=='f' else [(31,44,2.3),(41,47,2.8),(50,44,2.3)],r,bias=1)
 
 
@@ -289,6 +343,7 @@ def low_general(s,v):
 def back_general(s,v):
     if v=='f':tail(s,v,FUR);cape(s,v,RD)
     else:cape(s,v,RD);tail(s,v,FUR)
+@in_part('skirt')
 def low_monk(s,v):
     robe(s,v,CRM,SAF)
     if v=='f':
@@ -306,6 +361,7 @@ def low_pig(s,v):
         s.ell(42,54,8.6,8,PINK);s.px([(44,56)],PINK,0);s.blob([(30,43),(37,42),(35,52),(34,60),(28,57)],INK,4,bias=1);s.blob([(49,42),(52,44),(54,55),(51,59),(50,50)],INK,4)
         kl=[(28,59),(40,63),(54,58),(58,67),(50,72),(41,74),(31,73),(24,68)];s.blob(kl,CL,7,folds=[([(36,63),(34,72)],1.6,1.4),([(47,63),(49,71)],1.6,1.4)]);belt(s,RD,GO,60);s.stroke([(33,44),(48,55)],LE,3,2)
     else:s.blob([(29,42),(52,42),(56,56),(41,60),(26,56)],INK,9,bias=1,folds=[([(41,44),(41,58)],1.6,1.4)]);s.stroke([(49,43),(30,57)],LE,3,2);s.blob([(27,56),(41,59),(55,56),(58,67),(49,72),(40,73),(30,72),(24,67)],CL,7);belt(s,RD,None,57);s.limb([(42,63,1.4),(46,66,1.2),(43,68,1),(41,66,.8)],PINK,bias=1)
+@in_part('skirt')
 def low_dragon(s,v):
     robe(s,v,TEAL,PALE)
     if v=='f':
@@ -325,20 +381,25 @@ def low_wolf(s,v):
     s.stroke([(32,44),(50,57)] if v=='f' else [(50,44),(32,57)],BROWN,4,2,clip=m);kilt(s,v,BROWN,None)
     if v=='b':belt(s,LE,None)
 def naga(S,robe_=None):
+    @in_part('skirt')
     def low(s,v):
-        s.limb([(28,75,4.6),(19,76,3.6),(12,71,2.6),(11,64,1.7),(15,60,.8)],S,bias=-1);s.limb([(26,75,4.8),(34,79,5),(46,79,5),(55,75,4.8),(52,69,4.4),(40,68,4.4),(30,70,4.4)],S);s.limb([(31,69,4.8),(40,71,5.2),(49,68,5),(45,60,5.6),(41,52,6.6)],S)
+        with s.part('tail'):s.limb([(28,75,4.6),(19,76,3.6),(12,71,2.6),(11,64,1.7),(15,60,.8)],S,bias=-1)
+        s.limb([(26,75,4.8),(34,79,5),(46,79,5),(55,75,4.8),(52,69,4.4),(40,68,4.4),(30,70,4.4)],S);s.limb([(31,69,4.8),(40,71,5.2),(49,68,5),(45,60,5.6),(41,52,6.6)],S)
         if v=='f':
             for x in range(33,56,3):s.stroke([(x,78),(x,81)],S,4)
         s.blob(PL,LE,8);kilt(s,v,LE,None,b=v=='f')
         if v=='f':s.stroke([(33,45),(49,56)],GO,2,2)
     return low
+@in_part('skirt')
 def low_taoist(s,v):
     m=robe(s,v,PLUM,INK);belt(s,GREY,GO if v=='f' else None)
     if v=='f':
         for x,y in((35,60),(50,61)):s.blob([(x-1.6,y),(x+1.8,y),(x+1.8,y+10),(x-1.6,y+10)],SAF,2,smooth=False,bias=1);s.stroke([(x,y+2),(x+1,y+4),(x,y+7)],RD,2)
     else:s.ell(42,51,5.6,5.6,PALE);s.blob([(42,45.5),(47.5,50),(46,55),(42,56.5),(44,52),(41,50)],INK,3,line=False);s.px([(44,48)],PALE,4);s.px([(40,53)],INK,1)
+@in_part('skirt')
 def low_scholar(s,v):
-    s.limb([(34,72,4.4),(24,76,3.6),(15,74,2.8),(10,67,1.9),(13,61,.8)],PALE,bias=-1);robe(s,v,CRM,INK,PALE);belt(s,INK,TEAL if v=='f' else None)
+    with s.part('tail'):s.limb([(34,72,4.4),(24,76,3.6),(15,74,2.8),(10,67,1.9),(13,61,.8)],PALE,bias=-1)
+    robe(s,v,CRM,INK,PALE);belt(s,INK,TEAL if v=='f' else None)
     if v=='f':s.limb([(48,59,1),(49,66,1.4),(48,71,.8)],TEAL,bias=1)
 def low_bear(s,v):
     boots(s,v,BEAR,AR,AR);mail(s,AR,AR);kilt(s,v,PLUM,None)
@@ -358,6 +419,9 @@ CAST={
  'black_wind_demon':dict(side='enemies',size=(192,176),anchor=(96,150),bulk=(1.85,1.55),behind=lambda s,v:cape(s,v,RD),lower=low_bear,sleeve=BEAR,bracer=AR,hand=BEAR,weapon=w_glaive,shoulder=AR,neck=scarf(BEAR),head=h_bear,head_size=(1.6,1.5)),
 }
 VIEWS={'down_left':('f',True),'down_right':('f',False),'up_left':('b',True),'up_right':('b',False)}
+def start(name,view,size=None,anchor=None):
+    c=CAST[name];w,h=size or c.get('size',(96,96));x,y=anchor or c.get('anchor',(48,80))
+    return Fig(w,h,x,y-2,VIEWS[view][1])
 def draw(name,view):
-    c=CAST[name];w,h=c.get('size',(96,96));x,y=c.get('anchor',(48,80));v,left=VIEWS[view]
-    s=Fig(w,h,x,y-2,left);figure(s,v,left,c);return s.image(outline=(20,13,20),rim=(104,92,128))
+    s=start(name,view);figure(s,*VIEWS[view],CAST[name]);return finish(s)
+def finish(s):return s.image(outline=(20,13,20),rim=(104,92,128))

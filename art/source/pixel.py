@@ -86,23 +86,31 @@ class Sprite:
         if flat is not None:
             tone = np.full(mask.shape, flat)
         else:
+            curves = [(spline(pts, False, 24), amp, width) for pts, amp, width in folds or []]
+            # Only measure the area around this part: the rest of the frame can't change the result.
+            ys, xs = np.nonzero(big.any(1))[0], np.nonzero(big.any(0))[0]
+            box = [ys[0] // SS, ys[-1] // SS, xs[0] // SS, xs[-1] // SS]
+            for q, _, _ in curves:
+                box = [min(box[0], q[:, 1].min()), max(box[1], q[:, 1].max()), min(box[2], q[:, 0].min()), max(box[3], q[:, 0].max())]
+            y0, x0 = max(int(box[0]) - 6, 0), max(int(box[2]) - 6, 0)
+            y1, x1 = min(int(box[1]) + 7, self.h), min(int(box[3]) + 7, self.w)
+            part = big[y0 * SS:y1 * SS, x0 * SS:x1 * SS]
             R = round_ * SS
-            d = np.minimum(distance_transform_edt(big), R) / R
+            d = np.minimum(distance_transform_edt(part), R) / R
             z = np.sqrt(np.clip(1 - (1 - d) ** 2, 0, 1)) * R
-            for pts, amp, width in folds or []:
-                q = spline(pts, False, 24)
-                im, dr = self._blank()
-                dr.line([(x * SS, y * SS) for x, y in q], fill=255, width=1)
+            for q, amp, width in curves:
+                im = Image.new("L", part.shape[::-1], 0)
+                ImageDraw.Draw(im).line([((x - x0) * SS, (y - y0) * SS) for x, y in q], fill=255, width=1)
                 dist = distance_transform_edt(np.asarray(im) == 0) / SS
                 z = z + amp * SS * np.exp(-(dist / width) ** 2)
             z = gaussian_filter(z, SS * 0.6)
             gy, gx = np.gradient(z)
             nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
             v = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) * nz
-            num = self._reduce(np.where(big, v, 0))
-            v = num / np.maximum(self._reduce(big), 1e-6)
-            tone = np.floor((v * gain * 0.5 + 0.36) * n + bias).astype(int)
-            tone = np.clip(tone, 1, n - 1)
+            small = lambda a: a.reshape(y1 - y0, SS, x1 - x0, SS).mean(axis=(1, 3))
+            v = small(np.where(part, v, 0)) / np.maximum(small(part), 1e-6)
+            tone = np.zeros(mask.shape, int)
+            tone[y0:y1, x0:x1] = np.clip(np.floor((v * gain * 0.5 + 0.36) * n + bias).astype(int), 1, n - 1)
         if line:  # dark seam where this part sits over an earlier one
             ring = binary_dilation(mask) & ~mask & (self.rid >= 0)
             self.tone[ring] = 0
@@ -160,12 +168,17 @@ class Sprite:
         rng = np.random.default_rng(seed)
         m = self.last if clip is None else clip
         ys, xs = np.nonzero(m)
-        for i in rng.integers(0, len(xs), count):
-            dv = int(rng.choice(delta))
-            for k in range(int(rng.integers(2, length + 1))):
-                x, y = int(xs[i] + lean[0] * k), int(ys[i] + lean[1] * k)
+        hairs = [(xs[i], ys[i], int(rng.choice(delta)), int(rng.integers(2, length + 1)))
+                 for i in (rng.integers(0, len(xs), count) if len(xs) else [])]
+        for hx, hy, dv, reach in self._hairs(hairs):
+            for k in range(reach):
+                x, y = int(hx + lean[0] * k), int(hy + lean[1] * k)
                 if 0 <= x < self.w and 0 <= y < self.h and m[y, x]:
                     self.tone[y, x] += dv
+
+    def _hairs(self, hairs):
+        """Where each stroke of fur starts. Animation overrides this so fur moves with the body."""
+        return hairs
 
     # ---- output ------------------------------------------------------------
     def image(self, outline=OUTLINE, rim=None):
