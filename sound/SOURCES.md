@@ -41,7 +41,7 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/abilities/chant.mp3` | River Chant | Boatmen pulling together: a call, an answer, and a deep, heavy stamp on every stroke. |
 | `sfx/abilities/thunder.mp3` | Thunder of Heaven | The Duke of Thunder beats his drums, and three bolts fall. |
 | `sfx/abilities/mercy.mp3` | Guanyin's Mercy | A great bell and drum open the sky, court bells pour down, and a choir climbs until it fills the cave. |
-| `sfx/abilities/march.mp3` | Army of the Heavenly River | War drums and a low horn that growls and bends. Then spears whistle down and stick in the dirt, their shafts shaking. |
+| `sfx/abilities/march.mp3` | Army of the Heavenly River | War drums and a low horn that growls and bends. Then wooden spears rain down: a knock of the shaft, a thud into dirt, and a rattle as it settles. |
 | `sfx/abilities/flood.mp3` | The Dragon King's Flood | A huge, growling war gong, the Dragon King's roar, and under them the low rumble of the wave as it builds and breaks. |
 | `sfx/abilities/curtain.mp3` | The Jade Emperor's Curtain | A drum roll, a war gong and a horn fanfare. Then a wall of jade beads crashes down and locks shut with a choir. |
 

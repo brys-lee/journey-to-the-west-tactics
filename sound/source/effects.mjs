@@ -247,19 +247,21 @@ export const ABILITIES = {
     [choir([50, 57, 62, 65], 1.3, line([0, 0], [0.4, 0.8], [0.8, 0.8], [1.3, 0]), 120), 0.25, 0.7], [choir([50, 57, 62, 69, 74, 77, 81], 2.1, line([0, 0], [0.35, 0.75], [0.95, 1], [1.4, 0.8], [2.1, 0]), 130), 0.95, 1.25],
     [sheng([62, 69, 74, 81], 2, line([0, 0], [0.6, 1], [1.2, 0.8], [2, 0])), 1, 0.35], [cymbals(0.3), 1.45, 0.16], [stomp(1.2, 44), 1.45, 0.65], [bronze(50, 1.8), 1.45, 0.5],
   ]), { wet: 0.5, tail: 2.2, dark: 0.3 }),
-  // War drums, a low horn that growls and bends, and sharpened spears whistling down to stick in the dirt.
+  // War drums, a low horn that growls and bends, and wooden spears raining down to stick in the dirt.
   march: () => {
     const growl = drift(26, 128), horn = (n, seconds) => tone(seconds, (t) => hz(n) * line([0, 0.87], [0.22, 1], [seconds * 0.7, 1], [seconds, 0.9])(t) * (0.988 + 0.024 * growl(t)), 1, 'saw');
     const blow = (seconds) => { const all = mix(seconds, [[horn(26, seconds), 0, 0.8], [horn(38, seconds), 0, 1], [horn(38.18, seconds), 0, 0.8], [horn(45, seconds), 0, 0.5], [horn(50.12, seconds), 0, 0.35]]); return level(gain(drive(level(filter(all, 'low', line([0, 180], [seconds * 0.35, 1500], [seconds * 0.7, 1100], [seconds, 220]), 1.2)), 3), (t) => line([0, 0], [0.12, 0.8], [seconds * 0.4, 1], [seconds * 0.75, 0.8], [seconds, 0])(t) * (0.7 + 0.3 * Math.sin(6.2832 * 27 * t)))); };
-    // A thin whistle of steel, a thud, a spray of soil, and the shaft left shaking.
-    const spear = (i) => { const f = 150 + (i % 5) * 16; return mix(0.55, [
-      [air(0.17, line([0, 7600], [0.17, 3000]), line([0, 0], [0.12, 0.7], [0.165, 1], [0.17, 0]), 7, 130 + i), 0, 1.5], [gain(metal(3100 + (i % 4) * 260, 0.1), line([0, 0], [0.05, 1], [0.1, 0])), 0.06, 0.16],
-      [boom(230, 78, 0.045, 150 + i), 0.165, 1.1], [gain(filter(noise(0.2, 1, 170 + i), 'low', (t) => 2600 * Math.exp(-t * 26) + 260), hit(0.001, 0.035)), 0.165, 1.5],
-      [gain(crackle(0.22, 14, 190 + i, (t) => Math.exp(-t * 14)), 1), 0.18, 0.4], [tone(0.34, f, (t) => Math.exp(-t * 11) * (0.5 + 0.5 * Math.sin(6.2832 * 31 * t)), 'tri'), 0.17, 0.4],
+    // A soft rush of air with no note in it, the knock of a wooden shaft, a thud and a spray of soil, then the shaft rattling to a stop.
+    const wood = (f, loud) => mix(0.3, [[knock(f, 0.032), 0, loud], [knock(f * 2.57, 0.016), 0, loud * 0.6], [knock(f * 4.9, 0.006), 0, loud * 0.35]]);
+    const spear = (i) => { const f = 205 + (i * 37) % 90; return mix(0.6, [
+      [gain(filter(filter(noise(0.17, 1, 130 + i), 'low', 1500), 'high', 350), line([0, 0], [0.13, 0.6], [0.165, 1], [0.17, 0])), 0, 0.55],
+      [wood(f, 1), 0.165, 1.25], [gain(filter(noise(0.02, 1, 150 + i), 'band', 1900, 0.8), hit(0.0005, 0.004)), 0.165, 0.9],
+      [tone(0.2, 72, hit(0.002, 0.045)), 0.165, 1], [gain(filter(noise(0.25, 1, 170 + i), 'low', 620), hit(0.002, 0.045)), 0.167, 2.2], [crackle(0.2, 9, 190 + i, (t) => Math.exp(-t * 16)), 0.19, 0.22],
+      ...[0.05, 0.092, 0.13, 0.165, 0.197].map((t, k) => [wood(f * (k % 2 ? 1.06 : 0.97), 1), 0.165 + t, 0.34 * 0.68 ** k]),
     ]); };
     return cave(mix(2.8, [
-      ...[0, 0.12, 0.24, 0.35, 0.47].map((t, i) => [stomp(0.45, i % 2 ? 60 : 46), t, i % 2 ? 0.45 : 0.85]), ...[0.83, 1.07, 1.31].map((t) => [stomp(0.4, 46), t, 0.5]), [stomp(1.2, 38), 1.55, 1.1], [warGong(1.3, 69), 1.55, 0.55],
-      [blow(1.6), 0.02, 1.25], ...Array.from({ length: 13 }, (_, i) => [spear(i), 0.42 + i * 0.075 + (i % 3) * 0.012, 0.95]),
+      ...[0, 0.12, 0.24, 0.35, 0.47].map((t, i) => [stomp(0.45, i % 2 ? 60 : 46), t, i % 2 ? 0.45 : 0.85]), ...[0.83, 1.07, 1.31].map((t) => [stomp(0.4, 46), t, 0.5]), [stomp(1.2, 38), 1.55, 1.1], [warGong(1.24, 69), 1.55, 0.55],
+      [blow(1.6), 0.02, 1.25], ...Array.from({ length: 13 }, (_, i) => [spear(i), 0.42 + i * 0.075 + (i * 7 % 5) * 0.011, 0.75 + (i * 3 % 4) * 0.1]),
     ]), { wet: 0.2, tail: 1 });
   },
   // A war gong like a threat, the Dragon King's roar, and under it the low rumble of a wave as tall as a mountain.
