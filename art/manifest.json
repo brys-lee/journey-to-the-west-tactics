@@ -44,6 +44,12 @@
             "down_right": "characters/heroes/monkey_king/sheets/somersault_down_right.png",
             "up_left": "characters/heroes/monkey_king/sheets/somersault_up_left.png",
             "up_right": "characters/heroes/monkey_king/sheets/somersault_up_right.png"
+          },
+          "sixarms": {
+            "down_left": "characters/heroes/monkey_king/sheets/sixarms_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sixarms_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sixarms_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sixarms_up_right.png"
           }
         }
       }
@@ -80,7 +86,14 @@
           "up_left": "characters/heroes/tripitaka/sheets/up_left.png",
           "up_right": "characters/heroes/tripitaka/sheets/up_right.png"
         },
-        "moves": {}
+        "moves": {
+          "mantra": {
+            "down_left": "characters/heroes/tripitaka/sheets/mantra_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/mantra_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/mantra_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/mantra_up_right.png"
+          }
+        }
       }
     },
     "pigsy": {
@@ -121,6 +134,12 @@
             "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
             "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
             "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          },
+          "feast": {
+            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
           }
         }
       }
@@ -157,7 +176,20 @@
           "up_left": "characters/heroes/white_dragon_horse/sheets/up_left.png",
           "up_right": "characters/heroes/white_dragon_horse/sheets/up_right.png"
         },
-        "moves": {}
+        "moves": {
+          "current": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/current_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/current_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/current_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/current_up_right.png"
+          },
+          "tidalwave": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_right.png"
+          }
+        }
       }
     },
     "sandy": {
@@ -192,7 +224,14 @@
           "up_left": "characters/heroes/sandy/sheets/up_left.png",
           "up_right": "characters/heroes/sandy/sheets/up_right.png"
         },
-        "moves": {}
+        "moves": {
+          "skullstorm": {
+            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
+          }
+        }
       }
     },
     "wolf_demon": {
@@ -472,6 +511,19 @@
       "kind": "floor",
       "lift": 0
     },
+    "cave_bridge": {
+      "file": "tiles/cave_bridge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
     "cave_rubble": {
       "file": "tiles/cave_rubble.png",
       "size": [
@@ -511,6 +563,19 @@
       "kind": "water",
       "lift": 0
     },
+    "cave_lava": {
+      "file": "tiles/cave_lava.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
     "cave_wind_vent": {
       "file": "tiles/cave_wind_vent.png",
       "size": [
@@ -539,6 +604,45 @@
     }
   },
   "props": {
+    "chest": {
+      "file": "props/chest.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "pouch": {
+      "file": "props/pouch.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "loot",
+      "lift": 0
+    },
+    "cave_lava_glow": {
+      "file": "props/cave_lava_glow.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
     "cave_wind": {
       "file": "props/cave_wind.png",
       "size": [
@@ -957,6 +1061,84 @@
       "rate": 11,
       "under": true
     },
+    "current": {
+      "file": "effects/abilities/current.png",
+      "size": [
+        112,
+        152
+      ],
+      "anchor": [
+        56,
+        116
+      ],
+      "rate": 9,
+      "under": false
+    },
+    "sixarms": {
+      "file": "effects/abilities/sixarms.png",
+      "size": [
+        192,
+        176
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "rate": 13,
+      "under": false
+    },
+    "mantra": {
+      "file": "effects/abilities/mantra.png",
+      "size": [
+        288,
+        208
+      ],
+      "anchor": [
+        144,
+        116
+      ],
+      "rate": 8,
+      "under": true
+    },
+    "feast": {
+      "file": "effects/abilities/feast.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        108
+      ],
+      "rate": 8,
+      "under": false
+    },
+    "tidalwave": {
+      "file": "effects/abilities/tidalwave.png",
+      "size": [
+        288,
+        224
+      ],
+      "anchor": [
+        144,
+        128
+      ],
+      "rate": 10,
+      "under": false
+    },
+    "skullstorm": {
+      "file": "effects/abilities/skullstorm.png",
+      "size": [
+        128,
+        144
+      ],
+      "anchor": [
+        64,
+        96
+      ],
+      "rate": 11,
+      "under": false
+    },
     "rest": {
       "file": "effects/abilities/rest.png",
       "size": [
@@ -1090,6 +1272,42 @@
       "anchor": [
         36,
         24
+      ],
+      "rate": 12
+    },
+    "current": {
+      "file": "effects/projectiles/current.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "tidalwave": {
+      "file": "effects/projectiles/tidalwave.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        36,
+        24
+      ],
+      "rate": 12
+    },
+    "skullstorm": {
+      "file": "effects/projectiles/skullstorm.png",
+      "size": [
+        128,
+        64
+      ],
+      "anchor": [
+        84,
+        32
       ],
       "rate": 12
     }
@@ -1290,7 +1508,13 @@
       "defeat": 8,
       "sweep": 12,
       "somersault": 12,
-      "charge": 11
+      "charge": 11,
+      "current": 10,
+      "sixarms": 9,
+      "mantra": 7,
+      "feast": 7,
+      "tidalwave": 10,
+      "skullstorm": 11
     },
     "loops": [
       "idle",

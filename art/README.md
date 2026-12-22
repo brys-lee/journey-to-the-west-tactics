@@ -37,7 +37,7 @@ Every sheet has 6 frames across. `manifest.json` lists each one with its frame s
 **Characters.** A character's `sheets` entry has a sheet for each direction under `views`, with 6 rows: idle, move, attack, ability, hurt and defeat. Idle and move loop. Blows and spells land on frame 4, and the last defeat frame can be held.
 
 - Frames are larger than the standing pictures, so a swung staff isn't cut off: 192 x 144 with the anchor at 96, 108, or 352 x 256 with the anchor at 176, 200 for the Black Wind Demon. Read `size` and `anchor` from `sheets`, not from the character.
-- Three abilities have a movement of their own, under `moves`: `sweep` and `somersault` for Monkey King, and `charge` for Pigsy. Play these in place of the attack or ability row.
+- Nine abilities have a movement of their own, under `moves`: `sweep`, `somersault` and `sixarms` for Monkey King, `mantra` for Tripitaka, `charge` and `feast` for Pigsy, `current` and `tidalwave` for White Dragon Horse, and `skullstorm` for Sandy. Play these in place of the attack or ability row.
 
 **Abilities.** `effects` has one strip for each ability, plus `rest` and `fortify`. Play it once with its anchor on the centre of the target hex, or of the user's own hex for abilities that hit all around them, when the blow lands. Draw the ones marked `under` beneath the characters, and the rest on top.
 
@@ -66,6 +66,22 @@ Draw in two passes, or floor tiles will cut off the feet of units behind them:
 
 1. All ground tiles, from the smallest `y` to the largest.
 2. Props and units together, from the smallest `y` to the largest. On the same hex, draw the prop first.
+
+The cave is the Burning Temple: scorched paving, lava, ash and fire. `previews/burning_temple.png` is the picture it follows. Some files keep the names the game already loads, so they don't always match what they show:
+
+| File | What it shows |
+| --- | --- |
+| `cave_water_1`, `cave_water_2` | The lava stream, bright from edge to edge. Nobody can cross it |
+| `cave_lava`, `cave_lava_glow` | A bed of black coals with low flames. It can be walked on, and burns whoever stops there |
+| `cave_moss` | A pale lotus alive in the ash, on the hex that heals |
+| `cave_brazier` | A stone lantern |
+| `cave_pillar` | A burning temple pillar |
+| `cave_furnace` | The Black Wind Demon's furnace, a bronze beast |
+| `chest`, `pouch` | Treasure, and what a beaten demon drops |
+
+Only ground that hurts glows orange: the cracked floor is safe, so its cracks are dark.
+
+`source/temple.py` draws these and the rest of the temple's ground.
 
 `kind` in the manifest is a suggestion for the rules: floor, rough, water, hazard, high, pit or blocked. A unit on `cave_ledge` is drawn 16 pixels higher (`lift`). `cave_wind` goes on top of `cave_wind_vent`.
 

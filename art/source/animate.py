@@ -10,6 +10,7 @@ the same units as cast.py and always as if the character faces right: +x is forw
     step  (far foot x, y, near foot x, y)    hem   the bottom of a robe
     cape  tail    how far the loose end swings   smear degrees of blur behind the weapon
     flat  point the weapon along the ground instead, at this many degrees (0 is right, 90 is towards us)
+    many  how far the extra heads and arms have grown (0 to 1)       food  (x, y, bites) of a bun being eaten
     over  draw the empty hand in front of the head            view  face another way for this frame
 """
 import functools
@@ -22,7 +23,8 @@ import cast
 
 FRAMES = 6
 ROWS = ["idle", "move", "attack", "ability", "hurt", "defeat"]
-RATES = {"idle": 6, "move": 10, "attack": 12, "ability": 10, "hurt": 12, "defeat": 8, "sweep": 12, "somersault": 12, "charge": 11}
+RATES = {"idle": 6, "move": 10, "attack": 12, "ability": 10, "hurt": 12, "defeat": 8, "sweep": 12, "somersault": 12, "charge": 11,
+         "current": 10, "sixarms": 9, "mantra": 7, "feast": 7, "tidalwave": 10, "skullstorm": 11}
 LANDS = 4  # the frame, counting from 1, on which blows and spells land
 FRAME, ANCHOR = (192, 144), (96, 108)
 BIG_FRAME, BIG_ANCHOR = (352, 256), (176, 200)
@@ -152,6 +154,7 @@ def draw(name, view, pose):
     s, smears = cast.start(name, view, *frame(name)), []
     s.rest = fur(name, view)
     s.over = pose.get("over", False)
+    s.many, s.food = pose.get("many", 0), pose.get("food")
     cast.figure(s, v, near, cast.CAST[name], rigged(pose, v, smears))
     im = cast.finish(s)
     if "whirl" in pose:
@@ -430,13 +433,69 @@ def furrow(name, v, near):
     return p
 
 
+def six_arms(name, v, near):
+    """Three Heads, Six Arms: he hunches, bursts open, and strikes every way at once."""
+    return [
+        dict(up=(0, 4, 8), head=(0, 1, 6), hand=(-2, 1), arm=(-8, 0), free=(3, -1), step=(1, 0, -1, 0), tail=-6),
+        dict(up=(0, 6, 11), head=(0, 2, 9), many=.25, hand=(-3, 1), arm=(-14, 0), free=(5, -3), step=(2, 0, -2, 0), tail=-12, cape=-3),
+        dict(go=(0, -4, 0), up=(0, -1, -4), head=(0, -1, -6), many=.75, hand=(1, -7), arm=(-10, 0), free=(-2, -8), step=(3, 2, -3, 2), tail=12, cape=9),
+        dict(go=(0, -2, 0), up=(0, 0, 0), head=(0, 0, 0), many=1, hand=(2, -4), arm=(18, 0), free=(-5, -5), step=(4, 1, -4, 1), tail=20, cape=14),
+        dict(up=(0, 1, 2), many=1, hand=(2, -3), arm=(24, 0), free=(-5, -4), step=(4, 0, -4, 0), tail=14, cape=9),
+        dict(up=(0, 1, 1), many=.55, hand=(1, -1), arm=(10, 0), free=(-2, -2), step=(2, 0, -2, 0), tail=6, cape=4),
+    ]
+
+
+def pray(name, v, near):
+    """Mantra of Mercy: he rises off the ground with one palm raised."""
+    far = near == (v == "f")
+    palm = (-2, -10) if far else (13, -11)
+    lift = (0, -1, -5, -8, -7, -3)
+    out = []
+    for i, k in enumerate((.3, .8, 1, 1, 1, .5)):
+        out.append(dict(go=(0, lift[i], 0), up=(0, 0, (2, 3, 0, -2, -2, 0)[i]), head=(0, (1, 2, 1, -1, -1, 0)[i], (4, 7, 3, -5, -4, 0)[i]),
+                        free=(palm[0] * k, palm[1] * k), over=i in (1, 2, 3, 4), hand=(0, (0, 0, -2, -4, -3, -1)[i]), hem=(0, 1, 3, 4, 2, 1)[i], cape=(0, 1, 4, 6, 4, 1)[i]))
+    return out
+
+
+def eat(name, v, near):
+    """Feast: a steamed bun, gone in three bites."""
+    far = near == (v == "f")
+    start = (55, 59) if v == "f" and far else (26, 61) if v == "f" else (55, 61) if far else (24, 59)
+    hidden = v == "b" and not far  # seen from behind, that arm passes in front of him
+    mouth = (54, 41) if v == "f" else (59, 40)
+    out = []
+    for i, (k, bites) in enumerate(((.25, 0), (1, 0), (.75, 1), (1, 1), (.75, 2), (.2, 3))):
+        x, y = (mouth[0] - start[0]) * k, (mouth[1] - start[1]) * k
+        chew = i in (1, 3)
+        p = dict(up=(0, 1 if chew else 0, 4 if chew else -2), head=(1 if chew else 0, 1 if chew else 0, 6 if chew else (-8 if i == 5 else -2)), free=(12 * k, -12 * k) if hidden else (x, y), over=not hidden,
+                 big=(1.05, 1) if i == 5 else (1, 1))
+        if bites < 3 and not (hidden and i == 0):
+            p["food"] = (mouth[0] + 1, mouth[1] - 1, bites) if hidden else (start[0] + x + 1, start[1] + y - 4, bites)
+        out.append(p)
+    return out
+
+
+def heave(name, v, near):
+    """Tidal Wave: the staff scoops low, then hauls the river up and over."""
+    e = 58 if v == "f" else 44
+    out = (14, -10) if (v == "f") == near else (7, -9)
+    return [
+        dict(up=(1, 2, 6), hand=(0, 3), arm=(-14, 0), free=(2, 1), hem=1),
+        dict(go=lunge(v, -3), up=(-1, 5, -12), hand=(-4, 4), arm=(-42, 0), free=(5, 1), head=(0, 1, 6), step=(3, 0, -2, 0), hem=3, cape=-3),
+        dict(go=(0, -5, 0), up=(0, -2, -6), hand=(0, -14), arm=(-8, 0), free=(5, -20), head=(0, -1, -8), step=(1, 2, -1, 2), hem=4, cape=5, smear=34),
+        dict(go=lunge(v, 6), up=(3, 3, 14), hand=out, arm=(e, 0), free=(-6, -7), head=(1, 1, -7), step=(4, 1, -6, 0), hem=-7, cape=10, smear=62),
+        dict(go=lunge(v, 6), up=(3, 3, 12), hand=out, arm=(e + 3, 0), free=(-6, -6), head=(1, 1, -5), step=(4, 1, -6, 0), hem=-5, cape=6),
+        dict(go=lunge(v, 2), up=(1, 1, 4), hand=(3, -3), arm=(e * .4, 0), free=(-2, -2), step=(1, 0, -2, 0), hem=-2, cape=2),
+    ]
+
+
 # Which motion each character uses for the attack and ability rows, and any extra moves of their own.
 MOTION = {
-    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck),
-    "tripitaka": dict(attack=point, ability=raise_up),
-    "pigsy": dict(attack=chop, ability=boast, charge=furrow),
-    "white_dragon_horse": dict(attack=point, ability=raise_up),
-    "sandy": dict(attack=chop, ability=raise_up),
+    "monkey_king": dict(attack=chop, ability=pluck, sweep=spin, somersault=tuck, sixarms=six_arms),
+    "tripitaka": dict(attack=point, ability=raise_up, mantra=pray),
+    "pigsy": dict(attack=chop, ability=boast, charge=furrow, feast=eat),
+    "white_dragon_horse": dict(attack=point, ability=raise_up, current=coil, tidalwave=heave),
+    "sandy": dict(attack=chop, ability=raise_up, skullstorm=throw),
     "wolf_demon": dict(attack=bite, ability=raise_up),
     "snake_demon": dict(attack=spit, ability=raise_up),
     "grey_wolf_taoist": dict(attack=throw, ability=raise_up),
