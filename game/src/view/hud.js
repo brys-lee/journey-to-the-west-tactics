@@ -98,7 +98,10 @@ export class Hud {
     const u = battle.active;
     const statuses = statusLine(u);
     const left = battle.moved || u.status.bind ? 'act' : 'move, then act';
+    const face = el('canvas', { width: 160, height: 160 });
+    drawFace(this.board, face, u.art, true);
     $('#active').replaceChildren(
+      face,
       el('h2', {}, u.name, el('small', { textContent: u.role })),
       healthBar(u),
       el('p', { textContent: healthText(u) }),

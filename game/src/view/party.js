@@ -55,8 +55,8 @@ export class Party {
     const scroll = this.root.querySelector('.sheet')?.scrollTop ?? 0;
     const focus = document.activeElement?.dataset?.key;
     const tabs = this.heroes.map((h) => {
-      const face = el('canvas', { width: 48, height: 48 });
-      drawFace(this.board, face, h.art);
+      const face = el('canvas', { width: 128, height: 128 });
+      drawFace(this.board, face, h.art, true);
       const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.render(); } },
         face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' })));
       b.dataset.key = `tab-${h.id}`;
@@ -112,8 +112,8 @@ export class Party {
   }
 
   web(u) {
-    const face = el('canvas', { width: 96, height: 96 });
-    drawFace(this.board, face, u.art);
+    const face = el('canvas', { width: 192, height: 192 });
+    drawFace(this.board, face, u.art, true);
     const info = el('div', { className: 'info' });
     const show = (s) => {
       this.shown = s.id;

@@ -128,13 +128,16 @@ export function hexArt(scene, { c, r }, throne) {
   return { ground: pick(names, 'floor'), prop: PROPS[ch] && pick(PROPS[ch], 'rock') };
 }
 
-// A face for the turn order (cut from the unit) or for dialogue (the portrait, if there is one).
+// A face for the turn order (cut from the unit), or the portrait where there is one and it's asked for.
 export function drawFace(scene, canvas, art, portrait = false) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, canvas.width, canvas.height);
   if (portrait && scene.textures.exists(`portrait-${art}`)) {
     const img = scene.textures.get(`portrait-${art}`).getSourceImage();
+    // Portraits are painted, not pixel art, so they shrink smoothly.
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, img.width, img.height, 0, 0, canvas.width, canvas.height);
     return;
   }

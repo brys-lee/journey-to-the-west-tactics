@@ -72,7 +72,7 @@ export function drawWeb(battle, u, { editable, face, fresh, on }) {
     const d = 89 * Math.sqrt((i + 0.5) / 90);
     stars.append(shape('circle', { cx: (Math.cos(a) * d).toFixed(1), cy: (Math.sin(a) * d).toFixed(1), r: 0.18 + ((i * 7) % 5) * 0.09, style: `animation-delay:${(i * 0.37) % 4}s` }));
   }
-  svg.append(stars, ...[27, 50, 70].map((r) => shape('circle', { r, class: 'orbit' })), shape('polygon', { points: points(8, 17, 13), class: 'orbit spin' }));
+  svg.append(stars, ...[27, 50, 70].map((r) => shape('circle', { r, class: 'orbit' })), shape('polygon', { points: points(8, 20, 15.5), class: 'orbit spin' }));
 
   // The names of the paths, out past the masteries.
   for (let p = 0; p < 4; p++) {
@@ -107,7 +107,7 @@ export function drawWeb(battle, u, { editable, face, fresh, on }) {
     }
   }
 
-  svg.append(shape('circle', { r: 11, class: 'core' }), shape('image', { href: face, x: -9, y: -9, width: 18, height: 18, class: 'face' }));
+  svg.append(shape('circle', { r: 13, class: 'core' }), shape('image', { href: face, x: -12, y: -12, width: 24, height: 24, 'clip-path': 'circle(11.5px at 12px 12px)', class: 'face' }));
 
   for (const s of skills) {
     const why = battle.notYet(u, s.id);
