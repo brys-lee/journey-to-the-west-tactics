@@ -117,7 +117,7 @@ def golden_staff(s):
 
 @item
 def nine_ring_staff(s):
-    with s.placed(38, -2, 3, .85):
+    with s.placed(38, -2, 2, .83):
         s.bar(24, 20, 24, 52, 1.8, SAF)
         s.limb([(24, 21, 1.9), (15, 13, 1.9), (16, 3, 1.9), (24, -3, 2.1), (32, 3, 1.9), (33, 13, 1.9), (24, 21, 1.9)], GO)
         s.bar(24, -4, 24, -8, 1.6, GO, bias=1)
@@ -738,6 +738,22 @@ def thunder_gauntlets(s):
             s.stroke([a, b], CY, 1, glow=True)
 
 
+@item
+def palm_wraps(s):
+    m = glove(s, SAF, RD, HUM)
+    lines(s, [[(12, y + 3), (35, y - 3)] for y in range(20, 40, 4)], SAF, 1)
+    for x, y in ((14.5, 17), (20, 13), (25.5, 13), (30.5, 16)):
+        s.bar(x - 2, y, x + 2, y, 1.4, SAF)
+    s.stroke([(15, 35), (33, 35)], GO, 4)
+    s.stroke([(14, 43), (34, 43)], GO, 4)
+    s.ell(23, 28, 6, 5.5, GO, bias=1)  # the wheel in the Buddha's palm
+    s.ell(23, 28, 4, 3.6, RD, flat=1, line=False)
+    for a in range(0, 180, 45):
+        c, d = 4 * math.cos(math.radians(a)), 4 * math.sin(math.radians(a))
+        s.stroke([(23 - c, 28 - d), (23 + c, 28 + d)], GO, 4, clip=m)
+    s.gem(23, 28, 1.6, 1.6, GOLD_GLOW)
+
+
 # ---- belts -----------------------------------------------------------------------------------------
 def strap(s, r, w=3.4, back=True, **k):
     """A belt lying in a loop, buckle to the front."""
@@ -825,6 +841,21 @@ def jade_belt(s):
     s.box(19, 28, 29, 37, JADE, 5, bias=1)
     s.stroke([(21, 35), (22, 31), (26, 33), (27, 29)], GO, 4)
     s.px([(20, 29), (21, 29), (20, 30)], JADE, 5)
+
+
+@item
+def ferry_girdle(s):
+    s.hoop(24, 19, 18, 8, 2.4, BLU, 180, 360, bias=-1)
+    m = s.hoop(24, 21, 18, 10, 3.4, BLU, 0, 180, bias=1)
+    for x in range(4, 48, 5):
+        s.stroke([(x, 34), (x + 5, 18)], CRM, 3, clip=m)
+    for x0, x1, y in ((20, 13, 42), (28, 35, 40)):  # two ends, weighted with cork
+        s.limb([(24, 32, 1.8), (x0, 36, 1.8), (x1, y - 4, 1.6)], CRM)
+        s.box(x1 - 3, y - 4, x1 + 3, y + 3, WOOD, 3, bias=1)
+        s.stroke([(x1 - 3, y), (x1 + 2, y)], RD, 3)
+    s.hoop(20.5, 30, 4, 3.4, 1.7, CRM, bias=1)  # a reef knot
+    s.hoop(27.5, 31, 4, 3.4, 1.7, CRM, bias=1)
+    s.stroke([(22, 29), (26, 32)], CRM, 5)
 
 
 # ---- rings -----------------------------------------------------------------------------------------
@@ -1109,6 +1140,21 @@ def wind_fire_wheels(s):
         s.ell(x, y, 2.4, 2.4, GO, bias=1 + b)
 
 
+@item
+def road_boots(s):
+    s.at = (0, 0, 0, .92)
+
+    def worn(x, y, m):
+        for yy in (17, 22, 27):  # cloth wound round the shin
+            s.stroke([(10 + x, yy + y + 2), (21 + x, yy + y - 1)], CRM, 1, clip=m)
+        s.blob([(24 + x, 31 + y), (30 + x, 33 + y), (30 + x, 38 + y), (24 + x, 38 + y)], SAF, 2, smooth=False, bias=1)
+        for dx, dy in ((24, 32), (27, 32), (30, 35), (24, 36), (27, 38)):
+            s.px([(dx + x, dy + y)], LE, 0)
+        for i, r in enumerate((STRAW, LE, RD)):  # sole on sole on sole
+            s.bar(10 + x, 41 + y + i * 1.8, 33 + x, 41 + y + i * 1.8, 1, r, bias=1)
+    boots(s, BROWN, worn, cuff=CRM)
+
+
 # ---- life and spirit flasks ------------------------------------------------------------------------
 @item
 def elixir_gourd(s):
@@ -1214,6 +1260,52 @@ def thunder_flask(s):
     s.stroke([(27, 27), (32, 34)], VI, 1, glow=True)
     s.limb([(18, 11, 1.2), (24, 13, 1.4), (30, 11, 1.2)], AR, bias=1)
     s.limb([(30, 11, 1), (37, 14, 1), (34, 22, 1)], AR, bias=1)
+
+
+@item
+def tortoise_wine(s):
+    s.at = (0, -1, 0, .94)
+    s.bar(24, 5, 24, 10, 2.8, WOOD, bias=1)
+    for x0, y0, x1, y1 in ((15, 40, 11, 45), (33, 40, 37, 45)):
+        s.bar(x0, y0, x1, y1, 2.4, LEAF, bias=1)
+    s.limb([(36, 24, 2.4), (41, 20, 2.8), (43, 18, 2.6)], LEAF, bias=1)  # its head, out for a look
+    s.px([(43, 17)], INK, 0)
+    s.box(20, 11, 28, 18, SNK, 3, bias=1)
+    s.blob(even((29, 16), (37, 23), (39, 33), (34, 42), (24, 44)), SNK, 12, bias=1)
+    m = s.last
+    hexagon = [(24, 22), (30, 26), (30, 34), (24, 38), (18, 34), (18, 26), (24, 22)]
+    for a, b in zip(hexagon, hexagon[1:]):
+        s.stroke([a, b], SNK, 0, clip=m)
+        s.stroke([a, (24 + (a[0] - 24) * 2.4, 30 + (a[1] - 30) * 2.4)], SNK, 0, clip=m)
+    s.limb([(19, 13, 1.1), (24, 14, 1.3), (29, 13, 1.1)], RD, bias=1)
+
+
+@item
+def dragonwell_flask(s):
+    s.bar(24, 4, 24, 9, 2.6, GO, bias=1)
+    s.blob(even((27, 9), (27, 15), (36, 23), (37, 34), (32, 43), (24, 44)), TEAL, 12, bias=1)
+    s.blob(even((25, 21), (32, 25), (34, 33), (30, 40), (24, 41)), CY, 5, flat=0, line=False)
+    s.limb([(17, 38, 1), (24, 39, 2), (31, 35, 2.2), (29, 29, 2), (22, 30, 1.8), (18, 26, 1.8)], GO, bias=1)  # who lives in the well
+    s.ell(19, 25, 3, 2.4, GO, bias=1)
+    s.stroke([(21, 22), (24, 20)], GO, 4)
+    s.px([(18, 25)], EM, 1, glow=True)
+    s.px([(28, 25), (30, 24), (15, 33), (22, 35)], CY, 2, glow=True)
+    s.bar(20, 14, 28, 14, 1.5, GO, bias=1)
+    s.stroke([(13, 29), (14, 25), (17, 22)], TEAL, 5)
+
+
+@item
+def morning_dew(s):
+    s.limb([(24, 7, 1), (17, 8, 2.6), (10, 13, .5)], LEAF, bias=1)
+    s.limb([(24, 7, 1), (31, 6, 2.6), (39, 10, .5)], LEAF, bias=1)
+    s.bar(24, 7, 24, 10, 2.4, WOOD, bias=1)
+    s.blob(even((27, 11), (28, 18), (35, 29), (35, 38), (30, 44), (24, 45)), PALE, 6, bias=-1)
+    s.blob(even((25, 28), (31, 30), (33, 37), (29, 42), (24, 43)), SKY, 8, bias=1, line=False)
+    s.stroke([(15, 30), (20, 31), (27, 29), (33, 30)], SKY, 5)
+    s.stroke([(16, 27), (18, 22), (20, 19)], PALE, 5)
+    for x, y in ((39, 14), (21, 37), (28, 35)):
+        s.limb([(x, y - 3, .4), (x, y, 1.7)], CY, flat=1)
+        s.px([(x - 1, y)], CY, 2, glow=True)
 
 
 # ---- charms ----------------------------------------------------------------------------------------
@@ -1409,6 +1501,155 @@ def merit(s):
         s.blob([(24, 35), (24 + 11 * d, 25), (24 + 9 * d, 12), (24 + 2 * d, 20)], GO, 5, bias=1)
     s.blob([(24, 8), (30, 20), (24, 35), (18, 20)], GO, 5, bias=1)
     s.limb([(12, 35, 1.6), (24, 38, 2.4), (36, 35, 1.6)], RD, bias=1)
+
+
+@find
+def tea(s):
+    for x in (18, 24, 30):  # steam
+        s.stroke([(x, 15), (x - 2, 12), (x + 1, 8), (x - 1, 4)], PALE, 4)
+    s.ell(24, 40, 14, 3.6, WOOD, bias=1)
+    s.blob([(10, 21), (38, 21), (36, 32), (30, 39), (18, 39), (12, 32)], JADE, 11, smooth=False, bias=1)
+    s.ell(24, 21, 14.5, 5, JADE, bias=2, round=3)
+    s.ell(24, 21.5, 11.5, 3.2, LEAF, flat=3)
+    s.limb([(20, 22, .5), (24, 21, 1.2), (28, 21, .4)], LEAF, flat=1, line=False)
+    s.stroke([(16, 27), (18, 33)], JADE, 5)
+
+
+@find
+def tiger_wine(s):
+    s.bar(24, 5, 24, 10, 3.6, RD, bias=1)
+    s.blob(even((29, 10), (29, 15), (37, 22), (38, 34), (33, 43), (24, 44)), TI, 12, bias=1)
+    m = s.last
+    for d in (-1, 1):
+        for y in (21, 27, 34):
+            s.stroke([(24 + 15 * d, y), (24 + 10 * d, y + 2), (24 + 7 * d, y + 1)], LE, 0, 2, clip=m)
+    s.limb([(17, 13, 1.4), (24, 15, 1.6), (31, 13, 1.4)], RD, bias=1)
+    s.bar(18, 36, 30, 26, 1.7, BO, bias=1)  # the bone
+    for x, y in ((17, 34), (19, 38), (29, 24), (31, 28)):
+        s.ell(x, y, 2.3, 2.3, BO, bias=1)
+
+
+@find
+def turtle_soup(s):
+    for x in (17, 31):
+        s.stroke([(x, 13), (x - 2, 10), (x + 1, 6), (x - 1, 3)], PALE, 4)
+    for d in (-1, 1):
+        s.hoop(24 + 17 * d, 24, 3.6, 3.4, 1.5, AR, bias=1)
+        s.limb([(24 + 9 * d, 37, 2.4), (24 + 11 * d, 44, 1.8)], AR)
+    s.blob([(8, 21), (40, 21), (39, 32), (32, 40), (16, 40), (9, 32)], AR, 12, smooth=False)
+    s.ell(24, 21, 16.5, 5.6, AR, bias=1, round=3)
+    s.ell(24, 21.5, 13.5, 3.8, SAF, flat=2)
+    s.blob([(16, 22), (18, 15), (24, 12), (30, 15), (32, 22), (24, 24)], INK, 7, bias=2)
+    for p in ([(21, 14), (27, 14), (29, 18), (26, 21), (22, 21), (19, 18), (21, 14)], [(19, 18), (16, 20)], [(29, 18), (32, 20)]):
+        s.stroke(p, SNK, 4, clip=True)
+    s.px([(12, 21), (35, 22), (14, 23)], LEAF, 4)
+    s.stroke([(12, 31), (24, 34), (36, 31)], GO, 3)
+
+
+@find
+def incense(s):
+    s.limb([(23, 15, .8), (18, 11, 1.4), (24, 7, 1.8), (32, 8, 1.6), (33, 3, .8)], PLUM, bias=2)
+    s.limb([(28, 15, .6), (34, 14, 1.2), (38, 10, .6)], PLUM, bias=2)
+    for x0, x1 in ((20, 17), (24, 24), (28, 31)):
+        s.bar(24 + (x0 - 24) * .6, 30, x1, 17, .8, RD, bias=1)
+        s.px([(x1, 16), (x1, 17)], EM, 1, glow=True)
+    for d in (-1, 1):
+        s.limb([(24 + 12 * d, 31, 1.4), (24 + 17 * d, 27, 1.6), (24 + 16 * d, 23, 1)], GO, bias=1)
+        s.limb([(24 + 8 * d, 39, 2.2), (24 + 10 * d, 44, 1.5)], GO)
+    s.blob([(11, 28), (37, 28), (38, 34), (32, 41), (16, 41), (10, 34)], GO, 9)
+    s.ell(24, 28, 13.5, 3.6, GO, bias=1, round=2)
+    s.ell(24, 28, 10.5, 2, ASH, flat=3)
+    s.stroke([(18, 35), (21, 36), (23, 35)], GO, 0)  # a sleeping face
+    s.stroke([(26, 35), (28, 36), (31, 35)], GO, 0)
+
+
+def jar(s, body, bias=0):
+    """A squat pot with a wide mouth, for throwing."""
+    s.blob(even((33, 17), (39, 26), (38, 36), (32, 44), (24, 45)), body, 12, bias=bias)
+    m = s.last
+    s.ell(24, 17, 11.5, 4, body, bias=bias + 1, round=3)
+    s.ell(24, 17, 8.5, 2.4, INK, flat=0)
+    return m
+
+
+@find
+def viper_jar(s):
+    jar(s, COPPER, -1)
+    s.stroke([(10, 27), (24, 30), (38, 27)], INK, 1)
+    s.stroke([(11, 37), (24, 40), (37, 37)], INK, 1)
+    for pts, d in (([(20, 18, 2), (18, 12, 2), (12, 11, 2), (10, 6, 2.2)], -1), ([(28, 18, 2), (31, 13, 2), (36, 14, 2), (38, 9, 2.2)], 1), ([(24, 18, 2.2), (26, 12, 2.2), (22, 8, 2.2), (24, 4, 2.4)], 1)):
+        s.limb(pts, SNK, bias=1)
+        x, y, _ = pts[-1]
+        s.ell(x + d, y, 3.2, 2.4, SNK, bias=1)
+        s.px([(x + d * 2, y - 1)], EM, 1, glow=True)
+        s.px([(x + d * 5, y + 1), (x + d * 6, y + 2)], RD, 4)
+    s.gem(24, 34, 2.6, 3, GR)
+
+
+@find
+def mud_jar(s):
+    m = jar(s, BLU)
+    s.stroke([(10, 30), (15, 28), (20, 31), (26, 29), (32, 31), (39, 28)], PALE, 3, clip=m)
+    s.blob([(14, 17), (18, 12), (24, 10), (30, 12), (34, 17), (24, 20)], BROWN, 6, bias=1)
+    for x, y0, y1, w in ((15, 17, 23, 2.4), (22, 19, 31, 2.8), (30, 18, 26, 2.4)):  # running down the side
+        s.limb([(x, y0, w), (x, (y0 + y1) / 2, w * .8), (x, y1, w)], BROWN, bias=1, line=False)
+    s.ell(23, 12, 1.8, 1.4, BROWN, bias=2, line=False)
+    s.limb([(29, 11, 1), (32, 5, 1.1), (30, 2, .4)], LEAF, bias=1)
+    s.ell(9, 43, 4, 1.8, BROWN, bias=1)
+
+
+def scroll(s, paper, cord, rod, grade):
+    """A rolled scroll with a blade written on it. A higher grade has more on it."""
+    s.blob([(12, 10), (36, 10), (36, 38), (12, 38)], paper, 3, smooth=False, bias=1)
+    m = s.last
+    if grade >= 2:
+        s.stroke([(14, 10), (14, 38)], cord, 3, clip=m)
+        s.stroke([(33, 10), (33, 38)], cord, 3, clip=m)
+    for y in (15, 19, 29, 33):
+        s.px([(17, y), (18, y), (17, y + 1)] if y > 24 else [(30, y), (31, y), (31, y + 1)], INK, 1)
+    blade, hilt = {4: (VI, PLUM), 5: (EM, RD)}.get(grade, (AR, LE))
+    lit = dict(flat=1) if grade >= 4 else dict(bias=2)
+    with s.placed(45, k=.62):
+        s.blob([(24, 3), (28, 9), (27, 31), (21, 31), (20, 9)], blade, 3, smooth=False, **lit)
+        s.stroke([(24, 8), (24, 30)], blade, 2 if grade >= 4 else 1, glow=grade >= 4)
+        s.limb([(16, 32, 2), (24, 34, 2.4), (32, 32, 2)], GO, bias=1)
+        s.bar(24, 36, 24, 45, 2.2, hilt, bias=1)
+    for y in (9, 39):
+        s.bar(9, y, 39, y, 3.6, paper)
+        for x in (6, 42):
+            s.bar(x, y, x + (1 if x < 24 else -1), y, 2.4 + .2 * grade, rod, bias=1)
+        if grade >= 3:
+            s.gem(24, y, 1.8, 1.8, {3: CY, 4: VI, 5: EM}[grade])
+    s.limb([(33, 42, 1), (35, 45, 1.4)], cord, bias=1)
+    for x, y in ((6, 19), (42, 28), (41, 16), (7, 30))[:max(grade - 3, 0) * 2]:
+        light = GOLD_GLOW if grade == 5 else VI
+        s.px([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], light, 1, glow=True)
+        s.px([(x, y)], light, 2, glow=True)
+
+
+@find
+def common_scroll(s):
+    scroll(s, CRM, CRM, WOOD, 1)
+
+
+@find
+def uncommon_scroll(s):
+    scroll(s, CRM, LEAF, COPPER, 2)
+
+
+@find
+def rare_scroll(s):
+    scroll(s, PALE, SKY, AR, 3)
+
+
+@find
+def epic_scroll(s):
+    scroll(s, PALE, PLUM, PLUM, 4)
+
+
+@find
+def heavenly_scroll(s):
+    scroll(s, STRAW, RD, GO, 5)
 
 
 def draw(name):
