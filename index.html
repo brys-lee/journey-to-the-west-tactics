@@ -6,9 +6,7 @@
   <title>Journey to the West Tactics</title>
   <meta name="claude:search" content="A single-player turn-based tactics game played on an isometric hex map in a demon cave. Lead the Monkey King, Tripitaka, Pigsy, the White Dragon Horse and Sandy through a cave of hidden demon camps to its boss. Dark fantasy pixel art, similar to Final Fantasy Tactics or XCOM.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="game/style.css">
-  <link rel="stylesheet" href="game/hud.css">
-  <link rel="stylesheet" href="game/story.css">
+  <style>html { background: #0b0a10; }</style>
 </head>
 <body>
   <div id="board"></div>
@@ -42,6 +40,32 @@
   <dialog id="items" aria-label="Items"></dialog>
   <dialog id="settings" aria-label="Settings"></dialog>
 
-  <script type="module" src="game/src/main.js"></script>
+  <script type="module">
+    // Browsers keep the game's files for a few minutes, so after an update some could be old and some new, which breaks
+    // the look. This checks each file with the server first, and only then starts the game, so they always match.
+    const styles = ['game/style.css', 'game/hud.css', 'game/story.css'];
+    const start = 'game/src/main.js';
+    const checked = new Set();
+    const check = async (url) => {
+      if (checked.has(url) || url.includes('/lib/')) return;
+      checked.add(url);
+      const text = await (await fetch(url, { cache: 'no-cache' })).text();
+      if (url.endsWith('.js')) await Promise.all([...text.matchAll(/from '(\.[^']+)'/g)].map(([, to]) => check(new URL(to, url).href)));
+    };
+    const samePage = async () => {
+      const page = new DOMParser().parseFromString(await (await fetch(location.href, { cache: 'no-cache' })).text(), 'text/html');
+      return [...page.querySelectorAll('[id]')].every(({ id }) => document.getElementById(id));
+    };
+    // Without a connection, what the browser has kept will do.
+    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
+    if (!same && performance.getEntriesByType('navigation')[0]?.type !== 'reload') location.reload();
+    else {
+      await Promise.all(styles.map((href) => new Promise((done) => {
+        const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: done, onerror: done });
+        document.head.append(link);
+      })));
+      await import(new URL(start, document.baseURI).href);
+    }
+  </script>
 </body>
 </html>

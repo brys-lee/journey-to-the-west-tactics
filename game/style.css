@@ -105,7 +105,6 @@ button:disabled kbd { color: inherit; }
 #abilities b { font-weight: 600; font-size: calc(16px * var(--text)); display: flex; justify-content: space-between; align-items: center; }
 #abilities strong { font-size: calc(17px * var(--text)); font-weight: 600; color: var(--gold); }
 #abilities span { font-size: calc(14px * var(--text)); color: var(--ash); }
-#abilities .wait { color: #f08672; }
 #abilities button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
 #abilities button[aria-disabled="true"] { cursor: default; border-color: var(--stone-edge); }
 #abilities button[aria-disabled="true"] :is(b, strong, kbd) { color: #77738a; }

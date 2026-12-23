@@ -36,6 +36,13 @@ const healthText = (u) => `${u.hp} / ${u.maxHp} health${u.shield ? `, ${u.shield
 
 export const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 
+// A small pixel hourglass.
+function hourglass() {
+  const glass = document.createElement('i');
+  glass.className = 'glass';
+  return glass;
+}
+
 // The three things that tell abilities apart: how much, to whom, and how far.
 export function headline(battle, u, id) {
   const a = battle.ability(u, id);
@@ -179,8 +186,8 @@ export class Hud {
         el('b', {}, `${a.name} x${battle.pack[id]}`, number),
         el('strong', { textContent: headline(battle, u, id) }),
       ] : [
-        // A big count of the turns left stands where the key was.
-        el('b', {}, wait > 0 ? el('i', { className: 'wait', title: `Ready in ${turns(wait)}`, textContent: wait }) : number, a.name),
+        el('b', {}, number, a.name),
+        wait > 0 ? el('em', { className: 'wait' }, hourglass(), `Ready in ${turns(wait)}`) : '',
         el('strong', { textContent: headline(battle, u, id) }),
         el('span', { textContent: short(a) }),
       ]));
