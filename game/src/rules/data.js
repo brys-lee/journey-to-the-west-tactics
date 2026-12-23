@@ -236,20 +236,36 @@ export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: {
-    treasure: 46, red_elixir: 10, peach: 9, tea: 5, tiger_wine: 4, turtle_soup: 4, incense: 3, viper_jar: 2, mud_jar: 2,
-    common_scroll: 6, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 1.5, heavenly_scroll: 0.5 } },
+    treasure: 40, red_elixir: 9, peach: 8, tea: 4, tiger_wine: 4, turtle_soup: 4, incense: 2, viper_jar: 2, mud_jar: 2,
+    common_scroll: 5, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 2, heavenly_scroll: 1,
+    blood_scroll: 3, gate_scroll: 3, mountain_scroll: 2, ghost_scroll: 1.5, bone_scroll: 0.5 } },
   pouch: { name: 'Pouch', odds: {
-    treasure: 25, red_elixir: 25, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
-    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 0.8, heavenly_scroll: 0.2 } },
+    treasure: 22, red_elixir: 20, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 1.3, heavenly_scroll: 0.7,
+    blood_scroll: 2.2, gate_scroll: 2, mountain_scroll: 1.5, ghost_scroll: 0.9, bone_scroll: 0.4 } },
 };
 
-// Scrolls strengthen a hero's weapon for good, if they work. One that fails is used up, and the weapon is unharmed.
+// Scrolls strengthen a hero's weapon for good, if they work. They seldom do, whatever their rarity, which decides
+// only how much they add. One that fails is used up, and the weapon is unharmed.
+// A cursed scroll adds more, but its curse stays with the weapon too. Each curse can be on a weapon only once.
+// stats: what the curse takes away. drain: health lost at the start of each turn. healing: the share of healing that still works.
+export const SCROLL_CHANCE = 0.35;
 export const SCROLLS = {
-  common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', chance: 1, amount: 1, desc: 'Careful, ordinary handwriting.' },
-  uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', chance: 0.7, amount: 2, desc: 'The ink is still arguing with itself.' },
-  rare_scroll: { name: 'Rare Weapon Scroll', rarity: 'rare', chance: 0.45, amount: 3, desc: 'Read it aloud, and stand well clear.' },
-  epic_scroll: { name: 'Epic Weapon Scroll', rarity: 'epic', chance: 0.3, amount: 4, desc: 'It hums, and it does not always like the reader.' },
-  heavenly_scroll: { name: 'Heavenly Weapon Scroll', rarity: 'heavenly', chance: 0.15, amount: 6, desc: 'Written by someone who has never had to try twice.' },
+  common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', amount: 2, desc: 'Careful, ordinary handwriting.' },
+  uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', amount: 3, desc: 'The ink is still arguing with itself.' },
+  rare_scroll: { name: 'Rare Weapon Scroll', rarity: 'rare', amount: 4, desc: 'Read it aloud, and stand well clear.' },
+  epic_scroll: { name: 'Epic Weapon Scroll', rarity: 'epic', amount: 6, desc: 'It hums, and it does not always like the reader.' },
+  heavenly_scroll: { name: 'Heavenly Weapon Scroll', rarity: 'heavenly', amount: 9, desc: 'Written by someone who has never had to try twice.' },
+  blood_scroll: { name: 'Blood Oath Scroll', rarity: 'common', amount: 4, desc: 'Sign at the bottom. No, not with ink.',
+    curse: { words: '-10 maximum health', stats: { hp: -10 } } },
+  gate_scroll: { name: 'Open Gate Scroll', rarity: 'uncommon', amount: 5, desc: 'All attack. It says nothing at all about ducking.',
+    curse: { words: '-3 Defence and -3 Spirit', stats: { def: -3, spi: -3 } } },
+  mountain_scroll: { name: 'Five Elements Scroll', rarity: 'rare', amount: 7, desc: 'As heavy as the mountain that held Monkey King for five hundred years.',
+    curse: { words: '-1 Move', stats: { move: -1 } } },
+  ghost_scroll: { name: 'Hungry Ghost Scroll', rarity: 'epic', amount: 9, desc: 'Something in it has not eaten for a very long time.',
+    curse: { words: 'lose 5 health at the start of each turn in a fight, though never the last point', drain: 5 } },
+  bone_scroll: { name: 'White Bone Scroll', rarity: 'heavenly', amount: 13, desc: 'She wrote it herself, with a finger. Not her own.',
+    curse: { words: 'healing works only half as well on this hero', healing: 0.5 } },
 };
 
 // Each hero has their own merit, and spends it on skills, which are in skills.js.

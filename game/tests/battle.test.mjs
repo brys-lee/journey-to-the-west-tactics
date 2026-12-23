@@ -351,13 +351,59 @@ test('a scroll strengthens a weapon if it works, and is lost if it fails', () =>
   const monk = b.units.find((u) => u.id === 'monkey_king');
   const { str } = monk;
   b.pack = { common_scroll: 1, uncommon_scroll: 1, heavenly_scroll: 1 };
-  b.random = () => 0.59;
+  b.random = () => 0.34;
   assert.ok(b.read(monk, 'common_scroll'));
   assert.ok(b.read(monk, 'uncommon_scroll'));
+  b.random = () => 0.35;
   assert.ok(!b.read(monk, 'heavenly_scroll'));
-  assert.equal(monk.str, str + 3);
+  assert.equal(monk.str, str + 5);
   assert.deepEqual(Object.values(b.pack), [0, 0, 0]);
   assert.throws(() => b.read(monk, 'common_scroll'), /None left/);
+});
+
+test('a cursed scroll adds more, and its curse comes only if it works', () => {
+  const b = new Battle(1);
+  b.start();
+  const [monk, , , horse] = b.units;
+  const before = { ...monk };
+  b.pack = { blood_scroll: 3, gate_scroll: 1, mountain_scroll: 1, ghost_scroll: 1, bone_scroll: 1 };
+  b.random = () => 0.9;
+  assert.ok(!b.read(monk, 'blood_scroll'));
+  assert.deepEqual([monk.str, monk.maxHp, monk.curses], [before.str, before.maxHp, []]);
+  b.random = () => 0;
+  assert.ok(b.read(monk, 'blood_scroll'));
+  assert.deepEqual([monk.str, monk.maxHp, monk.hp], [before.str + 4, before.maxHp - 10, before.maxHp - 10]);
+  assert.throws(() => b.read(monk, 'blood_scroll'), /already has this curse/);
+  assert.equal(b.pack.blood_scroll, 1);
+  assert.ok(b.read(horse, 'blood_scroll'), 'another hero can still take it');
+  b.read(monk, 'gate_scroll');
+  b.read(monk, 'mountain_scroll');
+  assert.deepEqual([monk.def, monk.spi, monk.move], [before.def - 3, before.spi - 3, before.move - 1]);
+  const back = Battle.load(b.save());
+  assert.deepEqual(back.units[0].curses, monk.curses);
+  // White Bone: potions, rest and other healing all count for half.
+  b.read(monk, 'bone_scroll');
+  monk.hp = 10;
+  b.pack.red_elixir = 1;
+  b.drink(monk, 'red_elixir');
+  assert.equal(monk.hp, 23);
+});
+
+test('the Hungry Ghost curse takes health each turn in a fight, but never the last point', () => {
+  const [b, hero, wolf] = arena(['sandy', 7, 9], ['wolf_demon', 1, 5]);
+  wolf.next = Infinity;
+  hero.curses.push('ghost_scroll');
+  hero.hp = 8;
+  assert.ok(b.endTurn().some((e) => e.t === 'damage' && e.curse && e.amount === 5));
+  assert.equal(hero.hp, 3);
+  b.endTurn();
+  assert.equal(hero.hp, 1);
+  assert.ok(!b.endTurn().some((e) => e.curse));
+  assert.equal(hero.hp, 1);
+});
+
+test('the finds in chests and pouches add up to 100', () => {
+  for (const { odds } of Object.values(LOOT)) assert.equal(Math.round(Object.values(odds).reduce((t, n) => t + n, 0) * 10), 1000);
 });
 
 test('a healing potion can be drunk while exploring', () => {

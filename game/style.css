@@ -195,6 +195,7 @@ button:disabled kbd { color: inherit; }
 #items li b { font-size: calc(17px * var(--text)); font-weight: 600; color: var(--r); }
 #items li small { margin-left: 8px; color: var(--ash); }
 #items .bonus { color: var(--hero); }
+#items .curse { color: #ffa488; }
 #items q { display: block; color: var(--ash); font-size: calc(14px * var(--text)); font-style: italic; quotes: none; }
 #items .have { color: var(--gold); }
 #items .lost { color: var(--ash); }

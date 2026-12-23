@@ -1,5 +1,5 @@
 // Every item in the game. What one does is a secret until the party has found it: before that there is a name, a rarity and a shadow.
-import { ABILITIES, HEROES, POTIONS, SCROLLS, UNITS } from '../rules/data.js';
+import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS } from '../rules/data.js';
 import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
 import { drawing, picture } from './gear.js';
 import { $, el } from './hud.js';
@@ -9,7 +9,7 @@ const KINDS = { ...Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, 
 const ITEMS = {
   ...GEAR,
   ...Object.fromEntries(POTIONS.map((id) => [id, { slot: 'potion', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, desc: ABILITIES[id].use }])),
-  ...Object.fromEntries(Object.entries(SCROLLS).map(([id, s]) => [id, { ...s, slot: 'scroll', does: `${Math.round(s.chance * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }])),
+  ...Object.fromEntries(Object.entries(SCROLLS).map(([id, s]) => [id, { ...s, slot: 'scroll', does: `${Math.round(SCROLL_CHANCE * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }])),
 };
 const CLASSES = HEROES.map((id) => [UNITS[id].role, `${UNITS[id].role} (${UNITS[id].name})`]);
 const RANK = Object.keys(RARITY);
@@ -72,7 +72,7 @@ export class Items {
       // Searching mustn't give away what a hidden item does, or who it is for.
       return (!slot || i.slot === slot) && (!role || (met && i.role === role)) && (!rarity || i.rarity === rarity)
         && (!where || (where === 'found') === met)
-        && (!text || (met ? [i.name, i.does, i.bonus, i.desc] : [i.name]).join(' ').toLowerCase().includes(text));
+        && (!text || (met ? [i.name, i.does, i.bonus, i.curse && `cursed ${i.curse.words}`, i.desc] : [i.name]).join(' ').toLowerCase().includes(text));
     });
     this.count.textContent = `${shown.length} of ${Object.keys(ITEMS).length} items shown. You have found ${Object.keys(ITEMS).filter((id) => this.met(id)).length}.`;
     const groups = Object.entries(KINDS).map(([kind, name]) => {
@@ -92,6 +92,7 @@ export class Items {
     return el('li', { className: i.rarity ?? 'common' }, art, el('div', {},
       ...title,
       el('p', { textContent: i.does }),
+      i.curse ? el('p', { className: 'curse', textContent: `Curse if it works: ${i.curse.words}.` }) : null,
       i.bonus ? el('p', { className: 'bonus', textContent: `${i.role} bonus: ${i.bonus}` }) : null,
       i.slot === 'potion' ? el('p', { textContent: `Use it when: ${i.desc}` }) : el('q', { textContent: i.desc }),
       el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? 'None in the bag' })));

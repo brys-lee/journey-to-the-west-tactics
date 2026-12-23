@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, STARTING_PACK, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -82,8 +82,8 @@ export class Battle {
     Object.assign(battle, rest);
     battle.active = battle.unit(active) ?? null;
     const units = [...battle.units, ...battle.waiting];
-    // Games saved before there were levels start at the first one.
-    for (const u of units) Object.assign(u, { level: u.level ?? 1, xp: u.xp ?? 0, helped: u.helped ?? {} });
+    // Games saved before there were levels start at the first one, and those from before cursed scrolls have none.
+    for (const u of units) Object.assign(u, { level: u.level ?? 1, xp: u.xp ?? 0, helped: u.helped ?? {}, curses: u.curses ?? [] });
     const known = units.every((u) => UNITS[u.id]
       && u.abilities.every((id) => ABILITIES[id])
       && Object.values(u.gear).every((id) => !id || ITEMS[id])
@@ -355,7 +355,7 @@ export class Battle {
         out.critChance = u.crit;
         out.kills = out.damage >= target.hp + target.shield;
       }
-      if (a.heal || a.share) out.heal = Math.min(target.maxHp - target.hp, this.healing(u, id, target));
+      if (a.heal || a.share) out.heal = Math.min(target.maxHp - target.hp, this.healed(target, this.healing(u, id, target)));
       if (a.shield) out.shield = a.shield;
       return out;
     });
@@ -442,11 +442,17 @@ export class Battle {
     return Object.fromEntries(Object.entries(ITEMS[u.gear.weapon].base.stats).map(([k, v]) => [k, v + u.forged]));
   }
 
+  // The curses that scrolls have left on a hero's weapon.
+  curses(u) {
+    return u.curses.map((id) => SCROLLS[id].curse);
+  }
+
   // What everything the hero wears adds to one stat.
   fromItems(u, stat) {
     if (!u.gear.weapon) return 0;
     const forged = (this.weaponStats(u)[stat] ?? 0) - (ITEMS[u.gear.weapon].base.stats[stat] ?? 0);
-    return forged + this.worn(u).reduce((t, i) => t + (i.stats[stat] ?? 0), 0);
+    const cursed = this.curses(u).reduce((t, c) => t + (c.stats?.[stat] ?? 0), 0);
+    return forged + cursed + this.worn(u).reduce((t, i) => t + (i.stats[stat] ?? 0), 0);
   }
 
   fromSkills(u, stat) {
@@ -551,14 +557,22 @@ export class Battle {
     return this.mend(u, this.healing(u, id, u));
   }
 
+  // Why a scroll can't be read over a hero's weapon, or null when it can.
+  cantRead(u, id) {
+    if (!this.canSwap) return "Scrolls can't be read during a fight";
+    if (!(this.pack[id] > 0)) return 'None left';
+    return u.curses.includes(id) ? `${u.name}'s weapon already has this curse` : null;
+  }
+
   // Reads a scroll over a hero's weapon, at any time except in the middle of a fight. Returns whether it worked.
   read(u, id) {
-    if (!this.canSwap) throw new Error("Scrolls can't be read during a fight");
-    if (!(this.pack[id] > 0)) throw new Error('None left');
+    const reason = this.cantRead(u, id);
+    if (reason) throw new Error(reason);
     this.pack[id]--;
-    const worked = this.random() < SCROLLS[id].chance;
+    const worked = this.random() < SCROLL_CHANCE;
     if (worked) {
       u.forged += SCROLLS[id].amount;
+      if (SCROLLS[id].curse) u.curses.push(id);
       this.refit(u);
     }
     return worked;
@@ -760,6 +774,11 @@ export class Battle {
       for (const id of Object.keys(u.cooldowns)) if (u.cooldowns[id] > 0) u.cooldowns[id]--;
       events.push({ t: 'turn', uid: u.uid });
       if (this.burn(u.pos)) events.push(...this.scorch(u));
+      const drain = Math.min(this.curses(u).reduce((t, c) => t + (c.drain ?? 0), 0), u.hp - 1);
+      if (drain > 0) {
+        u.hp -= drain;
+        events.push({ t: 'damage', uid: u.uid, amount: drain, soaked: 0, hp: u.hp, shield: u.shield, curse: true });
+      }
       if (u.status.poison && u.hp > 0 && !this.result) {
         events.push(...this.hurt(u, 6, { poison: true, by: this.unit(u.status.poison.by) }));
         events.push(...this.settle());
@@ -834,7 +853,7 @@ export class Battle {
     if (id === 'fortify') return [...events, this.afflict(u, { type: 'guard', turns: 1 })];
     delete u.status.poison;
     delete u.status.slow;
-    const amount = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * REST_FRACTION));
+    const amount = Math.min(u.maxHp - u.hp, this.healed(u, u.maxHp * REST_FRACTION));
     u.hp += amount;
     return [...events, { t: 'heal', uid: u.uid, amount, hp: u.hp }];
   }
@@ -931,7 +950,7 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, level: 1, xp: 0, helped: {}, favour: 0, gear: {}, forged: 0,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, level: 1, xp: 0, helped: {}, favour: 0, gear: {}, forged: 0, curses: [],
     };
     if (STARTING_ITEMS[id]) {
       // Each starting item goes in the first slot it fits, and no other.
@@ -967,8 +986,13 @@ export class Battle {
     return { t: 'appear', uid: u.uid, pos: { ...u.pos } };
   }
 
+  // How much of some healing reaches a unit, which a curse can cut.
+  healed(u, amount) {
+    return Math.round(this.curses(u).reduce((t, c) => t * (c.healing ?? 1), amount));
+  }
+
   mend(u, most) {
-    const amount = Math.min(Math.round(most), u.maxHp - u.hp);
+    const amount = Math.min(this.healed(u, most), u.maxHp - u.hp);
     u.hp += amount;
     return { t: 'heal', uid: u.uid, amount, hp: u.hp };
   }
@@ -1158,7 +1182,7 @@ export class Battle {
         events.push({ t: 'revive', uid: u.uid, pos: { ...u.pos }, hp: u.hp });
         continue;
       }
-      const amount = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * REGROUP_FRACTION));
+      const amount = Math.min(u.maxHp - u.hp, this.healed(u, u.maxHp * REGROUP_FRACTION));
       if (!amount) continue;
       u.hp += amount;
       events.push({ t: 'heal', uid: u.uid, amount, hp: u.hp });
