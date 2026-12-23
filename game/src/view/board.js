@@ -88,8 +88,7 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
-    this.textures.get('marker').setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setScale(0.25).setDepth(4900).setVisible(false);
+    this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setDepth(4900).setVisible(false);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
