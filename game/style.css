@@ -73,7 +73,10 @@ button:disabled kbd { color: inherit; }
 #top nav { display: flex; gap: 8px; }
 #top nav button { padding: 5px 10px; font-size: calc(15px * var(--text)); white-space: nowrap; }
 
-#map { position: absolute; top: 70px; right: 18px; width: 220px; background: rgb(7 6 13 / .78); border: 1px solid var(--stone-edge); }
+#side { position: absolute; top: 70px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+#side[hidden] { display: none; }
+#side button, #map { pointer-events: auto; }
+#map { width: 220px; background: rgb(7 6 13 / .78); border: 1px solid var(--stone-edge); }
 #map canvas { display: block; width: 100%; cursor: pointer; touch-action: none; }
 #map.off { display: none; }
 #order { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -335,6 +338,22 @@ button:disabled kbd { color: inherit; }
 .web .merit .gem { stroke-opacity: .8; }
 .web .merit .icon { opacity: .75; }
 .web .rival { opacity: .3; }
+.web .teach .gem { fill: color-mix(in srgb, var(--c) 30%, #17131f); stroke: var(--c); stroke-width: .9; stroke-opacity: 1; }
+.web .teach .icon { stroke: #fff; opacity: .85; }
+.web .teach .name { fill: #fff; font-size: 3.7px; paint-order: stroke; stroke: #0b0a10; stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+.web .teach.open .gem { fill: color-mix(in srgb, var(--c) 45%, #17131f); stroke: #fff; stroke-width: 1.2; }
+.web .teach.open .icon { opacity: 1; }
+.web .teach.known .gem { fill: var(--c); stroke: #fff; }
+.web .teach.known .icon { stroke: #17131f; opacity: 1; }
+#party .unlocked { position: absolute; inset: 0; width: min(400px, calc(100% - 24px)); height: fit-content; max-height: calc(100% - 16px); overflow: auto; margin: auto; padding: 18px 22px; text-align: center; background: #1d1829; border: 2px solid var(--bone); border-radius: 6px; animation: unlock .35s ease-out; }
+#party .unlocked .emblem { display: block; width: 72px; height: 72px; margin: 0 auto 10px; padding: 12px; background: var(--c); border: 2px solid #fff; border-radius: 6px; }
+.emblem path { fill: none; stroke: #17131f; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+#party .unlocked small { color: var(--c); font-size: calc(16px * var(--text)); font-weight: 600; }
+#party .unlocked h3 { margin: 0 0 4px; font-size: calc(26px * var(--text)); line-height: 1.15; }
+#party .unlocked p { margin: 0 0 8px; font-size: calc(16px * var(--text)); line-height: 1.35; }
+#party .unlocked .does { font-weight: 600; }
+#party .unlocked div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#party mark { margin: 0 4px 0 8px; padding: 1px 7px; color: var(--ink); background: var(--hero); border-radius: 3px; font-size: calc(13px * var(--text)); font-weight: 600; }
 .web .node:hover .gem, .web .node:focus-visible .gem { stroke: #fff; stroke-opacity: 1; stroke-width: 1.2; }
 .web .ring { fill: none; stroke: #fff; animation: ring .8s ease-out both; }
 .web .spark { fill: #fff; animation: spark .9s ease-out both; }
@@ -345,6 +364,7 @@ button:disabled kbd { color: inherit; }
 @keyframes ring { from { stroke-width: 2; opacity: 1; transform: scale(1); } to { stroke-width: .1; opacity: 0; transform: scale(3.6); } }
 @keyframes spark { from { transform: rotate(var(--a)) translateY(0); opacity: 1; } to { transform: rotate(var(--a)) translateY(calc(var(--d) * -1)); opacity: 0; } }
 @keyframes flash { from { fill: #fff; } }
+@keyframes unlock { from { opacity: 0; transform: scale(.85); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .web .spin { animation: spin 40s linear infinite; }
 #party ul { margin: 0; padding: 0; list-style: none; font-size: calc(15px * var(--text)); }
@@ -368,7 +388,8 @@ button:disabled kbd { color: inherit; }
   #party nav canvas { width: 40px; height: 40px; }
   #party .sheet { padding-inline: 12px; }
   #party .gear { gap: 4px; padding: 6px; }
-  #map { right: 10px; width: 170px; }
+  #side { right: 10px; }
+  #map { width: 170px; }
   #basics { grid-template-columns: 1fr; gap: 4px; }
   #basics button { padding: 3px 9px; font-size: calc(15px * var(--text)); }
   #bottom { gap: 12px; padding-inline: 10px; }

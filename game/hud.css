@@ -1,15 +1,15 @@
 /* The battle screen: bars, cards, buttons and notes, in the colours of whoever is acting. See game/src/view/themes.js. */
 @font-face { font-family: 'Jersey 15'; src: url(lib/fonts/jersey-15.woff2) format('woff2'); font-display: swap; }
 
-:is(#top, #bottom, #over, #tip, #banner, #found) {
+:is(#top, #side, #bottom, #over, #tip, #banner, #found) {
   --pale: #fbf0dc;
   font: calc(20px * var(--text))/1.15 'Jersey 15', var(--serif);
   color: var(--pale);
 }
-:is(#top, #bottom) kbd { margin: 0; padding: 0 5px 1px; font: inherit; font-size: calc(16px * var(--text)); line-height: 1.15; color: var(--deep); background: var(--light); border: 0; border-radius: 0; box-shadow: 0 2px 0 rgb(0 0 0 / .5); }
+:is(#top, #bottom, #side) kbd { margin: 0; padding: 0 5px 1px; font: inherit; font-size: calc(16px * var(--text)); line-height: 1.15; color: var(--deep); background: var(--light); border: 0; border-radius: 0; box-shadow: 0 2px 0 rgb(0 0 0 / .5); }
 
 /* Buttons and cards */
-:is(#top, #bottom) button {
+:is(#top, #bottom, #side) button {
   color: var(--pale);
   background: none;
   border: 8px solid;
@@ -17,16 +17,16 @@
   border-radius: 0;
   image-rendering: pixelated;
 }
-:is(#top, #bottom) button:hover:not(:disabled, [aria-disabled="true"]) { border-image-source: var(--plate-over); }
+:is(#top, #bottom, #side) button:hover:not(:disabled, [aria-disabled="true"]) { border-image-source: var(--plate-over); }
 /* A card keeps its colour whatever happens to it: pointing lights the border, choosing it makes that border thick. */
 #abilities button[aria-pressed="true"] { border-image-source: var(--plate-over); box-shadow: 0 0 0 3px var(--light), 0 0 16px var(--light); }
-:is(#top, #basics) button[aria-pressed="true"]:not(#party-open),
-:is(#top, #basics) button[aria-pressed="true"]:hover { color: var(--deep); border-image-source: var(--plate-on); }
-:is(#top, #basics) button[aria-pressed="true"] :is(b, strong, span, small) { color: inherit; }
-:is(#top, #basics) button[aria-pressed="true"] kbd { color: var(--light); background: var(--deep); }
-:is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) { color: #a9a3b4; border-image-source: var(--plate-off); }
-:is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) :is(b, strong, span, small) { color: inherit; }
-:is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) kbd { color: #a9a3b4; background: rgb(0 0 0 / .35); box-shadow: none; }
+:is(#top, #basics, #side) button[aria-pressed="true"]:not(#party-open),
+:is(#top, #basics, #side) button[aria-pressed="true"]:hover { color: var(--deep); border-image-source: var(--plate-on); }
+:is(#top, #basics, #side) button[aria-pressed="true"] :is(b, strong, span, small) { color: inherit; }
+:is(#top, #basics, #side) button[aria-pressed="true"] kbd { color: var(--light); background: var(--deep); }
+:is(#top, #bottom, #side) button:is(:disabled, [aria-disabled="true"]) { color: #a9a3b4; border-image-source: var(--plate-off); }
+:is(#top, #bottom, #side) button:is(:disabled, [aria-disabled="true"]) :is(b, strong, span, small) { color: inherit; }
+:is(#top, #bottom, #side) button:is(:disabled, [aria-disabled="true"]) kbd { color: #a9a3b4; background: rgb(0 0 0 / .35); box-shadow: none; }
 
 /* Framed boxes */
 :is(#hint, #detail, #tip, #found, #map) { border: 14px solid; border-image: var(--frame) 16 fill / 16px stretch; image-rendering: pixelated; background: none; }
@@ -41,6 +41,13 @@
 #goals .done::before { background: var(--light); }
 #goals .done { color: #bdb5c4; }
 #top nav button { padding: 1px 6px 3px; font-size: calc(19px * min(var(--text), 1.15)); }
+#tools { display: flex; align-items: center; gap: 10px; }
+#tools button { padding: 0 3px 2px; font-size: calc(18px * var(--text)); }
+#tools button kbd { margin-left: 6px; }
+#gold { display: flex; align-items: center; gap: 6px; font-size: calc(21px * var(--text)); line-height: 1; color: #ffe08a; text-shadow: 2px 2px 0 #07060d; }
+#gold::before { content: ""; width: 20px; height: 20px; background: var(--coin) center / contain no-repeat; image-rendering: pixelated; }
+#tip .ways { margin-top: 5px; padding-top: 4px; border-top: 2px solid var(--edge); }
+#tip .ways i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; background: var(--c); box-shadow: 0 0 0 2px #07060d; }
 #map { padding: 0; width: 232px; }
 #order { gap: 8px; }
 #order li { width: 48px; height: 48px; background: var(--mid); border: 3px solid var(--edge); box-shadow: 0 0 0 2px #07060d; }
@@ -127,7 +134,7 @@
   #active { width: calc(300px * var(--text)); column-gap: 8px; margin-top: -44px; }
   #active canvas { width: 76px; height: 76px; grid-row: 1 / 3; align-self: start; }
   #active h2 { font-size: calc(23px * var(--text)); }
-  #active .who span { display: none; }
+  #active .who span:not(.level) { display: none; }
   #active :is(.stats, p) { grid-column: 1 / -1; }
   #abilities:not(.packed) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #abilities.packed { grid-template-columns: repeat(3, minmax(0, 1fr)); }

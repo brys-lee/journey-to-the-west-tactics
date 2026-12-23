@@ -1,8 +1,11 @@
 // Draws a hero's skill web: glowing paths growing out from the middle, one colour each.
+import { ABILITIES } from '../rules/data.js';
 import { SKILLS } from '../rules/skills.js';
 
 const COLOURS = ['#f3c654', '#6fdcae', '#76b8ff', '#ff8468'];
 const SIZE = { small: 4.6, great: 6.6, mastery: 7.8 };
+// A skill that teaches an ability is a big square tile with the ability's name under it.
+const TILE = { small: 6.4, great: 7, mastery: 7.6 };
 const SVG = 'http://www.w3.org/2000/svg';
 
 // Small line drawings, in a 24 x 24 box.
@@ -37,8 +40,21 @@ const ICON_FOR = {
   regen: 'leaf', height: 'peak', flanks: 'cross', critpower: 'eye', laststand: 'flame', slip: 'boot', screen: 'shield', aura: 'rings',
   staff: 'sword', sweep: 'wave', somersault: 'cloud', clone: 'twins', sutra: 'book', heal: 'plus', binding: 'chain', rake: 'sword', charge: 'spikes',
   boast: 'horn', water: 'drop', dragonfire: 'flame', spade: 'sword', ward: 'shield', quicksand: 'sand',
+  skythrow: 'sword', fixing: 'chain', sixarms: 'cross', mantra: 'plus', bell: 'shield', lotus: 'leaf', feast: 'heart', barge: 'spikes', stamp: 'boot',
+  tidalwave: 'wave', dragonleap: 'peak', mist: 'cloud', whirlpool: 'rings', chant: 'horn', skullstorm: 'skull',
 };
-export const iconOf = (s) => (s.teach ? ICONS.star : ICONS[ICON_FOR[[...Object.keys(s.perks), ...Object.keys(s.ability), ...Object.keys(s.stats)][0]]]);
+const iconOf = (s) => ICONS[ICON_FOR[s.teach ?? [...Object.keys(s.perks), ...Object.keys(s.ability), ...Object.keys(s.stats)][0]]];
+
+// The picture of a skill's tile on its own.
+export const emblem = (s) => shape('svg', { viewBox: '0 0 24 24', class: 'emblem', 'aria-hidden': true }, shape('path', { d: iconOf(s) }));
+
+// A name in one line, or two if it's long.
+function inTwo(name) {
+  const words = name.split(' ');
+  if (name.length < 13 || words.length < 2) return [name];
+  const cut = Math.ceil(words.length / 2);
+  return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
+}
 
 export function shape(tag, attrs, ...children) {
   const n = document.createElementNS(SVG, tag);
@@ -112,18 +128,19 @@ export function drawWeb(battle, u, { editable, face, fresh, on }) {
   for (const s of skills) {
     const why = battle.notYet(u, s.id);
     const state = why ?? 'open';
-    const r = SIZE[s.kind];
+    const r = (s.teach ? TILE : SIZE)[s.kind];
     const colour = COLOURS[s.arm];
     const g = shape('g', {
-      transform: `translate(${(s.x * 100).toFixed(2)} ${(s.y * 100).toFixed(2)})`, class: `node ${s.kind} ${state}${s.id === fresh ? ' fresh' : ''}`,
+      transform: `translate(${(s.x * 100).toFixed(2)} ${(s.y * 100).toFixed(2)})`, class: `node ${s.kind} ${state}${s.teach ? ' teach' : ''}${s.id === fresh ? ' fresh' : ''}`,
       tabindex: 0, role: 'button', 'aria-label': `${s.name}. ${s.desc} ${explain(battle, u, s)}`, style: `--c:${colour}`,
     });
     g.dataset.key = s.id;
     if (state === 'known' || state === 'open') g.append(shape('circle', { r: r * 2.3, fill: `url(#glow${s.arm})`, class: 'halo' }));
-    if (s.kind === 'mastery') g.append(shape('polygon', { points: points(8, r * 1.32, r * 1.02), class: 'crown spin' }));
-    g.append(s.kind === 'small' ? shape('circle', { r, class: 'gem' }) : shape('polygon', { points: s.kind === 'great' ? points(3, r * 1.1, r * 1.1) : points(4, r, r * 0.93), class: 'gem' }));
-    const k = (r * 1.15) / 24;
+    if (s.kind === 'mastery' && !s.teach) g.append(shape('polygon', { points: points(8, r * 1.32, r * 1.02), class: 'crown spin' }));
+    g.append(s.teach ? shape('rect', { x: -r, y: -r, width: r * 2, height: r * 2, rx: 1.2, class: 'gem' }) : s.kind === 'small' ? shape('circle', { r, class: 'gem' }) : shape('polygon', { points: s.kind === 'great' ? points(3, r * 1.1, r * 1.1) : points(4, r, r * 0.93), class: 'gem' }));
+    const k = (r * (s.teach ? 1.4 : 1.15)) / 24;
     g.append(shape('path', { d: iconOf(s), class: 'icon', transform: `scale(${k}) translate(-12 -12)` }));
+    if (s.teach) g.append(shape('text', { 'text-anchor': 'middle', class: 'name' }, ...inTwo(ABILITIES[s.teach].name).map((l, i) => shape('tspan', { x: 0, y: r + 4.6 + i * 4.2 }, document.createTextNode(l)))));
     if (s.id === fresh) {
       g.append(...[0, 1].map((i) => shape('circle', { r, class: 'ring', style: `animation-delay:${i * 0.14}s` })));
       for (let i = 0; i < 14; i++) g.append(shape('circle', { r: 0.7, class: 'spark', style: `--a:${i * 25.7}deg;--d:${14 + (i % 3) * 5}px` }));
@@ -151,5 +168,5 @@ export function explain(battle, u, s) {
   }[battle.notYet(u, s.id)] ?? `Click to learn for ${s.cost} merit.${s.rival ? ` This closes ${find(s.rival)}.` : ''}`;
 }
 
-export const kindOf = (s) => `${KINDS[s.kind]}, ${s.path}`;
+export const kindOf = (s) => `${s.teach ? 'New ability' : KINDS[s.kind]}, ${s.path}`;
 export const colourOf = (s) => COLOURS[s.arm];

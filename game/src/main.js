@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
-import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, MERIT_FIND, POTIONS, SCROLLS, STATUS } from './rules/data.js';
+import { chooseTurn, quarry } from './rules/ai.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, POTIONS, SCROLLS, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -50,6 +50,11 @@ class Game {
       open: () => this.openParty(),
     });
     this.items = new Items();
+    // Pointing at a face in the turn order shows which unit on the board it is.
+    const order = document.querySelector('#order');
+    order.onpointerover = (e) => this.point(Number(e.target.closest('li')?.dataset.uid) || null);
+    order.onpointerleave = () => this.point(null);
+    document.querySelector('#danger').onclick = () => this.toggleDanger();
     document.querySelector('#items-open').onclick = () => this.items.open(this.battle);
     this.map = new MiniMap(board);
     this.yours = false;
@@ -133,7 +138,7 @@ class Game {
       forget();
       this.sound.music(this.battle.result);
       await this.story.at(this.battle.result);
-      await this.hud.showEnd(this.battle.result);
+      await this.hud.showEnd(this.battle.result, this.battle);
       this.board.clear();
     }
   }
@@ -386,6 +391,7 @@ class Game {
     else if (action === 'items') this.items.open(this.battle);
     else if (action === 'centre' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     else if (action === 'map') this.map.toggle();
+    else if (action === 'danger') this.toggleDanger();
     else if (action === 'mute') {
       this.settings.set('muted', !settings.muted);
       this.hud.hint(settings.muted ? 'Sound off' : 'Sound on');
@@ -400,15 +406,48 @@ class Game {
     }
   }
 
+  point(uid) {
+    if (uid === this.pointed) return;
+    this.pointed = uid;
+    const u = uid && this.battle?.unit(uid);
+    if (u && this.yours && !this.board.inView(u.pos)) this.board.lookAt(u.pos).then(() => this.draw());
+    this.draw();
+  }
+
+  // ---- what the demons could do ----
+
+  toggleDanger() {
+    this.danger = !this.danger;
+    this.sound.play('click');
+    this.draw();
+  }
+
+  // Worked out once for each demon, until anyone moves or changes.
+  threat(demon) {
+    const { battle } = this;
+    const now = [battle.active.uid, ...battle.units.map((u) => [u.uid, u.pos.c, u.pos.r, u.hp, u.shield, ...Object.keys(u.status)])].join();
+    if (now !== this.threatsAt) {
+      this.threatsAt = now;
+      this.threats = new Map();
+    }
+    if (!this.threats.has(demon.uid)) {
+      const fighting = battle.units.includes(demon) && !battle.placing;
+      this.threats.set(demon.uid, { ...battle.threat(demon), reach: battle.strikeRange(demon), after: fighting ? quarry(battle, demon) : null });
+    }
+    return this.threats.get(demon.uid);
+  }
+
   // ---- drawing the state of play ----
 
   draw() {
-    const { battle, board, hud, hover, yours, armed } = this;
+    const { battle, board, hud, yours, armed } = this;
     if (!battle || !battle.active) return;
+    const pointed = this.pointed && battle.alive().find((x) => x.uid === this.pointed);
+    const hover = pointed ? null : this.hover;
     const u = battle.active;
     hud.setGoals(battle);
     // Rebuild the bars only when the turn itself changed, not on every pointer move.
-    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.walked, battle.acted, battle.exploring, battle.placing, this.packed, ...Object.values(battle.pack), battle.alive().length, ...battle.units.map((x) => x.merit)].join();
+    const state = [u.uid, u.hp, u.favour, yours, armed, battle.moved, battle.walked, battle.acted, battle.exploring, battle.placing, this.packed, ...Object.values(battle.pack), battle.alive().length, ...battle.units.map((x) => [x.merit, x.level, x.xp])].join();
     if (state !== this.drawn) {
       this.drawn = state;
       hud.setOrder(battle);
@@ -416,7 +455,8 @@ class Game {
     }
 
     const marks = { active: u.hp > 0 ? u.pos : null };
-    const over = hover && (battle.unitAt(hover) ?? (battle.known.has(key(hover)) ? battle.waitingAt(hover) : null));
+    if (pointed) marks.point = pointed.pos;
+    const over = pointed || (hover && (battle.unitAt(hover) ?? (battle.known.has(key(hover)) ? battle.waitingAt(hover) : null)));
     let hit = null;
     let reason = null;
     let path = null;
@@ -451,6 +491,21 @@ class Game {
         reason = aim.reason;
       }
     }
+    // One demon's reach while it is pointed at, or every demon's in the danger view.
+    const seen = (h) => battle.known.has(key(h));
+    const ways = yours && over?.side === 'demon' && !(armed || this.held) ? this.threat(over) : null;
+    let aims = [];
+    if (ways) {
+      marks.moves = [];
+      marks.walks = ways.moves.filter(seen);
+      marks.strikes = ways.strikes.filter(seen);
+      if (ways.after) aims = [[over.pos, ways.after.pos]];
+    } else if (this.danger && yours && !this.held) {
+      const all = battle.alive('demon').map((d) => ({ d, ...this.threat(d) }));
+      marks.strikes = [...new Map(all.flatMap((t) => t.strikes).filter(seen).map((h) => [key(h), h])).values()];
+      aims = all.filter((t) => t.after).map((t) => [t.d.pos, t.after.pos]);
+    }
+    hud.setTools(battle, !!this.danger);
     // The border moves only when a camp wakes, a fight starts or ends, or more of the cave is seen.
     const bounds = [battle.exploring, battle.barrier.size, board.known.size, ...battle.camps.map((c) => c.state)].join();
     if (bounds !== this.bounds) {
@@ -459,10 +514,11 @@ class Game {
     }
     board.mark(marks);
     board.markPath(path);
-    board.reveal(hover);
+    board.markAims(aims, pointed?.pos);
+    board.reveal(pointed?.pos ?? hover);
     // The bar below already describes whoever is acting.
     const about = over === u && !hit ? null : over;
-    hud.tip(about && board.onPage(hover), about, hit, reason);
+    hud.tip(about && board.onPage(pointed?.pos ?? hover), about, hit, reason, ways && { reach: ways.reach, moves: ways.moves.length, after: ways.after });
     hud.lightOrder(over?.uid);
     hud.hint(this.advice());
   }
@@ -498,15 +554,22 @@ class Game {
   }
 
   // What a hero found, as a title and what it does.
-  describe(e, u) {
+  describe(e) {
     if (e.find === 'treasure') {
       const i = ITEMS[e.item];
       return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
     }
-    if (e.find === 'merit') return ['Merit', `+${MERIT_FIND} merit for ${u.name}. Open Party to spend it on a skill.`];
     const scroll = SCROLLS[e.find];
     if (scroll) return [scroll.name, `${Math.round(scroll.chance * 100)}% chance of +${scroll.amount} to a hero's weapon. Open Party to read it when no fight is on.`];
     return [ABILITIES[e.find].name, `${ABILITIES[e.find].desc} Press ${keyName('pack')} on your turn to use it.`];
+  }
+
+  // Who has gone up a level, as a sentence.
+  risen(heroes) {
+    if (!heroes.length) return '';
+    const names = [...new Set(heroes.map((u) => u.name))];
+    const last = names.pop();
+    return ` ${names.length ? `${names.join(', ')} and ${last} each reached a new level and earned` : `${last} reached a new level and earned`} merit.`;
   }
 
   // ---- playing events back ----
@@ -514,6 +577,7 @@ class Game {
   async play(events) {
     const { board, battle, sound, hud } = this;
     const piece = (uid) => board.pieces.get(uid);
+    const risen = []; // heroes who have reached a new level
     for (const e of events) {
       await this.settings.closed;
       const p = piece(e.uid);
@@ -590,9 +654,9 @@ class Game {
         await board.openLoot(e.id, p.at);
         p.hp = e.hp;
         board.refresh();
-        const [title, text] = this.describe(e, u);
+        const [title, text] = this.describe(e);
         board.float(p, title, '#f0c95a');
-        hud.found(title, text);
+        hud.found(`${title} and ${e.gold} gold`, text);
         this.drawn = null;
         await board.wait(350);
       } else if (e.t === 'counter') {
@@ -611,6 +675,9 @@ class Game {
         sound.play(a.sfx);
         board.burst(p.at, 0, e.id === 'rest' ? COLOURS.heal : 0xbfe3f5, e.id);
         await board.wait(200);
+      } else if (e.t === 'xp') {
+        if (u.hp > 0) board.float(p, e.merit ? `Level ${e.level}!` : `+${e.amount} exp`, e.merit ? '#f0c95a' : '#cfe3ff', !!e.merit);
+        if (e.merit) risen.push(u);
       } else if (e.t === 'reward') {
         await board.wait(500);
         await this.story.at(`beaten:${e.camp}`);
@@ -618,7 +685,7 @@ class Game {
         const names = e.items.map((i) => ITEMS[i].name);
         const last = names.pop();
         const found = last ? `, and you found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
-        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. Each hero earned ${e.merit} merit${found}.`, e.items);
+        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. The party earned ${e.gold} gold and each hero ${e.experience} experience${found}.${this.risen(risen.splice(0))}`, e.items);
       } else if (e.t === 'travel') {
         await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
       } else if (e.t === 'camp') {
@@ -645,6 +712,12 @@ class Game {
         await hud.banner('The black wind falls', 'The way to the throne is open');
         await this.story.at('wall-falls');
       }
+    }
+    if (risen.length) {
+      sound.play('heal');
+      const names = risen.map((u) => u.name);
+      hud.found(names.length === 1 ? `${names[0]} reached level ${risen[0].level}` : 'New levels', `${this.risen(risen).trim()} Open Party to spend it on a skill.`);
+      await board.wait(300);
     }
     board.refresh();
     board.relax();

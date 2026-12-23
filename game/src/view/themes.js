@@ -41,6 +41,7 @@ const TRIMS = {
   skull: ['..lllll.........', '.lllllll........', '.loolool....e...', '.lllolll...eee..', '..lllll...eeeee.', 'e.l.l.l.e..eee..', 'eeeeeeeeeeeeeeee', 'ssssssssssssssss'],
   ember: ['..e.......l.....', '..ee..l...ee....', '.eel..ee.eel..e.', '.elee.ele.ele.ee', 'eeleeeeleeeleeel', 'elleleelleellell', 'eeeeeeeeeeeeeeee', 'ssssssssssssssss'],
 };
+const COIN = ['...oooo...', '..ollggo..', '.olgggggo.', 'olggddgggo', 'olgdoodggo', 'olgdoodgso', 'olggddggso', '.oggggsso.', '..oggsso..', '...oooo...'];
 // A quiet lattice, like carved window screens.
 const LATTICE = ['m.......', '.m.....m', '..m...m.', '...m.m..', '....m...', '...m.m..', '..m...m.', '.m.....m'];
 
@@ -84,5 +85,6 @@ export function paintThemes() {
     };
     return `[data-theme="${id}"] { ${Object.entries(values).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`;
   });
+  css.push(`:root { --coin: ${draw(COIN, { o: BLACK, l: '#fff3b8', g: '#f5bd3c', s: '#b9791c', d: '#c98a24' })}; }`);
   document.head.append(Object.assign(document.createElement('style'), { textContent: css.join('\n') }));
 }

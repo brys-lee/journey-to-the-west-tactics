@@ -1,5 +1,5 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS } from '../rules/data.js';
+import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
@@ -98,7 +98,14 @@ export class Hud {
   show() {
     $('#top').hidden = false;
     $('#bottom').hidden = false;
-    $('#map').hidden = false;
+    $('#side').hidden = false;
+  }
+
+  // The party's gold, and whether the danger view is on.
+  setTools(battle, danger) {
+    $('#gold').textContent = battle.gold;
+    $('#danger').setAttribute('aria-pressed', danger);
+    $('#danger kbd').textContent = keyName('danger');
   }
 
   // Where things stand, and what there is to do.
@@ -148,12 +155,13 @@ export class Hud {
     const line = [doing, statuses].filter(Boolean).join('. ');
     $('#active').replaceChildren(
       face,
-      el('div', { className: 'who' }, el('h2', { textContent: u.name }), el('span', { textContent: u.role })),
+      el('div', { className: 'who' }, el('h2', { textContent: u.name }), u.level && !u.summoned && u.side === 'hero' ? el('span', { className: 'level', textContent: `Lv ${u.level}` }) : el('span', { textContent: u.role })),
       el('div', { className: 'gauges' },
         gauge('HP', 'health', u.hp, u.maxHp),
         gauge('Shield', 'shield', u.shield, Math.max(FULL_SHIELD, u.shield), `${u.shield}`),
         u.blessing ? gauge('Favour', 'favour', u.favour, FAVOUR.full) : null),
-      el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
+      el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : '',
+        !u.summoned && u.side === 'hero' ? el('span', { title: `Experience. ${toNextLevel(u.level)} brings level ${u.level + 1}` }, 'Exp ', el('b', { textContent: `${u.xp}/${toNextLevel(u.level)}` })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
     $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
@@ -187,7 +195,7 @@ export class Hud {
         el('strong', { textContent: headline(battle, u, id) }),
       ] : [
         el('b', {}, number, a.name),
-        wait > 0 ? el('em', { className: 'wait' }, hourglass(), `Ready in ${turns(wait)}`) : '',
+        wait > 0 ? el('em', { className: 'wait' }, hourglass(), `${turns(wait)} left`) : '',
         el('strong', { textContent: headline(battle, u, id) }),
         el('span', { textContent: short(a) }),
       ]));
@@ -244,7 +252,7 @@ export class Hud {
   }
 
   // Who is under the pointer, and what the chosen ability would do to them.
-  tip(at, u, hit, reason) {
+  tip(at, u, hit, reason, ways) {
     const tip = $('#tip');
     tip.hidden = !u;
     if (!u) return;
@@ -270,12 +278,25 @@ export class Hud {
     }
     tip.replaceChildren(...[
       el('strong', { textContent: u.name }), ` ${u.role}`, healthBar(u), el('div', { textContent: healthText(u) }),
-      ...statuses.map((s) => el('div', { textContent: s })), out,
+      ...statuses.map((s) => el('div', { textContent: s })), ways ? this.ways(u, ways) : null, out,
     ].filter(Boolean));
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
     tip.style.left = `${at.x + 60 + w > innerWidth ? at.x - 60 - w : at.x + 60}px`;
     tip.style.top = `${Math.max(80, Math.min(at.y - h / 2 - 20, innerHeight - h - 10))}px`;
+  }
+
+  // What a demon can do on its next turn: how far it walks, how far it strikes, and who it is after.
+  ways(u, { reach, moves, after }) {
+    const line = (colour, text) => {
+      const box = el('i');
+      box.style.setProperty('--c', colour);
+      return el('div', {}, box, text);
+    };
+    return el('div', { className: 'ways' },
+      line('#b47cf0', moves ? `Walks up to ${u.move} hexes` : "Can't walk"),
+      line('#e0573f', reach === 1 ? 'Melee, strikes the next hex' : `Ranged, strikes up to ${reach} hexes away`),
+      after ? el('div', { textContent: `Likely to go for ${after.name}` }) : null);
   }
 
   // A short note about something found, which doesn't stop play.
@@ -337,9 +358,11 @@ export class Hud {
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
-      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items, and merit for every hero to spend on their own skills. You can undo a skill until you close the page.',
+      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page.',
+      'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',
+      `Point at a demon to see how far it can walk and where it can strike. ${keyName('danger')} shows this for every demon in the fight at once, with a line to whoever each one is likely to go for.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
-      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Whatever you find goes in a bag that all five share.',
+      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
       `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
       'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
@@ -355,9 +378,9 @@ export class Hud {
     );
   }
 
-  showEnd(result) {
+  showEnd(result, { gold }) {
     return result === 'victory'
-      ? this.panel('The cassock is yours', [el('p', { textContent: 'The Black Wind Demon has fallen, and the road west is open again.' })], 'Play again')
+      ? this.panel('The cassock is yours', [el('p', { textContent: 'The Black Wind Demon has fallen, and the road west is open again.' }), el('p', { textContent: `The party carries ${gold} gold out of the cave.` })], 'Play again')
       : this.panel('The pilgrims have fallen', [el('p', { textContent: 'The Black Wind Demon keeps the cassock. Heal early, and let Pigsy take the blows.' })], 'Try again');
   }
 }

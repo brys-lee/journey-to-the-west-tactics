@@ -89,6 +89,16 @@ export function chooseTurn(battle) {
   return closest === u.pos ? {} : { move: closest };
 }
 
+// The hero a demon would go for if its turn came now, or null when nobody is in its reach.
+export function quarry(battle, demon) {
+  const { active, acted, walked } = battle;
+  Object.assign(battle, { active: demon, acted: false, walked: 0 });
+  const { ability, hex, move } = chooseTurn(battle);
+  const hit = ability && battle.preview(demon, ability, hex, move ?? demon.pos).find((h) => h.target.side !== demon.side);
+  Object.assign(battle, { active, acted, walked });
+  return hit?.target ?? null;
+}
+
 // Where a computer-played party would walk next: the nearest camp it can reach.
 export function chooseWay(battle) {
   const steps = battle.stepsTo([battle.active.pos]);

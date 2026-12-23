@@ -1,10 +1,10 @@
 // The party page: each hero's gear, stats, abilities and skill web.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, MERIT_PER_CAMP, POTIONS, SCROLLS } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
 import { drawGear, firstSlot, picture } from './gear.js';
-import { drawWeb, explain, kindOf, colourOf } from './web.js';
+import { drawWeb, emblem, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
 
 const STATS = [
@@ -39,6 +39,7 @@ export class Party {
     this.hero = this.heroes.find((u) => u.uid === uid) ?? this.hero ?? this.heroes[0];
     if (!this.heroes.includes(this.hero)) [this.hero] = this.heroes;
     battle.keepSkills();
+    this.unlocked = null;
     this.slot = firstSlot(battle, this.hero, found);
     this.render();
     this.root.showModal();
@@ -59,7 +60,7 @@ export class Party {
     const tabs = this.heroes.map((h) => {
       const face = el('canvas', { width: 128, height: 128 });
       drawFace(this.board, face, h.art, true);
-      const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.render(); } },
+      const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.unlocked = null; this.render(); } },
         face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
       b.dataset.key = `tab-${h.id}`;
       b.setAttribute('aria-pressed', h === u);
@@ -68,11 +69,11 @@ export class Party {
     const close = el('button', { type: 'button', className: 'main', textContent: news ? 'Carry on' : 'Back to the battle', onclick: () => this.root.close() });
     this.root.replaceChildren(
       el('header', {},
-        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `Every hero earns ${MERIT_PER_CAMP} merit when a demon camp is beaten, and spends it on their own skills.` })),
+        el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `Heroes earn experience in fights. Each new level brings a merit to spend on that hero's own skills. The party has ${battle.gold} gold.` })),
         close),
       el('nav', {}, ...tabs),
       el('div', { className: 'sheet' },
-        el('h2', {}, u.name, el('small', { textContent: u.role })), ...this.gear(u),
+        el('h2', {}, u.name, el('small', { textContent: `${u.role}, level ${u.level}` })), ...this.gear(u),
         editable ? null : el('p', { className: 'quiet', textContent: 'You can change gear and skills on your turn or while exploring.' }),
         el('h3', { textContent: 'Potions and scrolls' }), ...this.pack(u),
         el('h3', { textContent: 'Abilities' }), ...this.abilities(u),
@@ -126,21 +127,47 @@ export class Party {
         show,
         learn: (s) => {
           this.fresh = s.id;
+          this.unlocked = s.teach ? s : null;
           this.change(() => this.battle.learn(u, s.id));
         },
       },
     });
     const last = SKILLS[u.id].find((s) => s.id === this.shown);
     if (last) show(last);
-    else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
-    const purse = el('div', { className: 'purse' }, el('b', { textContent: `${u.merit} merit to spend` }));
+    else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it. Square ones teach a new ability.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
+    const purse = el('div', { className: 'purse' }, el('b', { textContent: `${u.merit} merit to spend` }), el('small', { textContent: `Level ${u.level}. ${toNextLevel(u.level) - u.xp} more experience to level ${u.level + 1}` }));
     if (u.undoable.length) {
       const name = SKILLS[u.id].find((s) => s.id === u.undoable.at(-1)).name;
-      const undo = el('button', { type: 'button', textContent: `Undo ${name}`, onclick: () => this.change(() => { this.shown = this.battle.unlearn(u); }) });
+      const undo = el('button', { type: 'button', textContent: `Undo ${name}`, onclick: () => this.change(() => { this.unlocked = null; this.shown = this.battle.unlearn(u); }) });
       undo.dataset.key = 'undo';
       purse.append(undo, el('small', { textContent: 'Kept for good when you close this page' }));
     }
-    return el('div', { className: 'webbox' }, purse, svg, info);
+    return el('div', { className: 'webbox' }, purse, svg, info, this.unlocked && this.unlock(u, this.unlocked));
+  }
+
+  // Announces an ability the hero has just learned, and offers to put it to use.
+  unlock(u, s) {
+    const { battle } = this;
+    const id = s.teach;
+    const a = battle.ability(u, id);
+    const at = u.abilities.indexOf(id);
+    const done = (textContent) => {
+      const b = el('button', { type: 'button', textContent, onclick: () => { this.unlocked = null; this.render(); } });
+      b.dataset.key = 'unlocked';
+      return b;
+    };
+    const swaps = u.abilities.slice(1).map((old, i) => {
+      const b = el('button', { type: 'button', textContent: battle.ability(u, old).name, onclick: () => this.change(() => battle.prepare(u, i + 1, id)) });
+      b.dataset.key = `swap-${i + 1}`;
+      return b;
+    });
+    const next = at > 0 ? [el('p', { textContent: `Ready to use, on key ${at + 1}.` }), el('div', {}, done('Done'))]
+      : battle.canSwap ? [el('p', { textContent: `${u.name} can take ${ABILITY_SLOTS} abilities into a fight. Use it in place of:` }), el('div', {}, ...swaps, done('Not now'))]
+        : [el('p', { textContent: 'You can bring it along once this fight is over.' }), el('div', {}, done('Done'))];
+    const box = el('section', { className: 'unlocked', role: 'status' }, emblem(s), el('small', { textContent: 'New ability unlocked' }), el('h3', { textContent: a.name }),
+      el('p', { className: 'does', textContent: `${headline(battle, u, id)}, ${whom(a)}, ${reach(a)}`.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`) }), el('p', { textContent: a.desc }), ...next);
+    box.style.setProperty('--c', colourOf(s));
+    return box;
   }
 
   // The potions and scrolls all five share, and what this hero could do with them now.
@@ -178,10 +205,11 @@ export class Party {
   // The four abilities taken into a fight, what else the hero knows, and their heavenly favour.
   abilities(u) {
     const { battle } = this;
+    const fresh = new Set(SKILLS[u.id].filter((s) => s.teach && u.undoable.includes(s.id)).map((s) => s.teach));
     const line = (id) => {
       const a = battle.ability(u, id);
       return [
-        el('b', { textContent: a.name }), ` ${headline(battle, u, id)}, ${whom(a)}, ${reach(a)}. `.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`),
+        el('b', { textContent: a.name }), fresh.has(id) ? el('mark', { textContent: 'New' }) : '', ` ${headline(battle, u, id)}, ${whom(a)}, ${reach(a)}. `.replace(/, ([A-Z])/g, (_, c) => `, ${c.toLowerCase()}`),
         el('span', { textContent: `${a.desc} ${id === u.blessing ? `The favour bar is at ${u.favour} of ${FAVOUR.full}.` : a.cooldown ? `Recovers in ${turns(a.cooldown)}.` : 'Every turn.'}` }),
       ];
     };
