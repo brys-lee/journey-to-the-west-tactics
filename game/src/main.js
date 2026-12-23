@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, POTIONS, SCROLLS, STATUS } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, POTIONS, SCROLLS, SCROLL_CHANCE, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -567,7 +567,7 @@ class Game {
       return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
     }
     const scroll = SCROLLS[e.find];
-    if (scroll) return [scroll.name, `${Math.round(scroll.chance * 100)}% chance of +${scroll.amount} to a hero's weapon. Open Party to read it when no fight is on.`];
+    if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE[scroll.rarity] * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];
     return [ABILITIES[e.find].name, `${ABILITIES[e.find].desc} Press ${keyName('pack')} on your turn to use it.`];
   }
 
@@ -628,9 +628,9 @@ class Game {
         board.drawBar(p);
         sound.play(e.crit ? 'crit' : 'hurt');
         const label = e.soaked === e.amount ? 'Absorbed' : `${e.amount - e.soaked}${e.crit ? '!' : ''}`;
-        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : e.burn ? '#ff9a3d' : '#ffffff', e.crit);
+        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : e.burn ? '#ff9a3d' : e.curse ? '#d96bff' : '#ffffff', e.crit);
         if (e.crit) board.cameras.main.shake(120, 0.004);
-        await board.wait(e.poison || e.wind || e.burn ? 500 : 170);
+        await board.wait(e.poison || e.wind || e.burn || e.curse ? 500 : 170);
       } else if (e.t === 'heal' || e.t === 'shield') {
         if (e.t === 'heal') p.hp = e.hp;
         else p.shield = e.shield;

@@ -2648,6 +2648,41 @@
         48,
         48
       ]
+    },
+    "blood_scroll": {
+      "file": "finds/blood_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "gate_scroll": {
+      "file": "finds/gate_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "mountain_scroll": {
+      "file": "finds/mountain_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ghost_scroll": {
+      "file": "finds/ghost_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "bone_scroll": {
+      "file": "finds/bone_scroll.png",
+      "size": [
+        48,
+        48
+      ]
     }
   }
 }

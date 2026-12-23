@@ -111,7 +111,10 @@ export function spend(battle) {
     for (const s of SKILLS[u.id]) if (battle.canLearn(u, s.id)) battle.learn(u, s.id);
   }
   const fighter = heroes.find((u) => u.id === 'monkey_king');
-  if (battle.canSwap) for (const id of Object.keys(SCROLLS)) while (battle.pack[id] > 0) battle.read(fighter, id);
+  for (const id of Object.keys(SCROLLS)) {
+    // Monkey King reads everything, and a curse already on their staff goes to the next hero.
+    for (let reader; (reader = [fighter, ...heroes].find((u) => !battle.cantRead(u, id)));) battle.read(reader, id);
+  }
   for (const id of [...battle.bag]) {
     const places = heroes.flatMap((u) => Object.keys(SLOTS).filter((s) => SLOTS[s].takes === ITEMS[id].slot).map((slot) => ({ u, slot, gain: itemWorth(u, id) - itemWorth(u, u.gear[slot]) })));
     const best = places.reduce((a, b) => (b.gain > a.gain ? b : a));

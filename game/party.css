@@ -99,14 +99,14 @@
 #party .item svg { width: 40px; height: 40px; }
 #party .item b { font-size: calc(21px * var(--text)); color: var(--r); }
 #party .item small { margin-left: 8px; }
-#party .item :is(q, .does, .bonus) { display: block; }
+#party .item :is(q, .does, .bonus, .curse) { display: block; }
 #party .item .bonus { color: var(--dim); }
 #party .item .yours { color: #a6f0a0; }
 #party .item q { font-size: calc(17px * var(--text)); color: var(--dim); quotes: none; }
 #party .changes { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; font-size: calc(17px * var(--text)); }
 #party .changes span { padding: 0 6px 1px; background: rgb(7 6 13 / .55); }
 #party .up { color: #a6f0a0; }
-#party .down { color: #ffa488; }
+#party :is(.down, .curse) { color: #ffa488; }
 #party .pack li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 #party .pack :is(img, svg) { flex: none; width: 36px; height: 36px; }
 #party .pack span { flex: 1; }

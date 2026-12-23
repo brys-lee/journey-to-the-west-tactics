@@ -70,7 +70,7 @@ Every ability has one now, and so do the five heavenly favours (`thunder`, `merc
 
 Each item's picture is `art/items/<id>.png`, 48 by 48 like the others. All of them are done. They are described in `game/src/rules/gear.js`.
 
-Potions and scrolls go in `art/finds/<id>.png`. All of them are done. `iron` and `merit` aren't used any more. Potions are described in `game/src/rules/data.js`.
+Potions and scrolls go in `art/finds/<id>.png`. All of them are done. `iron` and `merit` aren't used any more. Potions and scrolls are described in `game/src/rules/data.js`. The five cursed scrolls are black, with an eye in place of the blade.
 
 ### Statuses
 

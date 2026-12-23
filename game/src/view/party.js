@@ -1,6 +1,6 @@
 // The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
 // Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, toNextLevel } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
@@ -183,8 +183,8 @@ export class Party {
   stats(u) {
     return el('table', {}, el('tbody', {}, ...STATS.map(([k, name, what]) => {
       const total = k === 'hp' ? u.maxHp : u[k];
-      const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
-      return el('tr', {}, el('th', { scope: 'row' }, name, el('small', { textContent: what })), el('td', {}, el('b', { textContent: show(k, total) }), from ? el('em', { textContent: from }) : null));
+      const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills']].filter(([v]) => v).map(([v, w]) => `${v > 0 ? '+' : ''}${show(k, v)} ${w}`).join(', ');
+      return el('tr', {}, el('th', { scope: 'row' }, name, el('small', { textContent: what })), el('td', {}, el('b', { textContent: show(k, total) }), from ? el('em', { className: this.battle.fromItems(u, k) + this.battle.fromSkills(u, k) < 0 ? 'down' : '', textContent: from }) : null));
     })));
   }
 
@@ -256,10 +256,10 @@ export class Party {
   // The consumables and scrolls all five share, and what this hero could do with them now.
   pack(u) {
     const { battle } = this;
-    const row = (id, name, text, label, reason, use) => {
+    const row = (id, name, text, label, reason, use, curse) => {
       const b = el('button', { type: 'button', disabled: !this.editable || !!reason, title: reason ?? '', textContent: label, onclick: use });
       b.dataset.key = `use-${id}`;
-      return el('li', {}, picture(id), el('span', {}, el('b', { textContent: `${name} x${battle.pack[id]}` }), el('small', { textContent: text })), b);
+      return el('li', {}, picture(id), el('span', {}, el('b', { textContent: `${name} x${battle.pack[id]}` }), el('small', { textContent: text }), curse ? el('small', { className: 'curse', textContent: `${u.curses.includes(id) ? 'This weapon already has the curse' : 'Curse if it works'}: ${curse.words}.` }) : null), b);
     };
     const potions = POTIONS.filter((id) => battle.pack[id] > 0).map((id) => {
       const a = ABILITIES[id];
@@ -271,10 +271,10 @@ export class Party {
     const weapon = ITEMS[u.gear.weapon];
     const stat = weapon.base.stats.str ? 'Strength' : 'Magic';
     const scrolls = Object.entries(SCROLLS).filter(([id]) => battle.pack[id] > 0).map(([id, s]) => row(id, s.name,
-      `${Math.round(s.chance * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
-      'Read', battle.canSwap ? null : "Scrolls can't be read during a fight", () => this.change(() => {
-        this.said = battle.read(u, id) ? `It worked. ${weapon.name}: +${s.amount} ${stat}.` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
-      })));
+      `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
+      'Read', battle.cantRead(u, id), () => this.change(() => {
+        this.said = battle.read(u, id) ? `It worked. ${weapon.name}: +${s.amount} ${stat}.${s.curse ? ` The curse takes hold: ${s.curse.words}.` : ''}` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
+      }), s.curse));
     const { said } = this;
     this.said = null;
     return [

@@ -21,6 +21,7 @@ SKY = ramp("101828 20365a 3a5e8e 6490bc a0c4dc e0f0f4")
 PEACH = ramp("3c141c 7c2c34 b85450 dc8468 f0b48c fce0b8")
 BLOOD = ramp("1c060c 480c18 801822 b83030 e06450 f8b098")
 LEAF = ramp("101c10 20381c 3a5c2a 60863c 90b058 c4d88c")
+SOOT = ramp("08060c 120e18 1c1624 2a2034 3c3048 5a4a68")
 NIGHT = ramp("0c0a1c 1a1840 2c2c68 4c509a 8488cc c8ccf4")
 GOLD_GLOW = ramp("8a5a18 f0c040 fff4c0")
 
@@ -1650,6 +1651,51 @@ def epic_scroll(s):
 @find
 def heavenly_scroll(s):
     scroll(s, STRAW, RD, GO, 5)
+
+
+def cursed(s, rod, grade, light=BLOOD):
+    """A scroll on black paper that bleeds, with an eye where a good one has its blade."""
+    s.blob([(12, 10), (36, 10), (36, 38), (12, 38)], SOOT, 1, smooth=False)
+    m = s.last
+    for x in (14, 33):
+        s.stroke([(x, 10), (x, 38)], light, 3, clip=m)
+    s.ell(24, 23, 8.5, 5.5, light, bias=2)
+    s.ell(24, 23, 2.2, 4.6, INK, flat=1)
+    s.px([(23, 21), (23, 22)], light, 4, glow=True)
+    for x, y in ((18, 29), (24, 30), (30, 29))[:1 + grade // 2]:
+        s.limb([(x, y, .8), (x, y + 4, 1.4)], light, bias=1, line=False)
+    for y in (9, 39):
+        s.bar(9, y, 39, y, 3.6, SOOT)
+        for x in (6, 42):
+            s.bar(x, y, x + (1 if x < 24 else -1), y, 2.4 + .2 * grade, rod, bias=1)
+        if grade >= 3:
+            s.gem(24, y, 1.8, 1.8, light)
+    s.limb([(33, 42, 1), (35, 45, 1.4)], light, bias=1)
+
+
+@find
+def blood_scroll(s):
+    cursed(s, WOOD, 1)
+
+
+@find
+def gate_scroll(s):
+    cursed(s, COPPER, 2, COPPER)
+
+
+@find
+def mountain_scroll(s):
+    cursed(s, AR, 3, STRAW)
+
+
+@find
+def ghost_scroll(s):
+    cursed(s, PLUM, 4, LEAF)
+
+
+@find
+def bone_scroll(s):
+    cursed(s, GO, 5, PALE)
 
 
 def draw(name):
