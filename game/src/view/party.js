@@ -63,7 +63,8 @@ export class Party {
     // Keep the reader's place and focus when something is learned or worn, but start a new tab from the top.
     const here = `${this.tab} ${u.id}`;
     const scrollers = () => [this.root, ...this.root.querySelectorAll('.panel, .sheet')]; // which of them scrolls depends on the width
-    const scrolls = scrollers().map((n, i) => (this.here === here || !i ? n.scrollTop : 0));
+    const same = this.here === here;
+    const scrolls = scrollers().map((n, i) => (same || !i ? n.scrollTop : 0));
     this.here = here;
     const focus = document.activeElement?.dataset?.key;
     const heroes = this.heroes.map((h) => {
@@ -91,6 +92,9 @@ export class Party {
       panel,
     );
     scrollers().forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });
+    // On a phone the whole page scrolls, so a new tab goes back up to where its panel begins.
+    const heroRow = this.root.querySelector('nav');
+    if (!same) this.root.scrollTop = Math.min(this.root.scrollTop, heroRow.offsetTop + heroRow.offsetHeight);
     if (focus) this.root.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
   }
 
