@@ -285,12 +285,12 @@ class Game {
     this.draw();
   }
 
-  // Swaps the ability cards for the party's potions, and back.
+  // Swaps the ability cards for the party's consumables, and back.
   togglePack() {
     const { battle } = this;
     if (!this.yours || this.leading || this.placing || battle.acted || battle.active.summoned) return;
     if (!this.packed && !POTIONS.some((id) => battle.pack[id] > 0)) {
-      this.hud.hint('No potions left. Chests and pouches hold more.');
+      this.hud.hint('No consumables left. Chests and pouches hold more.');
       return;
     }
     this.sound.play('click');

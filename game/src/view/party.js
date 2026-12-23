@@ -156,7 +156,7 @@ export class Party {
     });
     return [
       el('section', { className: 'sheet' }, el('h3', { textContent: 'Gear in the bag' }), ...bag),
-      el('section', { className: 'sheet side' }, el('h3', { textContent: 'Potions and scrolls' }), ...this.pack(u)),
+      el('section', { className: 'sheet side' }, el('h3', { textContent: 'Consumables and scrolls' }), ...this.pack(u)),
     ];
   }
 
@@ -249,7 +249,7 @@ export class Party {
     return box;
   }
 
-  // The potions and scrolls all five share, and what this hero could do with them now.
+  // The consumables and scrolls all five share, and what this hero could do with them now.
   pack(u) {
     const { battle } = this;
     const row = (id, name, text, label, reason, use) => {
@@ -274,7 +274,7 @@ export class Party {
     const { said } = this;
     this.said = null;
     return [
-      el('p', { className: 'quiet', textContent: 'Shared by all five. In a fight, using a potion takes the place of an attack. Scrolls are for outside fights.' }),
+      el('p', { className: 'quiet', textContent: 'Shared by all five. In a fight, using a consumable takes the place of an attack. Scrolls are for outside fights.' }),
       said ? el('p', { className: 'said', role: 'status', textContent: said }) : null,
       el('ul', { className: 'pack' }, ...potions, ...scrolls),
       potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests and pouches hold more.' }),
