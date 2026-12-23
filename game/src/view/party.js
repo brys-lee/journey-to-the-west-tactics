@@ -213,7 +213,7 @@ export class Party {
     });
     const last = SKILLS[u.id].find((s) => s.id === this.shown);
     if (last) show(last);
-    else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it. The ones in gold frames teach a new ability.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
+    else info.replaceChildren(el('p', { textContent: 'Point at a skill to see what it does. Each one opens the skills joined to it. The lotus ones teach a new ability.' }), el('p', { className: 'quiet', textContent: 'The two masteries at the end of a path shut each other out, so choose with care.' }));
     const purse = el('div', { className: 'purse' }, el('b', { textContent: `${u.merit} merit to spend` }), el('small', { textContent: `Level ${u.level}. ${toNextLevel(u.level) - u.xp} more experience to level ${u.level + 1}` }));
     if (u.undoable.length) {
       const name = SKILLS[u.id].find((s) => s.id === u.undoable.at(-1)).name;

@@ -7,7 +7,6 @@ const COLOURS = ['#f3c654', '#6fdcae', '#76b8ff', '#ff8468'];
 const SIZE = { small: 4.6, great: 6.6, mastery: 7.8 };
 // A skill that teaches an ability has a big badge with the ability's name under it.
 const BADGE = { small: 8.6, great: 9.2, mastery: 9.8 };
-const FRAME = globalThis.badgeFrame ?? 'lotus';
 const SVG = 'http://www.w3.org/2000/svg';
 
 // Small line drawings, in a 24 x 24 box.
@@ -48,7 +47,7 @@ const iconOf = (s) => ICONS[ICON_FOR[[...Object.keys(s.perks), ...Object.keys(s.
 // The badge of a skill that teaches an ability, on its own. Its paints come from the skill web on the same page.
 export function emblem(s) {
   const svg = shape('svg', { viewBox: '-62 -62 124 124', class: 'emblem', 'aria-hidden': true });
-  svg.innerHTML = badge(s.teach, s.arm, true, FRAME);
+  svg.innerHTML = badge(s.teach, s.arm, true);
   return svg;
 }
 
@@ -143,7 +142,7 @@ export function drawWeb(battle, u, { editable, face, fresh, on }) {
     if (s.kind === 'mastery' && !s.teach) g.append(shape('polygon', { points: points(8, r * 1.32, r * 1.02), class: 'crown spin' }));
     if (s.teach) {
       const b = shape('g', { transform: `scale(${r / 50})` });
-      b.innerHTML = badge(s.teach, s.arm, state === 'known', FRAME);
+      b.innerHTML = badge(s.teach, s.arm, state === 'known');
       g.append(b);
     } else g.append(s.kind === 'small' ? shape('circle', { r, class: 'gem' }) : shape('polygon', { points: s.kind === 'great' ? points(3, r * 1.1, r * 1.1) : points(4, r, r * 0.93), class: 'gem' }));
     if (!s.teach) g.append(shape('path', { d: iconOf(s), class: 'icon', transform: `scale(${(r * 1.15) / 24}) translate(-12 -12)` }));

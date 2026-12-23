@@ -182,10 +182,6 @@
 .b-a { fill: url(#b-ivory); } .b-g { fill: url(#b-gold); } .b-t { fill: var(--tint); } .b-red { fill: url(#b-red); }
 .b-s { fill: #140d1c; fill-opacity: .55; } .b-w { fill: #fff; fill-opacity: .75; } .b-l { fill: none; stroke: #140d1c; stroke-width: 2; stroke-opacity: .7; }
 .b-ra { fill: none; stroke: #f6ead0; } .b-rg { fill: none; stroke: #f0c45a; } .b-rt { fill: none; stroke: var(--c); }
-.b-metal { fill: url(#b-gold); stroke: #140d1c; stroke-width: 2.5; paint-order: stroke; }
-.b-band { fill: #1b1226; stroke: #140d1c; stroke-width: 1; } .b-tri { stroke: #f4cd66; stroke-width: 1.7; fill: none; }
-.b-gem { fill: var(--tint); stroke: #140d1c; stroke-width: 1.5; }
 .b-pd { fill: color-mix(in srgb, var(--c) 40%, #140d1c); stroke: #d9a445; stroke-width: 1.5; } .b-pt { fill: var(--tint); stroke: #7a4718; stroke-width: 1.5; }
 .b-shine { fill: #fff; fill-opacity: .5; } .b-bead { fill: #fff6cf; stroke: #7a4718; stroke-width: .6; }
 .b-ring { fill: none; stroke: url(#b-gold); } .b-rim { fill: none; stroke: #140d1c; stroke-width: 1.2; stroke-opacity: .8; }
-.b-dots { fill: none; stroke: #7a4718; stroke-width: 2; stroke-dasharray: .1 5.3; }
