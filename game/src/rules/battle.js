@@ -578,7 +578,7 @@ export class Battle {
     const reason = this.cantRead(u, id);
     if (reason) throw new Error(reason);
     this.pack[id]--;
-    const worked = this.random() < SCROLL_CHANCE;
+    const worked = this.random() < SCROLL_CHANCE[SCROLLS[id].rarity];
     if (worked) {
       u.forged += SCROLLS[id].amount;
       if (SCROLLS[id].curse) u.curses.push(id);

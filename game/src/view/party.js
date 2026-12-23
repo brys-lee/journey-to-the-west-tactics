@@ -271,7 +271,7 @@ export class Party {
     const weapon = ITEMS[u.gear.weapon];
     const stat = weapon.base.stats.str ? 'Strength' : 'Magic';
     const scrolls = Object.entries(SCROLLS).filter(([id]) => battle.pack[id] > 0).map(([id, s]) => row(id, s.name,
-      `${Math.round(SCROLL_CHANCE * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
+      `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
       'Read', battle.cantRead(u, id), () => this.change(() => {
         this.said = battle.read(u, id) ? `It worked. ${weapon.name}: +${s.amount} ${stat}.${s.curse ? ` The curse takes hold: ${s.curse.words}.` : ''}` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
       }), s.curse));

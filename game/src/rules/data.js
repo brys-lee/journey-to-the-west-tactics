@@ -245,11 +245,11 @@ export const LOOT = {
     blood_scroll: 2.2, gate_scroll: 2, mountain_scroll: 1.5, ghost_scroll: 0.9, bone_scroll: 0.4 } },
 };
 
-// Scrolls strengthen a hero's weapon for good, if they work. They seldom do, whatever their rarity, which decides
-// only how much they add. One that fails is used up, and the weapon is unharmed.
+// Scrolls strengthen a hero's weapon for good, if they work. A rarer one is likelier to work, and adds more.
+// One that fails is used up, and the weapon is unharmed.
 // A cursed scroll adds more, but its curse stays with the weapon too. Each curse can be on a weapon only once.
 // stats: what the curse takes away. drain: health lost at the start of each turn. healing: the share of healing that still works.
-export const SCROLL_CHANCE = 0.35;
+export const SCROLL_CHANCE = { common: 0.35, uncommon: 0.45, rare: 0.55, epic: 0.65, heavenly: 0.75 };
 export const SCROLLS = {
   common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', amount: 2, desc: 'Careful, ordinary handwriting.' },
   uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', amount: 3, desc: 'The ink is still arguing with itself.' },

@@ -567,7 +567,7 @@ class Game {
       return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
     }
     const scroll = SCROLLS[e.find];
-    if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];
+    if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE[scroll.rarity] * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];
     return [ABILITIES[e.find].name, `${ABILITIES[e.find].desc} Press ${keyName('pack')} on your turn to use it.`];
   }
 

@@ -9,7 +9,7 @@ const KINDS = { ...Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, 
 const ITEMS = {
   ...GEAR,
   ...Object.fromEntries(POTIONS.map((id) => [id, { slot: 'potion', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, desc: ABILITIES[id].use }])),
-  ...Object.fromEntries(Object.entries(SCROLLS).map(([id, s]) => [id, { ...s, slot: 'scroll', does: `${Math.round(SCROLL_CHANCE * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }])),
+  ...Object.fromEntries(Object.entries(SCROLLS).map(([id, s]) => [id, { ...s, slot: 'scroll', does: `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }])),
 };
 const CLASSES = HEROES.map((id) => [UNITS[id].role, `${UNITS[id].role} (${UNITS[id].name})`]);
 const RANK = Object.keys(RARITY);
