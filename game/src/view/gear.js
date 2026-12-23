@@ -1,4 +1,4 @@
-// The gear on the party page: a hero's slots laid out like a body, and what fits the one that is picked.
+// The gear on the party page: a hero's slots laid out like a body, what fits the one that is picked, and the shared bag.
 import { SCROLLS } from '../rules/data.js';
 import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
 import { shape } from './web.js';
@@ -76,42 +76,74 @@ function words(battle, u, id) {
   ];
 }
 
-// on: { pick(slot), wear(slot, item or null) }. Returns the slots, then the panel for the one that is picked.
-export function drawGear(battle, u, { editable, picked, found = [], on }) {
-  const cells = Object.entries(SLOTS).map(([slot, { name }]) => {
+// A hero's slots, with how many things in the bag would fit each one.
+export function drawSlots(battle, u, picked, pick) {
+  return el('div', { className: 'gear' }, ...Object.entries(SLOTS).map(([slot, { name }]) => {
     const id = u.gear[slot];
     const more = fits(battle, slot).length;
-    const b = el('button', { type: 'button', className: `slot ${id ? ITEMS[id].rarity : EMPTY} for-${SLOTS[slot].takes}`, onclick: () => on.pick(slot) },
+    const b = el('button', { type: 'button', className: `slot ${id ? ITEMS[id].rarity : EMPTY} for-${SLOTS[slot].takes}`, onclick: () => pick(slot) },
       drawing(slot, id), el('span', { textContent: id ? ITEMS[id].name : name }), more ? el('i', { textContent: more, title: `${more} in the bag` }) : null);
     b.style.gridArea = slot;
     b.dataset.key = `slot-${slot}`;
     b.setAttribute('aria-pressed', slot === picked);
     b.setAttribute('aria-label', `${name}: ${id ? ITEMS[id].name : 'empty'}${more ? `, ${more} in the bag` : ''}`);
     return b;
-  });
-  const worn = u.gear[picked];
-  const row = (id, action) => {
-    const i = ITEMS[id];
-    return el('div', { className: `item ${i.rarity}` }, drawing(picked, id),
-      el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: `${RARITY[i.rarity].name}${found.includes(id) ? ', just found' : ''}` }), ...words(battle, u, id), el('q', { textContent: i.desc })), action);
-  };
-  const button = (text, item, key) => {
-    const b = el('button', { type: 'button', textContent: text, disabled: !editable, onclick: () => on.wear(picked, item) });
-    b.dataset.key = key;
-    return b;
-  };
-  // What this hero's class can use comes first, then the rarest.
-  const order = Object.keys(RARITY);
-  const bag = fits(battle, picked).sort((a, b) => (ITEMS[b].role === u.role) - (ITEMS[a].role === u.role) || order.indexOf(ITEMS[b].rarity) - order.indexOf(ITEMS[a].rarity));
-  const { name, fixed } = SLOTS[picked];
+  }));
+}
+
+// One item, with what it does. kind: the slot it goes in, where that isn't plain already. changes: what wearing it would do to the stats.
+function row(battle, u, id, { found = [], kind, changes, action }) {
+  const i = ITEMS[id];
+  const small = [RARITY[i.rarity].name, kind, found.includes(id) && 'just found'].filter(Boolean).join(', ');
+  return el('div', { className: `item ${i.rarity}` }, drawing(null, id),
+    el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: small }), ...words(battle, u, id), changes, el('q', { textContent: i.desc })), action);
+}
+
+function button(text, key, disabled, onclick) {
+  const b = el('button', { type: 'button', textContent: text, disabled, onclick });
+  b.dataset.key = key;
+  return b;
+}
+
+// What this hero's class can use comes first, then the rarest.
+const RANK = Object.keys(RARITY);
+const sorted = (ids, u) => ids.toSorted((a, b) => (ITEMS[b].role === u.role) - (ITEMS[a].role === u.role) || RANK.indexOf(ITEMS[b].rarity) - RANK.indexOf(ITEMS[a].rarity));
+
+// What is worn in one slot, and everything in the bag that could go there. changes(item) draws what it would do to the stats.
+export function drawPick(battle, u, { editable, slot, found, changes, wear }) {
+  const { name, fixed } = SLOTS[slot];
+  const worn = u.gear[slot];
+  const bag = sorted(fits(battle, slot), u);
   return [
-    el('div', { className: 'gear' }, ...cells),
-    el('div', { className: 'pick' },
-      el('h4', { textContent: name }),
-      worn ? row(worn, fixed ? null : button('Take off', null, 'take-off')) : el('p', { className: 'quiet', textContent: 'Nothing worn here.' }),
-      bag.length ? el('h4', { textContent: 'In the bag' }) : null,
-      ...bag.map((id) => row(id, button(worn ? 'Swap' : 'Wear', id, `wear-${id}`))),
-      !bag.length && !fixed ? el('p', { className: 'quiet', textContent: 'Nothing in the bag fits here. Open chests and beat demon camps to find more.' }) : null),
+    el('h3', { textContent: name }),
+    worn ? row(battle, u, worn, { action: fixed ? null : button('Take off', 'take-off', !editable, () => wear(slot, null)) }) : el('p', { className: 'quiet', textContent: 'Nothing worn here.' }),
+    fixed ? el('p', { className: 'quiet', textContent: 'Every hero keeps their own weapon. Scrolls make it stronger.' }) : null,
+    bag.length ? el('h4', { textContent: 'In the bag' }) : null,
+    ...bag.map((id) => row(battle, u, id, { found, changes: changes(id), action: button(worn ? 'Swap' : 'Wear', `wear-${id}`, !editable, () => wear(slot, id)) })),
+    !bag.length && !fixed ? el('p', { className: 'quiet', textContent: 'Nothing in the bag fits here. Open chests and beat demon camps to find more.' }) : null,
+  ];
+}
+
+// Where an item would go: an empty slot of its kind, or else the first one.
+export function slotFor(u, id) {
+  const all = Object.keys(SLOTS).filter((s) => SLOTS[s].takes === ITEMS[id].slot);
+  return all.find((s) => !u.gear[s]) ?? all[0];
+}
+
+// All the gear nobody is wearing. It goes straight on if its slot is empty; otherwise it is compared with what is worn.
+export function drawBag(battle, u, { editable, found = [], changes, wear, compare }) {
+  if (!battle.bag.length) return [el('p', { className: 'quiet', textContent: 'The bag is empty. Open chests and beat demon camps to find more.' })];
+  const fresh = (id) => found.includes(id);
+  const ids = sorted(battle.bag, u);
+  return [
+    el('p', { className: 'quiet', textContent: `Shared by all five. What suits ${u.name} best comes first.` }),
+    ...[...ids.filter(fresh), ...ids.filter((id) => !fresh(id))].map((id) => {
+      const slot = slotFor(u, id);
+      return row(battle, u, id, {
+        found, kind: SLOTS[slot].name, changes: changes(id),
+        action: u.gear[slot] ? button('Compare', `compare-${id}`, false, () => compare(slot)) : button('Wear', `wear-${id}`, !editable, () => wear(slot, id)),
+      });
+    }),
   ];
 }
 
