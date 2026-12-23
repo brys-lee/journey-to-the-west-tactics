@@ -57,6 +57,7 @@ export class Battle {
     this.bag = [];
     this.pack = { ...STARTING_PACK }; // how many of each potion and scroll the party has
     this.gold = 0;
+    [this.leader] = HEROES; // who walks in front while the party explores
     this.loot = [];
     this.unfound = [...FINDABLE];
     for (const id of HEROES) this.add(id, place.start[id]);
@@ -609,6 +610,13 @@ export class Battle {
     return out.length ? out : null;
   }
 
+  // Puts another hero at the head of the party. It changes nothing else: everyone walks as far and sees as well.
+  appoint(u) {
+    if (!this.exploring || u.hp <= 0 || !HEROES.includes(u.id)) throw new Error("They can't lead now");
+    this.leader = u.id;
+    this.active = u;
+  }
+
   // Leads the whole party to a hex, stopping early when demons come into view.
   travel(to) {
     const lead = this.active;
@@ -734,8 +742,8 @@ export class Battle {
   nextTurn() {
     const events = [];
     if (this.exploring) {
-      // Whoever acted last leads the way, or the first hero still standing.
-      if (!(this.active?.side === 'hero' && this.active.hp > 0)) [this.active] = this.alive('hero');
+      const heroes = this.alive('hero').filter((u) => !u.summoned);
+      this.active = heroes.find((u) => u.id === this.leader) ?? heroes[0];
       this.moved = false;
       this.walked = 0;
       this.acted = false;

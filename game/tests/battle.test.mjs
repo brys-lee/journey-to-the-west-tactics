@@ -886,6 +886,29 @@ test('a fight starts exactly when the leader steps inside the border around a ca
   }
 });
 
+test('any hero can lead the party, and leads it again after a fight and after loading', () => {
+  const b = new Battle(4);
+  b.start();
+  assert.equal(b.active.id, 'monkey_king');
+  const sandy = b.units.find((u) => u.id === 'sandy');
+  const from = b.units.map((u) => key(u.pos));
+  b.appoint(sandy);
+  assert.deepEqual(b.units.map((u) => key(u.pos)), from, 'nobody moves');
+  const goal = chooseWay(b);
+  b.travel(goal);
+  assert.equal(b.active, sandy);
+  assert.equal(Battle.load(b.save()).leader, 'sandy');
+  while (b.exploring) b.travel(chooseWay(b));
+  assert.throws(() => b.appoint(b.units[0]));
+  b.begin();
+  b.active = b.units[0];
+  for (const u of b.alive('demon')) b.hurt(u, 999);
+  b.settle();
+  b.nextTurn();
+  assert.ok(b.exploring);
+  assert.equal(b.active, sandy);
+});
+
 test('a saved game carries on exactly as it would have without stopping', () => {
   let b = new Battle(5);
   let copy = null;

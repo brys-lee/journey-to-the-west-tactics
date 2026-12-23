@@ -22,7 +22,6 @@ export const ACTIONS = {
   items: ['Items', 'KeyI'],
   centre: ['Centre the view', 'KeyC'],
   map: ['Small map', 'KeyN'],
-  danger: ['Danger view', 'KeyV'],
   mute: ['Sound on or off', 'KeyM'],
 };
 const FIXED = /^(Escape|Tab|Enter|Arrow|Shift|Control|Alt|Meta|OS|F\d|Unidentified|$)/;
