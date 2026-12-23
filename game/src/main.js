@@ -224,6 +224,8 @@ class Game {
   }
 
   endTurn() {
+    // How a turn works is only explained in each hero's first one. It is saved with the hero.
+    if (!this.placing) this.battle.active.told = true;
     this.yours = false;
     this.armed = null;
     this.packed = false;
@@ -490,6 +492,7 @@ class Game {
       if (t === 'self') return `${desc} Click the marked area to use it, or Esc to cancel.`;
       return `${desc} Choose ${{ enemy: 'a demon', ally: 'a hero', hex: 'an empty hex' }[t]}, or Esc to cancel.`;
     }
+    if (battle.active.told || battle.active.summoned) return '';
     if (battle.moved && battle.moves(battle.active).size) return 'You can keep walking on the blue hexes, or attack, use an ability, rest or fortify.';
     return battle.moved ? 'Attack, use an ability, or move again, rest or fortify.' : 'Move first if you want to. Any action after that ends your turn.';
   }

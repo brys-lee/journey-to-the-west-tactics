@@ -109,10 +109,8 @@ button:disabled kbd { color: inherit; }
 #abilities button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
 #abilities button[aria-disabled="true"] { cursor: default; border-color: var(--stone-edge); }
 #abilities button[aria-disabled="true"] :is(b, strong, kbd) { color: #77738a; }
-#abilities #pack { flex: 0 0 calc(112px * var(--text)); }
-#abilities.packed { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 200px)) auto; grid-auto-rows: 1fr; }
-#abilities.packed #pack { grid-area: 1 / 5 / span 2; }
-#abilities.packed button:not(#pack) { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: center; gap: 0 8px; padding: 4px 8px; }
+#abilities.packed { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 220px)); grid-auto-rows: 1fr; }
+#abilities.packed button { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: center; gap: 0 8px; padding: 4px 8px; }
 #abilities.packed :is(img, svg) { grid-row: span 2; align-self: center; width: 30px; height: 30px; image-rendering: pixelated; }
 #abilities.packed :is(b, strong) { font-size: calc(14px * var(--text)); line-height: 1.15; }
 #basics { flex: none; align-self: center; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -122,7 +120,6 @@ button:disabled kbd { color: inherit; }
 #basics button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
 #basics #favour { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 10px 9px; background: linear-gradient(var(--gold), var(--gold)) 0 100% / var(--fill) 4px no-repeat, var(--stone); }
 #favour span { display: flex; justify-content: space-between; align-items: center; }
-#favour small { font-size: calc(13px * var(--text)); line-height: 1.1; text-align: left; color: var(--ash); }
 #basics #favour.full { color: var(--gold); border-color: var(--gold); background: linear-gradient(100deg, #3b2c12, #5d4418, #3b2c12); box-shadow: 0 0 14px rgb(243 198 84 / .45); }
 #basics #favour.full :is(small, kbd) { color: var(--gold); }
 #basics #favour[aria-pressed="true"] { outline: 2px solid var(--bone); }
@@ -373,7 +370,6 @@ button:disabled kbd { color: inherit; }
   #party .sheet { padding-inline: 12px; }
   #party .gear { gap: 4px; padding: 6px; }
   #map { right: 10px; width: 170px; }
-  #active { width: 150px; }
   #basics { grid-template-columns: 1fr; gap: 4px; }
   #basics button { padding: 3px 9px; font-size: calc(15px * var(--text)); }
   #bottom { gap: 12px; padding-inline: 10px; }
@@ -382,10 +378,6 @@ button:disabled kbd { color: inherit; }
 /* Narrow windows: whose turn it is goes above the cards, in one line. */
 @media (max-width: 900px) {
   #bottom { flex-wrap: wrap; gap: 8px; }
-  #active { width: auto; flex: 1; }
-  #active p:nth-of-type(n + 2), #active canvas { display: none; }
-  #active p, #active .bar { display: inline-block; margin: 0 8px 0 0; }
-  #active .bar { width: 120px; }
   #abilities { order: 3; flex: 1 0 100%; }
   #abilities button { padding: 6px 8px; }
   #abilities kbd, #basics kbd { display: none; }
