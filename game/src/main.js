@@ -542,7 +542,7 @@ class Game {
           continue;
         }
         if (e.leap) {
-          await board.leap(p, e.hex);
+          await board.leap(p, e.hex, e.id);
         } else {
           board.face(p, e.hex);
           await board.strike(p, a.anim, e.id);

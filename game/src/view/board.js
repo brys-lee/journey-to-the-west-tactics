@@ -528,11 +528,11 @@ export class Board extends Phaser.Scene {
     this.idle(p);
   }
 
-  async leap(p, hex) {
+  async leap(p, hex, id) {
     const { x, y } = centre(hex);
     this.face(p, hex);
     if (p.k.animated) {
-      this.pose(p, p.k.sheets?.moves.somersault ? 'somersault' : 'ability');
+      this.pose(p, p.k.sheets?.moves[id] ? id : 'ability');
     } else {
       this.still(p);
       this.tweens.add({ targets: p.sprite, angle: p.left ? -360 : 360, duration: 420 });
@@ -597,7 +597,8 @@ export class Board extends Phaser.Scene {
       const { x, y } = centre(h);
       const delay = Math.min(i * 70, 420);
       this.time.delayedCall(delay, () => {
-        // The ground lights up under every kind.
+        if (this.effects[kind]) return this.burst(h, 0, colour, kind);
+        // Until a favour has art, it is drawn in light. The ground lights up under every kind.
         const ring = add(this.add.ellipse(x, y, 90, 56, colour, 0.45)).setScale(0.3);
         fade(ring, { scale: 1.3, duration: 900, ease: 'Quad.easeOut' });
         if (kind === 'thunder') {
