@@ -323,6 +323,28 @@ test('chests and pouches never hold merit, even when every item has been found',
   assert.equal(b.open('chest').find, 'red_elixir');
 });
 
+test('a hero trades places with an ally in reach, for the price of the walk', () => {
+  const [b, pigsy, monkey] = arena(['pigsy', 7, 9], ['monkey_king', 6, 9], ['wolf_demon', 7, 5]);
+  const start = { ...pigsy.pos };
+  const there = { ...monkey.pos };
+  const left = b.left(pigsy);
+  const { cost } = b.swaps(pigsy).get(key(there));
+  assert.ok(!b.moves(pigsy).has(key(there)), 'still not a hex to stand on beside the ally');
+  const [walk] = b.move(there);
+  assert.deepEqual([pigsy.pos, monkey.pos], [there, start]);
+  assert.deepEqual(walk.walks.map((w) => w.path.at(-1)), [there, start]);
+  assert.equal(b.left(pigsy), left - cost);
+  b.basic('fortify');
+  assert.throws(() => b.move(start), /out of reach/, 'not after acting');
+});
+
+test('nobody trades places with a demon, or with a teammate who is bound', () => {
+  const [b, pigsy, monkey, wolf] = arena(['pigsy', 7, 9], ['monkey_king', 6, 9], ['wolf_demon', 7, 7]);
+  monkey.status.bind = 2;
+  assert.equal(b.swaps(pigsy).size, 0);
+  assert.equal(b.path(pigsy, wolf.pos), null);
+});
+
 test('a potion takes the place of an attack, is used up, and works the same for everyone', () => {
   const [b, pigsy, wolf, snake] = arena(['pigsy', 7, 9], ['wolf_demon', 7, 7], ['snake_demon', 7, 6]);
   b.pack = { red_elixir: 1, peach: 1, tea: 1, mud_jar: 1, turtle_soup: 1 };

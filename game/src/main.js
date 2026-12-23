@@ -376,8 +376,8 @@ class Game {
       }
       else this.use(aim.id, aim.hex);
     } else if (this.armed === 'again') {
-      if (battle.moves(battle.active, battle.active.move).has(key(hover))) this.doing(battle.basic('again', hover));
-    } else if (battle.moves(battle.active).has(key(hover))) {
+      if (battle.path(battle.active, hover, battle.active.move)) this.doing(battle.basic('again', hover));
+    } else if (battle.path(battle.active, hover)) {
       this.doing(battle.move(hover));
     }
   }
@@ -487,7 +487,7 @@ class Game {
           : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
       } else {
         const reach = armed ? u.move : battle.left(u);
-        const moves = battle.moves(u, reach);
+        const moves = new Map([...battle.moves(u, reach), ...battle.swaps(u, reach)]);
         marks.moves = [...moves.values()].map((m) => m.hex);
         if (hover && moves.has(key(hover))) path = battle.path(u, hover, reach);
       }
@@ -544,6 +544,10 @@ class Game {
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
     if (this.leading) return 'Click the ground to lead the party there, or a face at the top to change leader.';
     if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Open Party to change abilities.`;
+    const ally = !this.placing && !battle.acted && (!armed || armed === 'again') && hover && battle.unitAt(hover);
+    if (ally && ally.side === 'hero' && ally !== battle.active && battle.path(battle.active, hover, armed ? battle.active.move : undefined)) {
+      return `Click to swap places with ${ally.name}. It uses movement like any walk${armed ? ', and ends your turn' : ''}.`;
+    }
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
       const { target: t, desc } = ABILITIES[armed];

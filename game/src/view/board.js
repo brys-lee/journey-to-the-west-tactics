@@ -88,7 +88,8 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
-    this.unitMark = this.add.graphics().setDepth(4900);
+    this.textures.get('marker').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setScale(0.25).setDepth(4900).setVisible(false);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
@@ -270,16 +271,11 @@ export class Board extends Phaser.Scene {
     }
   }
 
-  // An arrow over the unit on a hex, for a face pointed at in the turn order.
+  // A marker over the unit on a hex, for a face pointed at in the turn order.
   markUnit(point) {
-    const g = this.unitMark.clear();
     const p = point && [...this.pieces.values()].find((x) => x.box.visible && same(x.at, point));
-    if (p) {
-      const { x } = p.box;
-      const y = p.box.y + p.top - 10;
-      g.fillStyle(0x07060d, 1).fillTriangle(x - 15, y - 21, x + 15, y - 21, x, y + 3);
-      g.fillStyle(0xffffff, 1).fillTriangle(x - 10, y - 18, x + 10, y - 18, x, y - 2);
-    }
+    this.unitMark.setVisible(!!p);
+    if (p) this.unitMark.setPosition(p.box.x, p.box.y + p.top - 8);
   }
 
   markPath(path) {

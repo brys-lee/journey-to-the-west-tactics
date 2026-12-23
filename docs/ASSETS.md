@@ -109,6 +109,8 @@ Story screens can have a full-screen picture behind the portraits. Add them unde
 
 The story uses `monastery_fire`, `mountain`, `dawn` and `burning_temple` so far. It has pictures for them in `game/src/story/`, along with a portrait of Guanyin. The first three and Guanyin were made in Leonardo.ai on its free plan. Yours replace them when they are in the manifest.
 
+The five pictures in `game/src/view/pictures/` fill the box of each heavenly favour. They were made in Leonardo.ai too.
+
 ## Dialogue: `story/black-wind-mountain.json`
 
 The game has sample dialogue in `game/src/story/black-wind-mountain.sample.json`. **Don't edit that one.** Write yours in `story/black-wind-mountain.json`, and each scene there replaces the sample scene with the same name. Scenes you haven't written yet keep the sample.

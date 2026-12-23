@@ -57,10 +57,10 @@
 #bottom { background: var(--lattice) 0 0 / 32px, var(--deep); padding: 9px 16px 10px; transition: background-color .25s; }
 #bottom::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: var(--trim) 0 100% / 48px 24px repeat-x; image-rendering: pixelated; pointer-events: none; }
 #bottom { pointer-events: auto; image-rendering: pixelated; }
-#active { align-self: end; width: calc(430px * var(--text)); max-width: 34vw; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 12px; row-gap: 5px; align-content: start; padding: 2px 6px; line-height: 1; border: 16px solid; border-width: 14px; border-image: var(--frame) 16 fill / 16px stretch; margin: -36px 0 0 -6px; }
+#active { align-self: end; width: calc(394px * min(var(--text), 1.12)); max-width: 29vw; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 12px; row-gap: 5px; align-content: start; padding: 2px 6px; line-height: 1; border: 16px solid; border-width: 14px; border-image: var(--frame) 16 fill / 16px stretch; margin: -36px 0 0 -6px; }
 #active canvas { position: static; grid-row: 1 / -1; align-self: center; width: 128px; height: 128px; margin: 0; border: 3px solid var(--edge); border-image: none; image-rendering: auto; }
 #active .who { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--edge); padding-bottom: 3px; white-space: nowrap; }
-#active h2 { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: calc(26px * var(--text)); font-weight: 400; line-height: 1; color: var(--glow); }
+#active h2 { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: calc(24px * var(--text)); font-weight: 400; line-height: 1; color: var(--glow); }
 #active span { font-size: calc(18px * var(--text)); }
 #active b { font-weight: 400; color: #fff; }
 #active .gauges { display: grid; grid-template-columns: 1.35fr 1fr; gap: 4px 12px; }
@@ -90,23 +90,28 @@
 #abilities .glass { flex: none; width: calc(14px * var(--text)); height: calc(16px * var(--text)); background: currentcolor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM0 7h7v1H0zM1 1h1v1h3V1h1v2H5v1H4H3H2V3H1zM3 4h1v1H3zM1 5h1V4h1v1H2v1h1V5h1v1h1V5H4V4h1v1h1v2H1z'/%3E%3C/svg%3E") center / contain no-repeat; }
 #abilities.packed button { padding: 0 2px; }
 #abilities.packed :is(b, strong) { font-size: calc(17px * var(--text)); line-height: .95; }
-#basics button { padding: 0 3px 1px; gap: 8px; font-size: calc(19px * var(--text)); }
-/* The ultimate: a plaque that rises out of the bar. Its picture is drawn in game/src/view/ultimate.js. */
-#basics #favour { grid-column: 1 / -1; position: relative; display: block; height: 134px; margin: -92px -4px 0; padding: 0; background: none; border: 0; border-image: none; box-shadow: none; text-align: left; }
-#favour canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-#favour span { position: absolute; left: 130px; right: 34px; top: 22px; bottom: 38px; display: flex; flex-direction: column; justify-content: center; gap: 2px; line-height: .95; white-space: normal; text-shadow: 2px 2px 0 #07060d, -1px 0 0 #07060d, 0 -1px 0 #07060d; }
-#favour b { font-size: calc(23px * min(var(--text), 1.1)); font-weight: 400; color: #fff; }
+#basics { grid-template-columns: auto auto; }
+#basics button { padding: 0 1px 1px; gap: 6px; font-size: calc(19px * var(--text)); }
+/* The ultimate: the box after the abilities. Its picture fills it, and it stands taller than the rest. */
+#abilities #favour { flex: 0 0 calc(164px * min(var(--text), 1.1)); position: relative; isolation: isolate; display: flex; justify-content: flex-end; min-height: 150px; margin-top: -34px; padding: 0; overflow: hidden; background: #07060d; border: 3px solid var(--edge); border-image: none; box-shadow: 0 0 0 3px #07060d; }
+#favour > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+#favour > span { display: flex; flex-direction: column; gap: 2px; padding: 34px 8px 6px; line-height: .95; background: linear-gradient(transparent, rgb(7 6 13 / .88) 45%); text-shadow: 2px 2px 0 #07060d; }
+#abilities #favour b { font-size: calc(20px * min(var(--text), 1.1)); color: #fff; }
 #favour small { font-size: calc(17px * min(var(--text), 1.1)); color: var(--glow); }
-#basics #favour kbd { position: absolute; right: 14px; top: 26px; }
-#basics #favour[aria-disabled="true"] b { color: #d9d2de; }
-#basics #favour[aria-disabled="true"] small { color: #c4bacb; }
-#favour.full { animation: call 1.6s ease-in-out infinite; }
-#favour.full small { font-size: calc(20px * min(var(--text), 1.1)); }
-#basics #favour.full[aria-disabled="true"] { filter: brightness(.7); animation: none; }
-#basics #favour:not([aria-disabled="true"]):hover { filter: brightness(1.18) drop-shadow(0 0 12px var(--light)); transform: translateY(-3px); }
-#basics #favour:not([aria-disabled="true"]):active { transform: translateY(2px); }
-#basics #favour[aria-pressed="true"] { filter: brightness(1.2) drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px var(--light)); animation: none; }
-@keyframes call { 0%, 100% { filter: drop-shadow(0 0 4px var(--light)); } 50% { filter: drop-shadow(0 0 13px var(--light)); } }
+#favour > i { flex: none; height: 9px; background: #07060d; border-top: 2px solid var(--edge); }
+#favour > i i { display: block; height: 100%; background: linear-gradient(#ffe9a0, #f0ae32); }
+#favour > kbd { position: absolute; top: 6px; right: 6px; }
+#favour:not(.full) > img { filter: saturate(.5) brightness(.62); }
+#favour.full { border-color: var(--light); animation: call 1.6s ease-in-out infinite; }
+#favour.full small { color: #fff3b8; }
+#favour.full::after { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 34%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .38), transparent); transform: skewX(-18deg); animation: gleam 3.2s ease-in infinite; pointer-events: none; }
+#favour.full[aria-disabled="true"] { filter: brightness(.7); animation: none; }
+#favour.full[aria-disabled="true"]::after { display: none; }
+#abilities #favour:not([aria-disabled="true"]):hover { filter: brightness(1.15); transform: translateY(-3px); }
+#abilities #favour:not([aria-disabled="true"]):active { transform: translateY(1px); }
+#abilities #favour[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #07060d, 0 0 22px 4px var(--light); animation: none; }
+@keyframes gleam { 0%, 45% { left: -60%; } 80%, 100% { left: 130%; } }
+@keyframes call { 0%, 100% { box-shadow: 0 0 0 3px #07060d, 0 0 6px 3px var(--light); } 50% { box-shadow: 0 0 0 3px #07060d, 0 0 20px 6px var(--light); } }
 #basics #end { grid-column: 1 / -1; }
 #end:not(:disabled) { color: var(--deep); background: none; border-image-source: var(--plate-on); }
 #basics #end:not(:disabled):hover { border-image-source: var(--plate-on); box-shadow: 0 0 0 3px #fff; }
@@ -135,6 +140,15 @@
 /* The explanation of an ability takes the hint's place while it shows. */
 #detail:not([hidden]) + #hint { display: none; }
 
+/* Big text has less room to grow in here than elsewhere. */
+@media (max-width: 1700px) {
+  #abilities:not(.packed) :is(b, strong) { font-size: calc(20px * min(var(--text), 1)); }
+  #abilities:not(.packed) span { font-size: calc(17px * min(var(--text), 1.08)); }
+  #basics button { font-size: calc(19px * min(var(--text), 1.05)); }
+  #active h2 { font-size: calc(22.5px * min(var(--text), 1.04)); }
+  #active .stats * { font-size: calc(18px * min(var(--text), 1.05)); }
+  #goals strong { white-space: nowrap; }
+}
 @media (max-width: 1150px) {
   #map { width: 186px; }
   #top nav { gap: 5px; }
@@ -143,21 +157,20 @@
   #order { gap: 6px; }
   #active { width: calc(300px * var(--text)); column-gap: 8px; margin-top: -44px; }
   #active canvas { width: 76px; height: 76px; grid-row: 1 / 3; align-self: start; }
-  #active h2 { font-size: calc(23px * var(--text)); }
+  #active h2 { font-size: calc(23px * min(var(--text), 1.1)); }
   #active .who span:not(.level) { display: none; }
   #active :is(.stats, p) { grid-column: 1 / -1; }
-  #abilities:not(.packed) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #abilities:not(.packed) { display: grid; grid-template-columns: 1fr 1fr minmax(120px, 1.25fr); gap: 6px; }
+  #abilities #favour { grid-area: 1 / 3 / 3 / 4; }
   #abilities.packed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #basics { grid-template-columns: 1fr 1fr; gap: 6px; }
   #basics button { padding: 0 1px 1px; gap: 4px; font-size: calc(17px * var(--text)); }
   #basics kbd { padding: 0 3px; }
   #basics #pack { font-size: calc(17px * min(var(--text), 1.15)); }
-  #over { padding-right: 285px; }
 }
 @media (max-width: 900px) {
   #bottom { padding: 10px; }
-  #basics #favour { margin-top: -34px; }
-  #over { padding-right: 12px; }
+  #abilities #favour { margin-top: 0; }
   #order li.now { width: 48px; height: 48px; margin-right: 2px; }
   #active { flex: 1 1 260px; margin: -44px 0 0; max-width: 340px; }
   #basics { display: grid; flex: 1 1 260px; }
@@ -182,11 +195,13 @@
   #active { flex: 1 0 100%; max-width: none; margin: -30px 0 0; }
   #active .stats { display: none; }
   #basics { flex: 1 0 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #basics #favour { height: 108px; margin-top: -6px; }
-  #favour span { top: 14px; bottom: 34px; }
+  #abilities:not(.packed) { grid-template-columns: 1fr 1fr; }
+  #abilities #favour { grid-area: 1 / 1 / 2 / 3; min-height: 92px; }
+  #favour > img { left: auto; right: 0; width: 72%; object-position: 50% var(--face); mask: linear-gradient(90deg, transparent, #000 45%); }
+  #favour > span { padding-top: 0; background: none; }
   #basics #end { grid-column: span 2; }
   #abilities button { padding: 0 6px 2px; }
-  #abilities:not(.packed) button > span { display: none; }
+  #abilities:not(.packed) button:not(#favour) > span { display: none; }
   /* Nothing to press down here while exploring, so the ground gets the room. */
   body:has(#order.party) :is(#abilities, #basics) { display: none; }
 }
