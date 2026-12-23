@@ -249,7 +249,7 @@ export const LOOT = {
 // One that fails is used up, and the weapon is unharmed.
 // A cursed scroll adds more, but its curse stays with the weapon too. Each curse can be on a weapon only once.
 // stats: what the curse takes away. drain: health lost at the start of each turn. healing: the share of healing that still works.
-export const SCROLL_CHANCE = { common: 0.35, uncommon: 0.45, rare: 0.55, epic: 0.65, heavenly: 0.75 };
+export const SCROLL_CHANCE = { common: 0.1, uncommon: 0.25, rare: 0.4, epic: 0.6, heavenly: 0.75 };
 export const SCROLLS = {
   common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', amount: 2, desc: 'Careful, ordinary handwriting.' },
   uncommon_scroll: { name: 'Uncommon Weapon Scroll', rarity: 'uncommon', amount: 3, desc: 'The ink is still arguing with itself.' },

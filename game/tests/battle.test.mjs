@@ -373,7 +373,7 @@ test('a scroll strengthens a weapon if it works, and is lost if it fails', () =>
   const monk = b.units.find((u) => u.id === 'monkey_king');
   const { str } = monk;
   b.pack = { common_scroll: 1, uncommon_scroll: 1, heavenly_scroll: 1 };
-  b.random = () => 0.34;
+  b.random = () => 0.09;
   assert.ok(b.read(monk, 'common_scroll'));
   assert.ok(b.read(monk, 'uncommon_scroll'));
   b.random = () => 0.75;
@@ -386,7 +386,7 @@ test('a scroll strengthens a weapon if it works, and is lost if it fails', () =>
 test('a rarer scroll is likelier to work, cursed or not, up to 75%', () => {
   const b = new Battle(1);
   const [monk] = b.units;
-  for (const [rarity, chance] of [['common', 0.35], ['uncommon', 0.45], ['rare', 0.55], ['epic', 0.65], ['heavenly', 0.75]]) {
+  for (const [rarity, chance] of [['common', 0.1], ['uncommon', 0.25], ['rare', 0.4], ['epic', 0.6], ['heavenly', 0.75]]) {
     const ids = Object.keys(SCROLLS).filter((id) => SCROLLS[id].rarity === rarity);
     assert.equal(ids.length, 2, 'one plain and one cursed');
     for (const id of ids) {
