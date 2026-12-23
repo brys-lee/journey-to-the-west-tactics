@@ -286,8 +286,8 @@ export class Hud {
     tip.style.top = `${Math.max(80, Math.min(at.y - h / 2 - 20, innerHeight - h - 10))}px`;
   }
 
-  // What a demon can do on its next turn: how far it walks, how far it strikes, and who it is after.
-  ways(u, { reach, moves, after }) {
+  // What a demon can do on its next turn: how far it walks, and how far it strikes.
+  ways(u, { reach, moves }) {
     const line = (colour, text) => {
       const box = el('i');
       box.style.setProperty('--c', colour);
@@ -295,8 +295,7 @@ export class Hud {
     };
     return el('div', { className: 'ways' },
       line('#b47cf0', moves ? `Walks up to ${u.move} hexes` : "Can't walk"),
-      line('#e0573f', reach === 1 ? 'Melee, strikes the next hex' : `Ranged, strikes up to ${reach} hexes away`),
-      after ? el('div', { textContent: `Likely to go for ${after.name}` }) : null);
+      line('#e0573f', reach === 1 ? 'Melee, strikes the next hex' : `Ranged, strikes up to ${reach} hexes away`));
   }
 
   // A short note about something found, which doesn't stop play.
@@ -360,7 +359,7 @@ export class Hud {
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',
-      `Point at a demon to see how far it can walk and where it can strike. ${keyName('danger')} shows this for every demon in the fight at once, with a line to whoever each one is likely to go for.`,
+      `Point at a demon to see how far it can walk and where it can strike. ${keyName('danger')} shows everywhere the demons in the fight could strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
       `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
