@@ -253,15 +253,9 @@ button:disabled kbd { color: inherit; }
 .web .merit .gem { stroke-opacity: .8; }
 .web .merit .icon { opacity: .75; }
 .web .rival { opacity: .3; }
-.web .teach .gem { fill: color-mix(in srgb, var(--c) 30%, #17131f); stroke: var(--c); stroke-width: .9; stroke-opacity: 1; }
-.web .teach .icon { stroke: #fff; opacity: .85; }
 .web .teach .name { fill: #fff; font-size: 3.7px; paint-order: stroke; stroke: #0b0a10; stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
-.web .teach.far { filter: brightness(.55); }
-.web .teach.open .gem { fill: color-mix(in srgb, var(--c) 45%, #17131f); stroke: #fff; stroke-width: 1.2; }
-.web .teach.open .icon { opacity: 1; }
-.web .teach.known .gem { fill: var(--c); stroke: #fff; }
-.web .teach.known .icon { stroke: #17131f; opacity: 1; }
-.emblem path { fill: none; stroke: #17131f; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.web .teach.far { filter: brightness(.5) saturate(.8); }
+.web .teach:is(:hover, :focus-visible) .badge { filter: brightness(1.25); }
 .web .node:hover .gem, .web .node:focus-visible .gem { stroke: #fff; stroke-opacity: 1; stroke-width: 1.2; }
 .web .ring { fill: none; stroke: #fff; animation: ring .8s ease-out both; }
 .web .spark { fill: #fff; animation: spark .9s ease-out both; }

@@ -136,7 +136,7 @@
 #party .spare button { flex: none; }
 #party mark { margin: 0 4px 0 8px; padding: 0 6px 1px; color: #07060d; background: #a6f0a0; }
 #party .unlocked { position: absolute; inset: 0; width: min(420px, calc(100% - 24px)); height: fit-content; max-height: calc(100% - 16px); overflow: auto; margin: auto; padding: 6px 10px; text-align: center; border: 16px solid; border-image: var(--frame) 16 fill / 16px stretch; animation: unlock .35s ease-out; }
-#party .unlocked .emblem { display: block; width: 72px; height: 72px; margin: 0 auto 10px; padding: 12px; background: var(--c); border: 3px solid #fff; }
+#party .unlocked .emblem { display: block; width: 130px; height: 130px; margin: -4px auto 4px; }
 #party .unlocked small { font-size: calc(20px * var(--text)); color: var(--c); }
 #party .unlocked h3 { margin: 0 0 4px; padding: 0; font-size: calc(32px * var(--text)); border: 0; }
 #party .unlocked p { margin-bottom: 8px; }
@@ -175,3 +175,17 @@
   #party .web { height: auto; aspect-ratio: 1; }
   #party .info { position: sticky; bottom: 0; }
 }
+
+/* The badges of new abilities, drawn in game/src/view/badges.js */
+.badge path, .badge circle, .badge ellipse { stroke-linejoin: round; stroke-linecap: round; }
+.badge :is(.b-a, .b-g, .b-t, .b-red) { stroke: #140d1c; stroke-width: 4; paint-order: stroke; }
+.b-a { fill: url(#b-ivory); } .b-g { fill: url(#b-gold); } .b-t { fill: var(--tint); } .b-red { fill: url(#b-red); }
+.b-s { fill: #140d1c; fill-opacity: .55; } .b-w { fill: #fff; fill-opacity: .75; } .b-l { fill: none; stroke: #140d1c; stroke-width: 2; stroke-opacity: .7; }
+.b-ra { fill: none; stroke: #f6ead0; } .b-rg { fill: none; stroke: #f0c45a; } .b-rt { fill: none; stroke: var(--c); }
+.b-metal { fill: url(#b-gold); stroke: #140d1c; stroke-width: 2.5; paint-order: stroke; }
+.b-band { fill: #1b1226; stroke: #140d1c; stroke-width: 1; } .b-tri { stroke: #f4cd66; stroke-width: 1.7; fill: none; }
+.b-gem { fill: var(--tint); stroke: #140d1c; stroke-width: 1.5; }
+.b-pd { fill: color-mix(in srgb, var(--c) 40%, #140d1c); stroke: #d9a445; stroke-width: 1.5; } .b-pt { fill: var(--tint); stroke: #7a4718; stroke-width: 1.5; }
+.b-shine { fill: #fff; fill-opacity: .5; } .b-bead { fill: #fff6cf; stroke: #7a4718; stroke-width: .6; }
+.b-ring { fill: none; stroke: url(#b-gold); } .b-rim { fill: none; stroke: #140d1c; stroke-width: 1.2; stroke-opacity: .8; }
+.b-dots { fill: none; stroke: #7a4718; stroke-width: 2; stroke-dasharray: .1 5.3; }
