@@ -7,8 +7,9 @@ import { when } from './save.js';
 import { paintThemes, themeOf } from './themes.js';
 // Pictures of the heavenly favours, made in Leonardo.ai.
 const favourPicture = (id) => new URL(`./pictures/${id}.jpg`, import.meta.url).href;
-// How far down the face is, for the wide, short box on phones.
-const FACE = { thunder: 27, mercy: 8, march: 37, flood: 37, curtain: 24 };
+// Where the face is: `up` is how much is cut off the top, to lift it clear of the name, and `down` places it
+// in the wide, short box on phones. Both are percentages.
+const FACE = { thunder: { up: 26, down: 27 }, mercy: { up: 4, down: 8 }, march: { up: 18, down: 37 }, flood: { up: 26, down: 37 }, curtain: { up: 18, down: 24 } };
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -186,7 +187,7 @@ export class Hud {
     const full = god && battle.ready(u, u.blessing);
     // A box beside the abilities, filled by its picture, with the bar that fills up along the bottom.
     const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
-      el('img', { src: favourPicture(u.blessing), alt: '', style: `--face: ${FACE[u.blessing]}%` }),
+      el('img', { src: favourPicture(u.blessing), alt: '', style: `--up: ${FACE[u.blessing].up}%; --down: ${FACE[u.blessing].down}%` }),
       el('kbd', { textContent: keyName('favour') }),
       el('span', {}, el('b', { textContent: god.name }), el('small', { textContent: full ? 'Ready' : `Favour ${u.favour}/${FAVOUR.full}` })),
       el('i', {}, el('i', { style: `width: ${Math.min(100, (u.favour / FAVOUR.full) * 100)}%` })));
