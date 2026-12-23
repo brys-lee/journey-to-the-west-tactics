@@ -15,7 +15,7 @@ const slot=Object.fromEntries(Object.values(G.SLOTS).map(s=>[s.takes,s.name]));
 out('items',[['Name','Slot','Rarity','What it does','Class','Class bonus','How to get it','Description'],...Object.entries(G.ITEMS).map(([id,i])=>[i.name,slot[i.slot],G.RARITY[i.rarity].name,i.does,i.role,i.bonus,G.FINDABLE.includes(id)?'Chests, pouches and camps':D.CAMPS.some(c=>c.found===id)?`Guarded by ${D.CAMPS.find(c=>c.found===id).name}`:'Starting item',i.desc])]);
 out('potions',[['Name','What it does','Use it when','Target','Range (hexes)','Radius (hexes)','Heals','Status and turns'],...D.POTIONS.map(id=>D.ABILITIES[id]).map(a=>[a.name,a.desc,a.use,a.target==='ally'?'A hero':'A demon',a.range,a.radius,a.share?`${a.share*100}% of full health`:a.heal,eff(a)])]);
 out('scrolls',[['Name','Chance to work','Bonus to a weapon','If it fails'],...Object.values(D.SCROLLS).map(s=>[s.name,`${Math.round(s.chance*100)}%`,`+${s.amount}`,'The scroll is lost, the weapon is unharmed'])]);
-const nm=(k)=>k==='treasure'?'Gear item':k==='merit'?'Merit':D.ABILITIES[k]?.potion?D.ABILITIES[k].name:D.SCROLLS[k].name;
+const nm=(k)=>k==='treasure'?'Gear item':D.ABILITIES[k]?.potion?D.ABILITIES[k].name:D.SCROLLS[k].name;
 out('drop_odds',[['Find','Chest','Pouch'],...Object.keys(D.LOOT.chest.odds).map(k=>[nm(k),`${D.LOOT.chest.odds[k]}%`,`${D.LOOT.pouch.odds[k]}%`])]);
 out('rarity_odds',[['Rarity','Chance'],...Object.values(G.RARITY).map(r=>[r.name,`${r.odds}%`])]);
 out('skills',[['Hero','Path','Skill','Kind','Merit cost','What it does'],...D.HEROES.flatMap(h=>S.SKILLS[h].map(s=>[D.UNITS[h].name,s.path,s.name,s.kind,s.cost,s.desc]))]);
@@ -23,3 +23,13 @@ const who=(id)=>Object.entries(D.UNITS).filter(([k,u])=>u.abilities.includes(id)
 const how=(id)=>Object.values(D.UNITS).some(u=>u.blessing===id)?'Heavenly favour':Object.values(S.SKILLS).flat().some(s=>s.teach===id)?'Learned from skill tree':'From the start';
 out('abilities',[['Name','Used by','How','Stat','Power','Range','Radius','Turns to recover','Heals','Shield','Status and turns','What it does','Use it when'],...Object.entries(D.ABILITIES).filter(([,a])=>!a.potion).map(([id,a])=>[a.name,who(id),how(id),a.stat==='str'?'Strength':a.stat==='mag'?'Magic':'',a.power,a.range,a.radius===99?'Everyone':a.radius,a.cooldown,a.heal,a.shield,eff(a),a.desc,a.use])]);
 out('characters',[['Name','Side','Role','Health','Strength','Magic','Defence','Spirit','Speed','Move','Critical chance'],...Object.values(D.UNITS).map(u=>[u.name,u.side,u.role,u.hp,u.str,u.mag,u.def,u.spi,u.spd,u.move,`${u.crit*100}%`])]);
+const X=D.EXPERIENCE,most=(n)=>Math.round(X.help/2**n);
+out('rewards',[['What','Experience','Gold','Notes'],
+  ...Object.entries(X.demon).map(([rank,n])=>[`${rank} beaten`,n,'','Each hero still standing']),
+  ['Last blow',X.lastBlow,'','Extra, for the hero who lands it'],
+  ['Helping a teammate',X.help,'',`Heal, shield, buff, or weaken a demon. The same help to the same target counts ${D.HELPS} times a fight: ${Array.from({length:D.HELPS},(_,n)=>most(n)).join(', ')}`],
+  ['Camp cleared',X.camp,D.GOLD.camp,'Experience for each hero, gold for the party'],
+  ['Battle won',X.stage,D.GOLD.stage,'Experience for each hero, gold for the party'],
+  ['Chest','',D.GOLD.chest.join(' to '),'On top of what is inside'],
+  ['Pouch','',D.GOLD.pouch.join(' to '),'On top of what is inside']]);
+out('levels',[['Level','Experience to reach the next','Merit for reaching it'],...Array.from({length:10},(_,i)=>[i+1,D.toNextLevel(i+1),i?1:`${D.STARTING_MERIT} at the start`])]);

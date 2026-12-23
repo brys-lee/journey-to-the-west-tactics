@@ -24,6 +24,7 @@ const WATER = ['cave_water_1', 'cave_water_2'];
 
 export function preload(scene) {
   scene.load.json('manifest', 'art/manifest.json');
+  scene.load.image('marker', 'game/src/view/pictures/marker.png');
   scene.load.once('filecomplete-json-manifest', (_key, _type, manifest) => {
     for (const [id, a] of Object.entries({ ...manifest.tiles, ...manifest.props })) scene.load.image(`art-${id}`, `art/${a.file}`);
     for (const id of UNIT_ART) {

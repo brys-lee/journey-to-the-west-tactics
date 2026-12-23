@@ -2,11 +2,11 @@
 import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
-import { key, distance, neighbours } from '../rules/hex.js';
+import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
 
-const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, alarm: 0xe8513c };
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, alarm: 0xe8513c, walk: 0xb47cf0 };
 
 // The neighbour across each side of a hex, in the order of its corners.
 const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
@@ -88,6 +88,7 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
+    this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setDepth(4900).setVisible(false);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
@@ -220,6 +221,13 @@ export class Board extends Phaser.Scene {
     return { x: (x - v.x) * k, y: (y - v.y) * k };
   }
 
+  // Whether a hex shows between the bars at the top and the bottom.
+  inView(hex) {
+    const { x, y } = this.onPage(hex);
+    const floor = document.querySelector('#bottom').getBoundingClientRect().top;
+    return x > 40 && x < innerWidth - 40 && y > 110 && y < floor - 20;
+  }
+
   // ---- hex highlights ----
 
   outline(hex, colour, fill, width) {
@@ -230,13 +238,17 @@ export class Board extends Phaser.Scene {
     if (width) g.lineStyle(width, colour, 0.9).strokePoints(pts, true);
   }
 
-  mark({ active, moves = [], range = [], hits = [] }) {
+  // strikes and walks: where demons could strike, and walk to.
+  mark({ active, moves = [], range = [], hits = [], strikes = [], walks = [], point }) {
     this.marks.clear();
     for (const g of this.raised.values()) g.clear();
+    for (const h of strikes) this.outline(h, LINE.hit, 0.2, 1);
+    for (const h of walks) this.outline(h, LINE.walk, 0.34, 1);
     for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
     for (const h of range) this.outline(h, LINE.range, 0.16, 1);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
     if (active) this.outline(active, LINE.active, 0, 2);
+    if (point) this.outline(point, 0xffffff, 0.45, 4);
   }
 
   // Draws a line on the ground around the hexes where a fight would start, wherever
@@ -256,6 +268,13 @@ export class Board extends Phaser.Scene {
         g.lineStyle(2, LINE.alarm, 1).lineBetween(p.x, p.y, q.x, q.y);
       });
     }
+  }
+
+  // A marker over the unit on a hex, for a face pointed at in the turn order.
+  markUnit(point) {
+    const p = point && [...this.pieces.values()].find((x) => x.box.visible && same(x.at, point));
+    this.unitMark.setVisible(!!p);
+    if (p) this.unitMark.setPosition(p.box.x, p.box.y + p.top - 8);
   }
 
   markPath(path) {

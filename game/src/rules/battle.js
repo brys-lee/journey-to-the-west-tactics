@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, MERIT_FIND, SCROLLS, STARTING_PACK, MERIT_PER_CAMP, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, STARTING_PACK, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -28,6 +28,16 @@ const asHex = (k) => {
   return { c, r };
 };
 
+// Joins all the experience each hero got from one action, and puts it last.
+function tally(events) {
+  const sums = new Map();
+  for (const e of events.filter((x) => x.t === 'xp')) {
+    const so = sums.get(e.uid);
+    sums.set(e.uid, so ? { ...e, amount: so.amount + e.amount, merit: so.merit + e.merit } : e);
+  }
+  return [...events.filter((e) => e.t !== 'xp'), ...sums.values()];
+}
+
 export class Battle {
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
@@ -46,6 +56,8 @@ export class Battle {
     this.count = 0;
     this.bag = [];
     this.pack = { ...STARTING_PACK }; // how many of each potion and scroll the party has
+    this.gold = 0;
+    [this.leader] = HEROES; // who walks in front while the party explores
     this.loot = [];
     this.unfound = [...FINDABLE];
     for (const id of HEROES) this.add(id, place.start[id]);
@@ -70,6 +82,8 @@ export class Battle {
     Object.assign(battle, rest);
     battle.active = battle.unit(active) ?? null;
     const units = [...battle.units, ...battle.waiting];
+    // Games saved before there were levels start at the first one.
+    for (const u of units) Object.assign(u, { level: u.level ?? 1, xp: u.xp ?? 0, helped: u.helped ?? {} });
     const known = units.every((u) => UNITS[u.id]
       && u.abilities.every((id) => ABILITIES[id])
       && Object.values(u.gear).every((id) => !id || ITEMS[id])
@@ -201,9 +215,9 @@ export class Battle {
     return !this.perk(u, 'slip') && this.alive().some((e) => e.side !== u.side && distance(e.pos, h) === 1);
   }
 
-  // Every hex the unit can stop on: Map of key -> { hex, cost, from }.
+  // Every hex the unit can get to, allies' hexes too: Map of key -> { hex, cost, from }.
   // Zone of control: stepping next to an enemy ends the move there.
-  moves(u, reach = this.left(u)) {
+  reached(u, reach) {
     const seen = new Map([[key(u.pos), { hex: u.pos, cost: 0, from: null }]]);
     if (u.status.bind) return new Map();
     const slip = this.perk(u, 'slip');
@@ -222,14 +236,23 @@ export class Battle {
         seen.set(key(n), { hex: n, cost: total, from: key(h) });
       }
     }
-    // Allies can be walked past but not stood on.
-    const out = new Map();
-    for (const [k, v] of seen) if (v.cost > 0 && !this.unitAt(v.hex)) out.set(k, { ...v, all: seen });
-    return out;
+    return seen;
+  }
+
+  // Every hex the unit can stop on. Allies can be walked past but not stood on.
+  moves(u, reach = this.left(u)) {
+    const seen = this.reached(u, reach);
+    return new Map([...seen].filter(([, v]) => v.cost > 0 && !this.unitAt(v.hex)).map(([k, v]) => [k, { ...v, all: seen }]));
+  }
+
+  // The hexes of allies near enough to trade places with. Someone who is bound can't be moved.
+  swaps(u, reach = this.left(u)) {
+    const seen = this.reached(u, reach);
+    return new Map([...seen].filter(([, v]) => v.cost > 0 && this.unitAt(v.hex) && !this.unitAt(v.hex).status.bind).map(([k, v]) => [k, { ...v, all: seen }]));
   }
 
   path(u, to, reach = this.left(u)) {
-    let step = this.moves(u, reach).get(key(to));
+    let step = this.moves(u, reach).get(key(to)) ?? this.swaps(u, reach).get(key(to));
     if (!step) return null;
     const { all } = step;
     const out = [];
@@ -247,6 +270,29 @@ export class Battle {
     return id === u.blessing ? u.favour >= FAVOUR.full : !u.cooldowns[id];
   }
 
+  // Whether nothing solid stands between two hexes, and no ground much higher than both.
+  clear(from, hex) {
+    const tall = Math.max(this.height(from), this.height(hex)) + 2;
+    return !between(from, hex).some((h) => this.solid(h) || this.height(h) >= tall);
+  }
+
+  // How far from where it stands a unit can hurt or weaken an enemy.
+  strikeRange(u) {
+    return Math.max(...u.abilities.map((id) => this.ability(u, id)).filter((a) => a.target === 'enemy' || (a.target === 'self' && a.hits === 'enemy')).map((a) => (a.target === 'self' ? a.radius : a.range)));
+  }
+
+  // Everywhere a unit could walk on its next turn, and everywhere it could strike from there.
+  threat(u) {
+    const moves = [...this.moves(u).values()].map((m) => m.hex);
+    const range = this.strikeRange(u);
+    const strikes = [];
+    this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
+      const h = { c, r };
+      if (this.walkable(h) && [u.pos, ...moves].some((from) => distance(from, h) <= range && !same(from, h) && this.clear(from, h))) strikes.push(h);
+    }));
+    return { moves, strikes };
+  }
+
   // Why this ability can't be used on this hex, or null when it can.
   blocked(u, id, hex, from = u.pos) {
     const a = this.ability(u, id);
@@ -262,9 +308,7 @@ export class Battle {
     if (!at) return 'Nobody there';
     if (a.target === 'enemy' && at.side === u.side) return 'Needs an enemy';
     if (a.target === 'ally' && at.side !== u.side) return 'Needs an ally';
-    const tall = Math.max(this.height(from), this.height(hex)) + 2;
-    if (between(from, hex).some((h) => this.solid(h) || this.height(h) >= tall)) return 'Something solid is in the way';
-    return null;
+    return this.clear(from, hex) ? null : 'Something solid is in the way';
   }
 
   affected(u, id, hex, from = u.pos) {
@@ -480,18 +524,24 @@ export class Battle {
     if (u.side !== 'hero' || u.summoned) return [];
     return hexes.map((h) => this.lootAt(h)).filter(Boolean).map((l) => {
       this.loot.splice(this.loot.indexOf(l), 1);
-      return { t: 'found', uid: u.uid, id: l.id, kind: l.kind, ...this.open(u, l.kind), hp: u.hp };
+      return { t: 'found', uid: u.uid, id: l.id, kind: l.kind, ...this.open(l.kind), hp: u.hp };
     });
   }
 
-  open(u, kind) {
+  open(kind) {
+    const [least, most] = GOLD[kind];
+    const gold = least + Math.floor(this.random() * (most - least + 1));
+    this.gold += gold;
+    return { gold, ...this.unpack(kind) };
+  }
+
+  unpack(kind) {
     const odds = Object.entries(LOOT[kind].odds);
     let roll = this.random() * odds.reduce((t, [, n]) => t + n, 0);
     let [find] = odds.find(([, n]) => (roll -= n) < 0);
     if (find === 'treasure' && !this.unfound.length) find = 'red_elixir';
     if (find === 'treasure') return { find, item: this.draw() };
-    if (find === 'merit') u.merit += MERIT_FIND;
-    else this.pack[find] = (this.pack[find] ?? 0) + 1;
+    this.pack[find] = (this.pack[find] ?? 0) + 1;
     return { find };
   }
 
@@ -567,6 +617,13 @@ export class Battle {
     const out = [];
     for (let s = seen.get(key(to)); s?.from; s = seen.get(s.from)) out.unshift(s.hex);
     return out.length ? out : null;
+  }
+
+  // Puts another hero at the head of the party. It changes nothing else: everyone walks as far and sees as well.
+  appoint(u) {
+    if (!this.exploring || u.hp <= 0 || !HEROES.includes(u.id)) throw new Error("They can't lead now");
+    this.leader = u.id;
+    this.active = u;
   }
 
   // Leads the whole party to a hex, stopping early when demons come into view.
@@ -694,8 +751,8 @@ export class Battle {
   nextTurn() {
     const events = [];
     if (this.exploring) {
-      // Whoever acted last leads the way, or the first hero still standing.
-      if (!(this.active?.side === 'hero' && this.active.hp > 0)) [this.active] = this.alive('hero');
+      const heroes = this.alive('hero').filter((u) => !u.summoned);
+      this.active = heroes.find((u) => u.id === this.leader) ?? heroes[0];
       this.moved = false;
       this.walked = 0;
       this.acted = false;
@@ -713,7 +770,7 @@ export class Battle {
       events.push({ t: 'turn', uid: u.uid });
       if (this.burn(u.pos)) events.push(...this.scorch(u));
       if (u.status.poison && u.hp > 0 && !this.result) {
-        events.push(...this.hurt(u, 6, { poison: true }));
+        events.push(...this.hurt(u, 6, { poison: true, by: this.unit(u.status.poison.by) }));
         events.push(...this.settle());
       }
       const regen = u.hp > 0 ? Math.min(this.perk(u, 'regen'), u.maxHp - u.hp) : 0;
@@ -731,16 +788,21 @@ export class Battle {
   }
 
   // A unit can walk in several goes until its movement is used up. Moving comes before acting, never after.
+  // Walking to an ally's hex trades places: the ally goes to where the walk began, at no cost to its own turn.
   move(to, reach = this.left(this.active)) {
     const u = this.active;
     const path = !this.acted && !this.result && this.path(u, to, reach);
     if (!path) throw new Error('That hex is out of reach');
     const start = u.pos;
-    const { cost } = this.moves(u, reach).get(key(to));
+    const { cost } = this.reached(u, reach).get(key(to));
+    const ally = this.unitAt(to);
+    if (ally) ally.pos = { ...start };
     u.pos = { ...to };
     this.moved = true;
     this.walked = this.watched(u, to) ? Infinity : this.walked + cost;
-    return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u)];
+    const walk = !ally ? { t: 'move', uid: u.uid, path }
+      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: [...path.slice(0, -1).reverse(), { ...start }] }] };
+    return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 
   // Hurts a unit that has just stopped somewhere hot, or is starting its turn there.
@@ -805,7 +867,10 @@ export class Battle {
     if (a.potion) this.pack[id]--;
     else u.cooldowns[id] = a.cooldown ? a.cooldown + 1 : 0;
     const events = [{ t: 'ability', uid: u.uid, id, hex: { ...hex }, leap: !!a.leap, targets: hits.map((h) => h.target.uid) }];
-    if (a.revive) events.push(...this.raise(u, a.revive));
+    if (a.revive) {
+      const raised = this.raise(u, a.revive);
+      events.push(...raised, ...raised.flatMap((e) => this.support(u, this.unit(e.uid), 'raise')));
+    }
     if (a.leap) {
       u.pos = { ...hex };
       events.push(...this.uncover(), ...this.collect(u, [hex]));
@@ -816,36 +881,41 @@ export class Battle {
       if (h.damage !== undefined) {
         const crit = this.random() < h.critChance;
         const before = h.target.hp;
-        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank }), ...this.aftermath(u, h.target, before - h.target.hp));
+        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank, by: u }), ...this.aftermath(u, h.target, before - h.target.hp));
       }
       if (h.target.hp <= 0) continue;
+      const helped = new Set();
       if (a.cure) {
+        if (['poison', 'slow', 'bind'].some((type) => h.target.status[type])) helped.add('cure');
         for (const type of ['poison', 'slow', 'bind']) delete h.target.status[type];
         events.push({ t: 'cured', uid: h.target.uid });
       }
       if (h.heal !== undefined) {
+        if (h.heal > 0) helped.add('heal');
         h.target.hp += h.heal;
         events.push({ t: 'heal', uid: h.target.uid, amount: h.heal, hp: h.target.hp });
       }
       if (h.shield) {
+        if (h.shield > h.target.shield) helped.add('shield');
         h.target.shield = Math.max(h.target.shield, h.shield);
         events.push({ t: 'shield', uid: h.target.uid, shield: h.target.shield });
       }
       for (const e of h.effects) events.push(this.afflict(h.target, e, u));
+      if (h.effects.length) helped.add('status');
+      for (const how of helped) events.push(...this.support(u, h.target, how));
     }
     if (a.throw && hits[0].target.hp > 0) {
       const [{ target }] = hits;
       const before = target.hp;
       target.pos = { ...to };
       events.push({ t: 'throw', uid: target.uid, to: { ...to } }, ...this.uncover(), ...this.collect(target, [to]));
-      if (this.burn(to)) events.push(...this.hurt(target, this.burn(to), { burn: true }));
+      if (this.burn(to)) events.push(...this.hurt(target, this.burn(to), { burn: true, by: u }));
       if (target.hp <= 0) events.push(...this.aftermath(u, target, before));
     }
     if (!called) events.push(...this.please(u, hits));
     // A leap that ends somewhere hot.
     if (a.leap && this.burn(hex)) events.push(...this.hurt(u, this.burn(hex), { burn: true }));
-    events.push(...this.settle());
-    return events;
+    return [...tally(events), ...this.settle()];
   }
 
   endTurn() {
@@ -875,7 +945,7 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, favour: 0, gear: {}, forged: 0,
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, level: 1, xp: 0, helped: {}, favour: 0, gear: {}, forged: 0,
     };
     if (STARTING_ITEMS[id]) {
       // Each starting item goes in the first slot it fits, and no other.
@@ -928,7 +998,7 @@ export class Battle {
     }
     if (distance(u.pos, target.pos) !== 1) return events;
     const back = this.perk(target, 'thorns') + Math.round(this.perk(target, 'counter') * this.baseDamage(target, target.abilities[0], u));
-    if (back && u.hp > 0) events.push({ t: 'counter', uid: target.uid }, ...this.hurt(u, back));
+    if (back && u.hp > 0) events.push({ t: 'counter', uid: target.uid }, ...this.hurt(u, back, { by: target }));
     return events;
   }
 
@@ -939,7 +1009,8 @@ export class Battle {
     return { t: 'status', uid: u.uid, type };
   }
 
-  hurt(u, amount, how = {}) {
+  // by: who gets the credit if this is the last blow.
+  hurt(u, amount, { by, ...how } = {}) {
     const soaked = Math.min(u.shield, amount);
     u.shield -= soaked;
     const left = u.hp - (amount - soaked);
@@ -952,6 +1023,7 @@ export class Battle {
       u.status = {};
       u.shield = 0;
       events.push({ t: 'defeat', uid: u.uid });
+      if (u.side === 'demon') events.push(...this.lesson(u, by));
       if (u.side === 'demon' && !u.boss && this.random() < DROP_CHANCE) events.push(...this.leave('pouch', this.burn(u.pos) ? this.nearestFree(u.pos) : u.pos));
     } else if (u.enrage && !u.enraged && u.hp <= u.maxHp * u.enrage.below) {
       u.enraged = true;
@@ -971,6 +1043,7 @@ export class Battle {
     if (this.result) return [];
     if (this.units.some((u) => u.boss && u.hp <= 0)) this.result = 'victory';
     else if (!this.alive('hero').some((u) => !u.summoned)) this.result = 'defeat';
+    if (this.result === 'victory') return [...this.reward(EXPERIENCE.stage, GOLD.stage), { t: 'end', result: this.result }];
     if (this.result) return [{ t: 'end', result: this.result }];
     return this.camps
       .filter((c) => c.state === 'awake' && !this.alive('demon').some((u) => u.camp === c.id))
@@ -991,18 +1064,59 @@ export class Battle {
       u.str = d.str + CAMP_GROWTH.power * beaten;
       u.mag = d.mag + CAMP_GROWTH.power * beaten;
     }
-    for (const u of this.units) if (HEROES.includes(u.id)) u.merit += MERIT_PER_CAMP;
     const items = camp.found ? [camp.found] : [];
     this.bag.push(...items);
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());
     const events = [];
     if (this.exploring) events.push(...this.regroup());
-    events.push({ t: 'reward', camp: camp.id, merit: MERIT_PER_CAMP, items });
+    events.push(...this.reward(EXPERIENCE.camp, GOLD.camp), { t: 'reward', camp: camp.id, experience: EXPERIENCE.camp, gold: GOLD.camp, items });
     if (camp.seal && !this.sealsLeft) {
       this.barrier.clear();
       events.push({ t: 'open' });
     }
     return events;
+  }
+
+  // ---- experience and gold ----
+
+  // Adds experience, and a merit for each level it brings.
+  earn(u, amount) {
+    if (!HEROES.includes(u.id)) return [];
+    u.xp += amount;
+    let merit = 0;
+    while (u.xp >= toNextLevel(u.level)) {
+      u.xp -= toNextLevel(u.level);
+      u.level++;
+      merit++;
+    }
+    u.merit += merit;
+    return [{ t: 'xp', uid: u.uid, amount, merit, level: u.level }];
+  }
+
+  // What a whole party gets for clearing a camp or winning the battle.
+  reward(experience, gold) {
+    this.gold += gold;
+    return this.units.flatMap((u) => this.earn(u, experience));
+  }
+
+  // What a beaten demon is worth. Everyone standing learns from it, and whoever landed the last blow learns more.
+  // A hair clone's blows count as the Monkey King's.
+  lesson(demon, by) {
+    const last = by?.summoned ? this.units.find((u) => u.id === by.art) : by;
+    const heroes = this.alive('hero').filter((u) => u !== last);
+    if (last?.side === 'hero') heroes.push(last);
+    return heroes.flatMap((u) => this.earn(u, EXPERIENCE.demon[demon.role] + (u === last ? EXPERIENCE.lastBlow : 0)));
+  }
+
+  // Helping a teammate or weakening a demon. Doing the same again to the same one is worth less each time,
+  // so that nobody gains by dragging out a fight.
+  support(u, target, how) {
+    if (target === u || target.summoned) return [];
+    const id = `${how}:${target.uid}`;
+    const times = u.helped?.[id] ?? 0;
+    if (times >= HELPS || !HEROES.includes(u.id)) return [];
+    u.helped[id] = times + 1;
+    return this.earn(u, Math.round(EXPERIENCE.help / 2 ** times));
   }
 
   // Brings fallen heroes back in the middle of a fight, beside whoever asked.
@@ -1048,6 +1162,7 @@ export class Battle {
     const standing = party.find((u) => u.hp > 0).pos;
     for (const u of party) {
       u.cooldowns = {};
+      u.helped = {};
       u.stood = false;
       u.status = {};
       u.shield = 0;

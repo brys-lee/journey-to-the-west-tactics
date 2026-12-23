@@ -145,7 +145,7 @@ export const ABILITIES = {
     desc: 'A curtain of jade light shields every hero from 40 damage and guards them for 2 turns.',
     use: 'The boss has just grown angry, or the whole party is about to be hit.' },
 
-  // Potions. The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
+  // Consumables (marked `potion`). The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
   // share: heals this part of the target's full health.
   red_elixir: { potion: true, name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
     desc: 'Restores 25 health to a hero up to 2 hexes away.',
@@ -236,13 +236,12 @@ export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: {
-    treasure: 46, red_elixir: 9, peach: 9, tea: 5, tiger_wine: 4, turtle_soup: 4, incense: 3, viper_jar: 2, mud_jar: 2,
-    common_scroll: 6, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 1.5, heavenly_scroll: 0.5, merit: 1 } },
+    treasure: 46, red_elixir: 10, peach: 9, tea: 5, tiger_wine: 4, turtle_soup: 4, incense: 3, viper_jar: 2, mud_jar: 2,
+    common_scroll: 6, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 1.5, heavenly_scroll: 0.5 } },
   pouch: { name: 'Pouch', odds: {
-    treasure: 25, red_elixir: 24, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
-    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 0.8, heavenly_scroll: 0.2, merit: 1 } },
+    treasure: 25, red_elixir: 25, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 0.8, heavenly_scroll: 0.2 } },
 };
-export const MERIT_FIND = 1;
 
 // Scrolls strengthen a hero's weapon for good, if they work. One that fails is used up, and the weapon is unharmed.
 export const SCROLLS = {
@@ -254,8 +253,23 @@ export const SCROLLS = {
 };
 
 // Each hero has their own merit, and spends it on skills, which are in skills.js.
+// Merit comes from levelling up, one for each level, and levels come from experience.
 export const STARTING_MERIT = 1;
-export const MERIT_PER_CAMP = 2; // to every hero, fallen or not
+export const EXPERIENCE = {
+  demon: { Minion: 10, Lieutenant: 30, Boss: 100 }, // to every hero still standing
+  lastBlow: 10, // more, to whoever landed it
+  help: 6, // for each teammate healed, cured, shielded, strengthened or raised, and each demon weakened
+  camp: 25, // to every hero, fallen or not
+  stage: 100, // the same, for winning the battle
+};
+export const HELPS = 3; // how often the same help to the same unit counts in one fight, for half as much each time
+export const toNextLevel = (level) => 25 + 5 * level;
+
+// The party shares its gold. It is for the tavern, which isn't built yet. Beaten demons pay nothing themselves, since they drop pouches.
+export const GOLD = {
+  camp: 30, stage: 100,
+  chest: [25, 45], pouch: [6, 14], // the least and the most, on top of whatever else is inside
+};
 
 export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse', 'sandy'];
 
