@@ -4,7 +4,8 @@ import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
 import { when } from './save.js';
-import { paintThemes, themeOf } from './themes.js';
+import { paintThemes, themeOf, THEMES } from './themes.js';
+import { paintUltimate } from './ultimate.js';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -101,11 +102,8 @@ export class Hud {
     $('#side').hidden = false;
   }
 
-  // The party's gold, and whether the danger view is on.
-  setTools(battle, danger) {
+  setGold(battle) {
     $('#gold').textContent = battle.gold;
-    $('#danger').setAttribute('aria-pressed', danger);
-    $('#danger kbd').textContent = keyName('danger');
   }
 
   // Where things stand, and what there is to do.
@@ -124,12 +122,20 @@ export class Hud {
     $('#goals ul').replaceChildren(...goals.map(([text, done]) => el('li', { className: done ? 'done' : '', textContent: text })));
   }
 
+  // Whose turn comes next, or who is in the party while it explores.
   setOrder(battle) {
-    $('#order').replaceChildren(...(battle.exploring ? [battle.active, ...battle.alive('hero').filter((u) => u !== battle.active)] : battle.order(10)).map((u) => {
+    $('#order').classList.toggle('party', battle.exploring);
+    $('#order').replaceChildren(...(battle.exploring ? battle.alive('hero') : battle.order(10)).map((u, i) => {
       const painted = this.board.textures.exists(`portrait-${u.art}`);
       const face = el('canvas', { width: painted ? 128 : 48, height: painted ? 128 : 48, className: painted ? 'painted' : '' });
       drawFace(this.board, face, u.art, true);
-      const li = el('li', { className: u.side, title: u.name }, face);
+      const li = el('li', { className: `${u.side}${(battle.exploring ? u === battle.active : !i) ? ' now' : ''}`, title: u.name }, face);
+      if (battle.exploring && u !== battle.active) {
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.title = `Let ${u.name} lead`;
+        li.setAttribute('aria-label', li.title);
+      }
       li.dataset.uid = u.uid;
       li.dataset.theme = themeOf(u);
       return li;
@@ -159,9 +165,8 @@ export class Hud {
       el('div', { className: 'gauges' },
         gauge('HP', 'health', u.hp, u.maxHp),
         gauge('Shield', 'shield', u.shield, Math.max(FULL_SHIELD, u.shield), `${u.shield}`),
-        u.blessing ? gauge('Favour', 'favour', u.favour, FAVOUR.full) : null),
-      el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : '',
-        !u.summoned && u.side === 'hero' ? el('span', { title: `Experience. ${toNextLevel(u.level)} brings level ${u.level + 1}` }, 'Exp ', el('b', { textContent: `${u.xp}/${toNextLevel(u.level)}` })) : ''),
+        !u.summoned && u.side === 'hero' ? gauge('Exp', 'exp', u.xp, toNextLevel(u.level)) : null),
+      el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
     $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
@@ -177,8 +182,11 @@ export class Hud {
     const god = u.blessing && battle.ability(u, u.blessing);
     const full = god && battle.ready(u, u.blessing);
     const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
-      el('span', {}, god.name, el('kbd', { textContent: keyName('favour') })));
+      el('canvas'),
+      el('span', {}, el('b', { textContent: god.name }), el('small', { textContent: full ? 'Ready' : `Favour ${u.favour}/${FAVOUR.full}` })),
+      el('kbd', { textContent: keyName('favour') }));
     if (favour) {
+      paintUltimate(favour.querySelector('canvas'), u.id, THEMES[u.id], u.favour / FAVOUR.full, full);
       favour.setAttribute('aria-disabled', !yours || battle.acted || !full);
       favour.setAttribute('aria-pressed', armed === u.blessing);
       favour.onmouseenter = favour.onfocus = () => this.detail(battle, u, u.blessing);
@@ -347,7 +355,7 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'While no demons are about, click any ground you can see to walk the whole party there. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
+      'While no demons are about, click any ground you can see to walk the whole party there. Click a face at the top to let that hero lead. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
       'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
       'The red border on the ground shows where a demon camp will notice you. Step inside it and the fight starts. During a fight, the borders around other camps shrink.',
       'On their turn, a hero can move and then attack or use an ability. They can walk a few steps at a time until their movement is used up, but stopping beside a demon ends the walk. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
@@ -359,7 +367,7 @@ export class Hud {
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',
-      `Point at a demon to see how far it can walk and where it can strike. ${keyName('danger')} shows everywhere the demons in the fight could strike.`,
+      `Point at a demon to see how far it can walk and where it can strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
       `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,

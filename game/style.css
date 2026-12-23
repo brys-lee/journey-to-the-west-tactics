@@ -75,7 +75,7 @@ button:disabled kbd { color: inherit; }
 
 #side { position: absolute; top: 70px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 #side[hidden] { display: none; }
-#side button, #map { pointer-events: auto; }
+#map, #gold { pointer-events: auto; }
 #map { width: 220px; background: rgb(7 6 13 / .78); border: 1px solid var(--stone-edge); }
 #map canvas { display: block; width: 100%; cursor: pointer; touch-action: none; }
 #map.off { display: none; }
@@ -89,7 +89,7 @@ button:disabled kbd { color: inherit; }
   border-bottom: 3px solid var(--cassock);
 }
 #order li.hero { border-bottom-color: var(--hero); }
-#order li:first-child { width: 58px; height: 58px; margin-right: 8px; border-color: var(--gold); }
+#order li.now { width: 58px; height: 58px; margin-right: 8px; border-color: var(--gold); }
 #order li.lit { background: #45322a; border-color: var(--gold); }
 #order canvas { width: 100%; height: 100%; image-rendering: pixelated; }
 #order canvas.painted { image-rendering: auto; }
@@ -120,11 +120,6 @@ button:disabled kbd { color: inherit; }
 #basics button[aria-disabled="true"], #basics button[aria-disabled="true"] kbd { color: #77738a; }
 #basics button[aria-disabled="true"] { cursor: default; border-color: var(--stone-edge); }
 #basics button[aria-pressed="true"] { border-color: var(--gold); background: #2a2a20; }
-#basics #favour { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 10px 9px; background: linear-gradient(var(--gold), var(--gold)) 0 100% / var(--fill) 4px no-repeat, var(--stone); }
-#favour span { display: flex; justify-content: space-between; align-items: center; }
-#basics #favour.full { color: var(--gold); border-color: var(--gold); background: linear-gradient(100deg, #3b2c12, #5d4418, #3b2c12); box-shadow: 0 0 14px rgb(243 198 84 / .45); }
-#basics #favour.full :is(small, kbd) { color: var(--gold); }
-#basics #favour[aria-pressed="true"] { outline: 2px solid var(--bone); }
 #end:not(:disabled) { background: var(--cassock); border-color: var(--cassock); }
 #end kbd { color: inherit; }
 
@@ -298,7 +293,7 @@ button:disabled kbd { color: inherit; }
   #basics button { padding: 8px; font-size: calc(15px * var(--text)); }
   #goals { min-width: 0; }
   #goals ul { width: 210px; font-size: calc(14px * var(--text)); }
-  #order li:nth-child(n + 5) { display: none; }
+  #order:not(.party) li:nth-child(n + 5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #banner { animation: rise .35s ease-out; }

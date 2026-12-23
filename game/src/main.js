@@ -54,7 +54,13 @@ class Game {
     const order = document.querySelector('#order');
     order.onpointerover = (e) => this.point(Number(e.target.closest('li')?.dataset.uid) || null);
     order.onpointerleave = () => this.point(null);
-    document.querySelector('#danger').onclick = () => this.toggleDanger();
+    order.onclick = (e) => this.appoint(Number(e.target.closest('li')?.dataset.uid));
+    order.onkeydown = (e) => {
+      if (e.code !== 'Enter' && e.code !== 'Space') return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.appoint(Number(e.target.dataset.uid));
+    };
     document.querySelector('#items-open').onclick = () => this.items.open(this.battle);
     this.map = new MiniMap(board);
     this.yours = false;
@@ -175,6 +181,17 @@ class Game {
     await this.board.lookAt(this.battle.active.pos, true);
     await this.playerTurn();
     this.led = true;
+  }
+
+  // Clicking a face while exploring lets that hero lead.
+  appoint(uid) {
+    const u = this.leading && this.battle.alive('hero').find((x) => x.uid === uid);
+    if (!u || u === this.battle.active) return;
+    this.battle.appoint(u);
+    this.sound.play('click');
+    this.draw();
+    this.board.lookAt(u.pos);
+    this.keep();
   }
 
   async walkTo(hex) {
@@ -391,7 +408,6 @@ class Game {
     else if (action === 'items') this.items.open(this.battle);
     else if (action === 'centre' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     else if (action === 'map') this.map.toggle();
-    else if (action === 'danger') this.toggleDanger();
     else if (action === 'mute') {
       this.settings.set('muted', !settings.muted);
       this.hud.hint(settings.muted ? 'Sound off' : 'Sound on');
@@ -415,12 +431,6 @@ class Game {
   }
 
   // ---- what the demons could do ----
-
-  toggleDanger() {
-    this.danger = !this.danger;
-    this.sound.play('click');
-    this.draw();
-  }
 
   // Worked out once for each demon, until anyone moves or changes.
   threat(demon) {
@@ -490,17 +500,15 @@ class Game {
         reason = aim.reason;
       }
     }
-    // One demon's reach while it is pointed at, or every demon's in the danger view.
+    // How far a demon walks and strikes, while it is pointed at.
     const seen = (h) => battle.known.has(key(h));
     const ways = yours && over?.side === 'demon' && !(armed || this.held) ? this.threat(over) : null;
     if (ways) {
       marks.moves = [];
       marks.walks = ways.moves.filter(seen);
       marks.strikes = ways.strikes.filter(seen);
-    } else if (this.danger && yours && !this.held) {
-      marks.strikes = [...new Map(battle.alive('demon').flatMap((d) => this.threat(d).strikes).filter(seen).map((h) => [key(h), h])).values()];
     }
-    hud.setTools(battle, !!this.danger);
+    hud.setGold(battle);
     // The border moves only when a camp wakes, a fight starts or ends, or more of the cave is seen.
     const bounds = [battle.exploring, battle.barrier.size, board.known.size, ...battle.camps.map((c) => c.state)].join();
     if (bounds !== this.bounds) {
@@ -534,7 +542,7 @@ class Game {
     if (hover && battle.barrier.has(key(hover))) return 'A wall of black wind. Beat both seal keepers to bring it down.';
     const ground = !armed && hover && !battle.unitAt(hover) && GROUND[battle.tile(hover)];
     if (ground?.desc) return `${ground.name}. ${ground.desc}`;
-    if (this.leading) return 'Click any ground you can see to lead the party there.';
+    if (this.leading) return 'Click the ground to lead the party there, or a face at the top to change leader.';
     if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Open Party to change abilities.`;
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
