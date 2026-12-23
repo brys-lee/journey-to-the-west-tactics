@@ -191,10 +191,11 @@ export class Party {
     const show = (s) => {
       this.shown = s.id;
       info.style.setProperty('--c', colourOf(s));
+      const locked = this.battle.notYet(u, s.id) === 'far';
       info.replaceChildren(
-        el('p', {}, el('b', { textContent: s.name }), el('small', { textContent: kindOf(s) })),
+        el('p', {}, el('b', { textContent: s.name }), el('small', { textContent: `${kindOf(s)}${locked ? ', locked' : ''}` })),
         el('p', { textContent: s.desc }),
-        el('p', { className: 'quiet', textContent: this.editable || u.skills.has(s.id) ? explain(this.battle, u, s) : 'You can learn skills on your turn or while exploring.' }),
+        locked ? '' : el('p', { className: 'quiet', textContent: this.editable || u.skills.has(s.id) ? explain(this.battle, u, s) : 'You can learn skills on your turn or while exploring.' }),
       );
     };
     const { fresh } = this;
