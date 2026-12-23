@@ -1,9 +1,11 @@
-// The party page: each hero's gear, stats, abilities and skill web.
+// The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
+// Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
 import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
-import { drawGear, firstSlot, picture } from './gear.js';
+import { drawBag, drawPick, drawSlots, firstSlot, picture, slotFor } from './gear.js';
+import { themeOf } from './themes.js';
 import { drawWeb, emblem, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
 
@@ -17,6 +19,7 @@ const STATS = [
   ['move', 'Move', 'Hexes per turn'],
   ['crit', 'Critical', 'Chance to do 50% more damage'],
 ];
+const TABS = { equipment: 'Equipment', inventory: 'Inventory', skills: 'Skill tree' };
 const show = (k, v) => (k === 'crit' ? `${Math.round(v * 100)}%` : `${v}`);
 
 export class Party {
@@ -24,6 +27,7 @@ export class Party {
     this.board = board;
     this.on = on;
     this.root = $('#party');
+    this.tab = 'equipment';
     $('#party-open').onclick = () => on.open();
   }
 
@@ -41,6 +45,8 @@ export class Party {
     battle.keepSkills();
     this.unlocked = null;
     this.slot = firstSlot(battle, this.hero, found);
+    // After a fight, start with what it brought. Otherwise the page opens where it was left.
+    if (news) this.tab = found?.length ? 'equipment' : 'skills';
     this.render();
     this.root.showModal();
     return new Promise((done) => this.root.addEventListener('close', done, { once: true }));
@@ -54,56 +60,128 @@ export class Party {
 
   render() {
     const { battle, hero: u, editable, news } = this;
-    // Keep the reader's place and focus when something is learned or worn.
-    const scroll = this.root.querySelector('.sheet')?.scrollTop ?? 0;
+    // Keep the reader's place and focus when something is learned or worn, but start a new tab from the top.
+    const here = `${this.tab} ${u.id}`;
+    const scrollers = () => [this.root, ...this.root.querySelectorAll('.panel, .sheet')]; // which of them scrolls depends on the width
+    const scrolls = scrollers().map((n, i) => (this.here === here || !i ? n.scrollTop : 0));
+    this.here = here;
     const focus = document.activeElement?.dataset?.key;
-    const tabs = this.heroes.map((h) => {
+    const heroes = this.heroes.map((h) => {
       const face = el('canvas', { width: 128, height: 128 });
       drawFace(this.board, face, h.art, true);
       const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.unlocked = null; this.render(); } },
         face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
-      b.dataset.key = `tab-${h.id}`;
+      b.dataset.key = `hero-${h.id}`;
+      b.dataset.theme = themeOf(h);
       b.setAttribute('aria-pressed', h === u);
       return b;
     });
     const close = el('button', { type: 'button', className: 'main', textContent: news ? 'Carry on' : 'Back to the battle', onclick: () => this.root.close() });
+    const panel = el('div', { id: 'party-panel', className: `panel ${this.tab}` }, ...this[this.tab](u));
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', `party-${this.tab}`);
+    this.root.dataset.theme = themeOf(u);
     this.root.replaceChildren(
       el('header', {},
         el('div', {}, el('h1', { textContent: news ? 'Victory' : 'Party' }), el('p', { textContent: news ? news : `Heroes earn experience in fights. Each new level brings a merit to spend on that hero's own skills. The party has ${battle.gold} gold.` })),
         close),
-      el('nav', {}, ...tabs),
-      el('div', { className: 'sheet' },
-        el('h2', {}, u.name, el('small', { textContent: `${u.role}, level ${u.level}` })), ...this.gear(u),
-        editable ? null : el('p', { className: 'quiet', textContent: 'You can change gear and skills on your turn or while exploring.' }),
-        el('h3', { textContent: 'Potions and scrolls' }), ...this.pack(u),
+      el('nav', { ariaLabel: 'Heroes' }, ...heroes),
+      el('div', { className: 'top' }, el('h2', {}, u.name, el('small', { textContent: `${u.role}, level ${u.level}` })), this.tabs(u)),
+      ...(editable ? [] : [el('p', { className: 'locked', textContent: 'You can change gear and skills on your turn or while exploring.' })]),
+      panel,
+    );
+    scrollers().forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });
+    if (focus) this.root.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
+  }
+
+  tabs(u) {
+    const ids = Object.keys(TABS);
+    const go = (id) => {
+      this.tab = id;
+      this.render();
+    };
+    // What is waiting on each tab.
+    const waiting = {
+      equipment: this.found?.length ? [this.found.length, 'just found'] : null,
+      skills: u.merit ? [u.merit, 'merit to spend'] : null,
+    };
+    const list = el('div', { className: 'tabs' }, ...ids.map((id) => {
+      const [n, what] = waiting[id] ?? [];
+      const b = el('button', { type: 'button', id: `party-${id}`, onclick: () => go(id) }, TABS[id], n ? el('i', { textContent: n, title: `${n} ${what}` }) : null);
+      b.dataset.key = `tab-${id}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', id === this.tab);
+      b.setAttribute('aria-controls', 'party-panel');
+      b.tabIndex = id === this.tab ? 0 : -1;
+      return b;
+    }));
+    list.setAttribute('role', 'tablist');
+    list.onkeydown = (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
+      if (!step) return;
+      e.preventDefault();
+      go(ids[(ids.indexOf(this.tab) + step + ids.length) % ids.length]);
+      this.root.querySelector(`#party-${this.tab}`).focus();
+    };
+    return list;
+  }
+
+  equipment(u) {
+    const { battle, editable, found } = this;
+    const pick = (slot) => {
+      this.slot = slot;
+      this.render();
+      // On a phone the choices are below the slots, so go down to them.
+      if (matchMedia('(max-width: 820px)').matches) this.root.querySelector('.pick').scrollIntoView({ block: 'start' });
+    };
+    const wear = (slot, item) => this.change(() => battle.equip(u, slot, item));
+    return [
+      el('section', { className: 'sheet body' }, drawSlots(battle, u, this.slot, pick)),
+      el('section', { className: 'sheet pick' }, ...drawPick(battle, u, { editable, slot: this.slot, found, changes: (item) => this.changes(u, this.slot, item), wear })),
+      el('section', { className: 'sheet side' }, el('h3', { textContent: 'Stats' }), this.stats(u)),
+    ];
+  }
+
+  inventory(u) {
+    const { battle, editable, found } = this;
+    const bag = drawBag(battle, u, {
+      editable, found,
+      changes: (item) => this.changes(u, slotFor(u, item), item),
+      wear: (slot, item) => this.change(() => battle.equip(u, slot, item)),
+      compare: (slot) => {
+        this.slot = slot;
+        this.tab = 'equipment';
+        this.render();
+      },
+    });
+    return [
+      el('section', { className: 'sheet' }, el('h3', { textContent: 'Gear in the bag' }), ...bag),
+      el('section', { className: 'sheet side' }, el('h3', { textContent: 'Potions and scrolls' }), ...this.pack(u)),
+    ];
+  }
+
+  skills(u) {
+    return [
+      this.web(u),
+      el('section', { className: 'sheet side' },
         el('h3', { textContent: 'Abilities' }), ...this.abilities(u),
         el('h3', { textContent: 'Stats' }), this.stats(u)),
-      this.web(u),
-    );
-    this.root.querySelector('.sheet').scrollTop = scroll;
-    if (focus) this.root.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
+    ];
+  }
+
+  // How each stat would change if the hero put an item in a slot, or took off what is there.
+  changes(u, slot, item) {
+    const after = { ...u, gear: { ...u.gear, [slot]: item } };
+    const rows = STATS.map(([k, name]) => [k, name, this.battle.fromItems(after, k) - this.battle.fromItems(u, k)]).filter(([, , d]) => Math.abs(d) > 1e-9);
+    return rows.length ? el('span', { className: 'changes' }, ...rows.map(([k, name, d]) => el('span', { className: d > 0 ? 'up' : 'down', textContent: `${name} ${d > 0 ? '+' : '-'}${show(k, Math.abs(d))}` }))) : null;
   }
 
   stats(u) {
     return el('table', {}, el('tbody', {}, ...STATS.map(([k, name, what]) => {
       const total = k === 'hp' ? u.maxHp : u[k];
       const from = [[this.battle.fromItems(u, k), 'gear'], [this.battle.fromSkills(u, k), 'skills']].filter(([v]) => v).map(([v, w]) => `+${show(k, v)} ${w}`).join(', ');
-      return el('tr', {}, el('th', { scope: 'row', textContent: name }), el('td', { className: 'number', textContent: show(k, total) }),
-        el('td', {}, what, from ? el('em', { textContent: ` (${from})` }) : null));
+      return el('tr', {}, el('th', { scope: 'row' }, name, el('small', { textContent: what })), el('td', {}, el('b', { textContent: show(k, total) }), from ? el('em', { textContent: from }) : null));
     })));
-  }
-
-  gear(u) {
-    return drawGear(this.battle, u, {
-      editable: this.editable, picked: this.slot, found: this.found,
-      on: {
-        pick: (slot) => {
-          this.slot = slot;
-          this.render();
-        },
-        wear: (slot, item) => this.change(() => this.battle.equip(u, slot, item)),
-      },
-    });
   }
 
   web(u) {
