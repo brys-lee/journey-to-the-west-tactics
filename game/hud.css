@@ -151,6 +151,7 @@
   #basics { grid-template-columns: 1fr 1fr; gap: 6px; }
   #basics button { padding: 0 1px 1px; gap: 4px; font-size: calc(17px * var(--text)); }
   #basics kbd { padding: 0 3px; }
+  #basics #pack { font-size: calc(17px * min(var(--text), 1.15)); }
   #over { padding-right: 285px; }
 }
 @media (max-width: 900px) {
@@ -163,4 +164,29 @@
   #abilities button { padding: 0 3px; }
   #abilities.packed button { padding: 4px; }
   #detail { max-width: 94vw; font-size: calc(18px * var(--text)); }
+}
+/* Phones held upright: the menu goes above the faces, and the bottom bar keeps to what a turn needs. */
+@media (max-width: 560px) {
+  #top { flex-wrap: wrap; gap: 6px 8px; padding: 8px; }
+  #top nav { order: -1; flex: 1 0 100%; justify-content: space-between; }
+  #top nav button { flex: 1 1 auto; font-size: calc(16px * min(var(--text), 1.05)); }
+  #goals { flex: 1 1 0; min-width: 0; align-self: center; }
+  #goals :is(span, ul) { display: none; }
+  #goals strong { font-size: calc(19px * var(--text)); }
+  #order { gap: 4px; }
+  #order li { width: 38px; height: 38px; }
+  #order li.now { width: 44px; height: 44px; margin-right: 0; }
+  #side { top: 100px; right: 8px; }
+  #map { width: 116px; }
+  #bottom { gap: 6px; padding: 8px; }
+  #active { flex: 1 0 100%; max-width: none; margin: -30px 0 0; }
+  #active .stats { display: none; }
+  #basics { flex: 1 0 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #basics #favour { height: 108px; margin-top: -6px; }
+  #favour span { top: 14px; bottom: 34px; }
+  #basics #end { grid-column: span 2; }
+  #abilities button { padding: 0 6px 2px; }
+  #abilities:not(.packed) button > span { display: none; }
+  /* Nothing to press down here while exploring, so the ground gets the room. */
+  body:has(#order.party) :is(#abilities, #basics) { display: none; }
 }

@@ -4,8 +4,8 @@ import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
 import { drawing, picture } from './gear.js';
 import { $, el } from './hud.js';
 
-const KINDS = { ...Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, s.name])), potion: 'Potion', scroll: 'Scroll' };
-// Potions and scrolls are listed beside the gear. They suit every class alike.
+const KINDS = { ...Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, s.name])), potion: 'Consumable', scroll: 'Scroll' };
+// Consumables and scrolls are listed beside the gear. They suit every class alike.
 const ITEMS = {
   ...GEAR,
   ...Object.fromEntries(POTIONS.map((id) => [id, { slot: 'potion', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, desc: ABILITIES[id].use }])),
@@ -58,7 +58,7 @@ export class Items {
     return this.battle?.bag.includes(id) ? 'In the bag' : null;
   }
 
-  // Whether the party has ever had it. A potion or scroll that is used up stays known.
+  // Whether the party has ever had it. A consumable or scroll that is used up stays known.
   met(id) {
     return GEAR[id] ? !!this.holder(id) : !!this.battle && id in this.battle.pack;
   }

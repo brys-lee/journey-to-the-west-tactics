@@ -145,7 +145,7 @@ export const ABILITIES = {
     desc: 'A curtain of jade light shields every hero from 40 damage and guards them for 2 turns.',
     use: 'The boss has just grown angry, or the whole party is about to be hit.' },
 
-  // Potions. The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
+  // Consumables (marked `potion`). The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
   // share: heals this part of the target's full health.
   red_elixir: { potion: true, name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
     desc: 'Restores 25 health to a hero up to 2 hexes away.',

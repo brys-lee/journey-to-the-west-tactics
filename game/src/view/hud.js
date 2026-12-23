@@ -146,7 +146,7 @@ export class Hud {
     for (const li of document.querySelectorAll('#order li')) li.classList.toggle('lit', li.dataset.uid === String(uid));
   }
 
-  // packed: the cards show the party's potions in place of the hero's abilities.
+  // packed: the cards show the party's consumables in place of the hero's abilities.
   setActive(battle, { armed, yours, leading, placing, packed }) {
     const u = battle.active;
     document.body.dataset.theme = themeOf(u);
@@ -214,10 +214,10 @@ export class Hud {
       b.onmouseleave = b.onblur = () => this.detail();
       return b;
     });
-    // Swaps the ability cards for potions, and back.
+    // Swaps the ability cards for consumables, and back.
     const count = held.reduce((t, id) => t + battle.pack[id], 0);
     const bag = u.side !== 'hero' || u.summoned ? null : el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
-      packed ? 'Abilities' : `Potions x${count}`, el('kbd', { textContent: keyName('pack') }));
+      packed ? 'Abilities' : `Consumables x${count}`, el('kbd', { textContent: keyName('pack') }));
     bag?.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
     bag?.setAttribute('aria-pressed', !!packed);
     $('#basics').replaceChildren(...[favour, bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
@@ -370,7 +370,7 @@ export class Hud {
       `Point at a demon to see how far it can walk and where it can strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
-      `Potions heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
+      `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights, and the stronger ones can fail.`,
       'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
