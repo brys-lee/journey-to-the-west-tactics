@@ -334,6 +334,7 @@
         "up_left": "characters/enemies/wolf_demon/up_left.png",
         "up_right": "characters/enemies/wolf_demon/up_right.png"
       },
+      "portrait": "portraits/wolf_demon.png",
       "sheets": {
         "size": [
           192,
@@ -368,6 +369,7 @@
         "up_left": "characters/enemies/snake_demon/up_left.png",
         "up_right": "characters/enemies/snake_demon/up_right.png"
       },
+      "portrait": "portraits/snake_demon.png",
       "sheets": {
         "size": [
           192,
@@ -402,6 +404,7 @@
         "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
         "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
       },
+      "portrait": "portraits/grey_wolf_taoist.png",
       "sheets": {
         "size": [
           192,
@@ -436,6 +439,7 @@
         "up_left": "characters/enemies/white_snake_scholar/up_left.png",
         "up_right": "characters/enemies/white_snake_scholar/up_right.png"
       },
+      "portrait": "portraits/white_snake_scholar.png",
       "sheets": {
         "size": [
           192,
