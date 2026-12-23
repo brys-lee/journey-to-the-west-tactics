@@ -215,9 +215,9 @@ export class Battle {
     return !this.perk(u, 'slip') && this.alive().some((e) => e.side !== u.side && distance(e.pos, h) === 1);
   }
 
-  // Every hex the unit can stop on: Map of key -> { hex, cost, from }.
+  // Every hex the unit can get to, allies' hexes too: Map of key -> { hex, cost, from }.
   // Zone of control: stepping next to an enemy ends the move there.
-  moves(u, reach = this.left(u)) {
+  reached(u, reach) {
     const seen = new Map([[key(u.pos), { hex: u.pos, cost: 0, from: null }]]);
     if (u.status.bind) return new Map();
     const slip = this.perk(u, 'slip');
@@ -236,14 +236,23 @@ export class Battle {
         seen.set(key(n), { hex: n, cost: total, from: key(h) });
       }
     }
-    // Allies can be walked past but not stood on.
-    const out = new Map();
-    for (const [k, v] of seen) if (v.cost > 0 && !this.unitAt(v.hex)) out.set(k, { ...v, all: seen });
-    return out;
+    return seen;
+  }
+
+  // Every hex the unit can stop on. Allies can be walked past but not stood on.
+  moves(u, reach = this.left(u)) {
+    const seen = this.reached(u, reach);
+    return new Map([...seen].filter(([, v]) => v.cost > 0 && !this.unitAt(v.hex)).map(([k, v]) => [k, { ...v, all: seen }]));
+  }
+
+  // The hexes of allies near enough to trade places with. Someone who is bound can't be moved.
+  swaps(u, reach = this.left(u)) {
+    const seen = this.reached(u, reach);
+    return new Map([...seen].filter(([, v]) => v.cost > 0 && this.unitAt(v.hex) && !this.unitAt(v.hex).status.bind).map(([k, v]) => [k, { ...v, all: seen }]));
   }
 
   path(u, to, reach = this.left(u)) {
-    let step = this.moves(u, reach).get(key(to));
+    let step = this.moves(u, reach).get(key(to)) ?? this.swaps(u, reach).get(key(to));
     if (!step) return null;
     const { all } = step;
     const out = [];
@@ -798,16 +807,21 @@ export class Battle {
   }
 
   // A unit can walk in several goes until its movement is used up. Moving comes before acting, never after.
+  // Walking to an ally's hex trades places: the ally goes to where the walk began, at no cost to its own turn.
   move(to, reach = this.left(this.active)) {
     const u = this.active;
     const path = !this.acted && !this.result && this.path(u, to, reach);
     if (!path) throw new Error('That hex is out of reach');
     const start = u.pos;
-    const { cost } = this.moves(u, reach).get(key(to));
+    const { cost } = this.reached(u, reach).get(key(to));
+    const ally = this.unitAt(to);
+    if (ally) ally.pos = { ...start };
     u.pos = { ...to };
     this.moved = true;
     this.walked = this.watched(u, to) ? Infinity : this.walked + cost;
-    return [{ t: 'move', uid: u.uid, path }, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u)];
+    const walk = !ally ? { t: 'move', uid: u.uid, path }
+      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: [...path.slice(0, -1).reverse(), { ...start }] }] };
+    return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 
   // Hurts a unit that has just stopped somewhere hot, or is starting its turn there.

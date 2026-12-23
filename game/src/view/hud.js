@@ -4,8 +4,11 @@ import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
 import { when } from './save.js';
-import { paintThemes, themeOf, THEMES } from './themes.js';
-import { paintUltimate } from './ultimate.js';
+import { paintThemes, themeOf } from './themes.js';
+// Pictures of the heavenly favours, made in Leonardo.ai.
+const favourPicture = (id) => new URL(`./pictures/${id}.jpg`, import.meta.url).href;
+// How far down the face is, for the wide, short box on phones.
+const FACE = { thunder: 27, mercy: 8, march: 37, flood: 37, curtain: 24 };
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -181,12 +184,13 @@ export class Hud {
     });
     const god = u.blessing && battle.ability(u, u.blessing);
     const full = god && battle.ready(u, u.blessing);
+    // A box beside the abilities, filled by its picture, with the bar that fills up along the bottom.
     const favour = !god ? null : el('button', { type: 'button', id: 'favour', className: full ? 'full' : '', onclick: () => this.on.arm(u.blessing) },
-      el('canvas'),
+      el('img', { src: favourPicture(u.blessing), alt: '', style: `--face: ${FACE[u.blessing]}%` }),
+      el('kbd', { textContent: keyName('favour') }),
       el('span', {}, el('b', { textContent: god.name }), el('small', { textContent: full ? 'Ready' : `Favour ${u.favour}/${FAVOUR.full}` })),
-      el('kbd', { textContent: keyName('favour') }));
+      el('i', {}, el('i', { style: `width: ${Math.min(100, (u.favour / FAVOUR.full) * 100)}%` })));
     if (favour) {
-      paintUltimate(favour.querySelector('canvas'), u.id, THEMES[u.id], u.favour / FAVOUR.full, full);
       favour.setAttribute('aria-disabled', !yours || battle.acted || !full);
       favour.setAttribute('aria-pressed', armed === u.blessing);
       favour.onmouseenter = favour.onfocus = () => this.detail(battle, u, u.blessing);
@@ -220,9 +224,9 @@ export class Hud {
       packed ? 'Abilities' : `Consumables x${count}`, el('kbd', { textContent: keyName('pack') }));
     bag?.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
     bag?.setAttribute('aria-pressed', !!packed);
-    $('#basics').replaceChildren(...[favour, bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
+    $('#basics').replaceChildren(...[bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
     $('#abilities').classList.toggle('packed', !!packed);
-    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : cards));
+    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : packed || !favour ? cards : [...cards, favour]));
     this.detail();
   }
 
@@ -364,6 +368,7 @@ export class Hud {
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
+      'Click a teammate within walking distance to swap places with them. It uses your movement like any walk, and costs them nothing.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',

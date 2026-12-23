@@ -1,11 +1,10 @@
-// The badges of skills that teach an ability: a picture of the ability on enamel, in an ornate gold frame.
-// Everything is drawn around 0, 0. A frame reaches about 50 out and its enamel about 33.
+// The badges of skills that teach an ability: a picture of the ability on enamel, in a lotus with a gold ring.
+// Everything is drawn around 0, 0. The petals reach about 50 out and the enamel 33.
 
 const INK = '#140d1c';
 const f = (n) => n.toFixed(2);
 const at = (deg, r) => `${f(Math.sin((deg * Math.PI) / 180) * r)} ${f(-Math.cos((deg * Math.PI) / 180) * r)}`;
 const round = (n, draw) => Array.from({ length: n }, (_, i) => draw((i * 360) / n, i)).join('');
-const ngon = (n, r, turn = 0) => `M${Array.from({ length: n }, (_, i) => at((i * 360) / n + turn, r)).join('L')}z`;
 const turned = (deg, inside) => `<g transform="rotate(${f(deg)})">${inside}</g>`;
 
 // a: ivory. g: gold. t: the tint of the path. s: shadow. w: shine. l: a fine dark line.
@@ -52,35 +51,9 @@ const PICTURES = {
   skullstorm: () => rope('M-29 6C-30-14-14-29 6-29M29-3C30 15 16 28-2 29', 3.5, 't') + skull(-17, -13, 0.62) + skull(19, -11, 0.62) + skull(0, 6, 1.12),
 };
 
-// Each frame draws what lies behind the enamel, and then what goes over its edge. `hole` is the shape of the enamel.
-export const FRAMES = {
-  lotus: {
-    name: 'Lotus',
-    hole: `M0-33a33 33 0 100 66 33 33 0 100-66z`,
-    under: () => round(8, (d) => turned(d + 22.5, p('pd', 'M-13-26C-19-38-9-46 0-54C9-46 19-38 13-26z'))) + round(8, (d) => turned(d, p('pt', 'M-14-28C-20-38-10-45 0-52C10-45 20-38 14-28z') + p('shine', 'M0-49C-8-44-12-39-10-33L0-34z'))),
-    over: () => `<circle r="34.500" class="b-ring" stroke-width="5"/><circle r="36.500" class="b-rim"/><circle r="32" class="b-rim"/>` + round(16, (d) => { const [x, y] = at(d + 11.25, 34.5).split(' ').map(Number); return c('bead', x, y, 1.7); }),
-  },
-  mirror: {
-    name: 'Bronze mirror',
-    hole: ngon(8, 34, 22.5),
-    under: () => p('metal', ngon(8, 51, 22.5)) + p('band', ngon(8, 46.5, 22.5)) + round(8, (d, i) => turned(d, [0, 1, 2].map((n) => (((i * 3 + 5) >> n) & 1 ? `<path class="b-tri" d="M-9.500 ${-41.300 + n * 2.700}h19"/>` : `<path class="b-tri" d="M-9.500 ${-41.300 + n * 2.700}h7.500m4 0h7.500"/>`)).join('')))
-      + round(8, (d) => { const [x, y] = at(d + 22.5, 47).split(' ').map(Number); return c('gem', x, y, 4); }),
-    over: () => `<path d="${ngon(8, 34, 22.5)}" class="b-ring" stroke-width="3.500"/>`,
-  },
-  cloud: {
-    name: 'Cloud plaque',
-    hole: 'M-23-33h46a10 10 0 0010 10v46a10 10 0 00-10 10h-46a10 10 0 00-10-10v-46a10 10 0 0010-10z',
-    under: () => [45, 135, 225, 315].map((d) => turned(d, p('metal', 'M0-59c7 0 10 5 9 9 6-2 11 2 11 7 0 6-5 9-10 9L0-26l-10-8c-5 0-10-3-10-9 0-5 5-9 11-7-1-4 2-9 9-9z') + p('l', 'M-11-41a4 4 0 11-3-4M11-41a4 4 0 103-4M0-54v7'))).join('')
-      + p('metal', 'M-27-39h54a12 12 0 0012 12v54a12 12 0 00-12 12h-54a12 12 0 00-12-12v-54a12 12 0 0012-12z') + [0, 90, 180, 270].map((d) => turned(d, p('gem', 'M0-46l8 7-8 5-8-5z') + p('shine', 'M0-44l-5 5 5 1z'))).join(''),
-    over: () => `<path d="M-23-33h46a10 10 0 0010 10v46a10 10 0 00-10 10h-46a10 10 0 00-10-10v-46a10 10 0 0010-10z" class="b-ring" stroke-width="2.500"/>`,
-  },
-  flame: {
-    name: 'Flame halo',
-    hole: `M0-33a33 33 0 100 66 33 33 0 100-66z`,
-    under: () => round(9, (d) => turned(d + 20, p('pd', 'M-15-27C-20-40-9-45-12-59C1-52 1-45 4-41C8-44 9-48 7-53C17-46 17-35 14-27z'))) + round(9, (d) => turned(d, p('pt', 'M-10-29C-14-39-5-43-7-54C3-48 3-42 5-39C8-41 8-44 7-47C13-41 12-34 10-29z') + p('shine', 'M-6-32C-8-39-2-43-3-49C2-43 0-38 3-34z'))),
-    over: () => `<circle r="34.500" class="b-ring" stroke-width="5.500"/><circle r="37" class="b-rim"/><circle r="31.800" class="b-rim"/><circle r="34.500" class="b-dots"/>`,
-  },
-};
+// The frame: lotus petals in the tint of the path, behind a gold ring with beads.
+const petals = () => round(8, (d) => turned(d + 22.5, p('pd', 'M-13-26C-19-38-9-46 0-54C9-46 19-38 13-26z'))) + round(8, (d) => turned(d, p('pt', 'M-14-28C-20-38-10-45 0-52C10-45 20-38 14-28z') + p('shine', 'M0-49C-8-44-12-39-10-33L0-34z')));
+const ring = () => `<circle r="34.500" class="b-ring" stroke-width="5"/><circle r="36.500" class="b-rim"/><circle r="32" class="b-rim"/>` + round(16, (d) => { const [x, y] = at(d + 11.25, 34.5).split(' ').map(Number); return c('bead', x, y, 1.7); });
 
 // The paints every badge on a page shares. Goes in the drawing's <defs>.
 export const paints = (colours) => `
@@ -92,7 +65,6 @@ export const paints = (colours) => `
   <linearGradient id="b-tint${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb, ${k} 55%, #fff)"/><stop offset="1" style="stop-color:color-mix(in srgb, ${k} 85%, #000)"/></linearGradient>`).join('')}`;
 
 // The badge of one ability. path: which of the four paths it is on. lit: whether it is learned.
-export function badge(id, path, lit, style) {
-  const frame = FRAMES[style];
-  return `<g class="badge" style="--tint:url(#b-tint${path})">${frame.under()}<path d="${frame.hole}" fill="url(#b-${lit ? 'lit' : 'dim'}${path})"/><g transform="scale(.82)">${PICTURES[id]()}</g>${frame.over()}</g>`;
+export function badge(id, path, lit) {
+  return `<g class="badge" style="--tint:url(#b-tint${path})">${petals()}<circle r="33" fill="url(#b-${lit ? 'lit' : 'dim'}${path})"/><g transform="scale(.82)">${PICTURES[id]()}</g>${ring()}</g>`;
 }
