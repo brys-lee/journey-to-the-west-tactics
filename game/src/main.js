@@ -1,6 +1,6 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
-import { chooseTurn, quarry } from './rules/ai.js';
+import { chooseTurn } from './rules/ai.js';
 import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, POTIONS, SCROLLS, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
@@ -431,8 +431,7 @@ class Game {
       this.threats = new Map();
     }
     if (!this.threats.has(demon.uid)) {
-      const fighting = battle.units.includes(demon) && !battle.placing;
-      this.threats.set(demon.uid, { ...battle.threat(demon), reach: battle.strikeRange(demon), after: fighting ? quarry(battle, demon) : null });
+      this.threats.set(demon.uid, { ...battle.threat(demon), reach: battle.strikeRange(demon) });
     }
     return this.threats.get(demon.uid);
   }
@@ -494,16 +493,12 @@ class Game {
     // One demon's reach while it is pointed at, or every demon's in the danger view.
     const seen = (h) => battle.known.has(key(h));
     const ways = yours && over?.side === 'demon' && !(armed || this.held) ? this.threat(over) : null;
-    let aims = [];
     if (ways) {
       marks.moves = [];
       marks.walks = ways.moves.filter(seen);
       marks.strikes = ways.strikes.filter(seen);
-      if (ways.after) aims = [[over.pos, ways.after.pos]];
     } else if (this.danger && yours && !this.held) {
-      const all = battle.alive('demon').map((d) => ({ d, ...this.threat(d) }));
-      marks.strikes = [...new Map(all.flatMap((t) => t.strikes).filter(seen).map((h) => [key(h), h])).values()];
-      aims = all.filter((t) => t.after).map((t) => [t.d.pos, t.after.pos]);
+      marks.strikes = [...new Map(battle.alive('demon').flatMap((d) => this.threat(d).strikes).filter(seen).map((h) => [key(h), h])).values()];
     }
     hud.setTools(battle, !!this.danger);
     // The border moves only when a camp wakes, a fight starts or ends, or more of the cave is seen.
@@ -514,11 +509,11 @@ class Game {
     }
     board.mark(marks);
     board.markPath(path);
-    board.markAims(aims, pointed?.pos);
+    board.markUnit(pointed?.pos);
     board.reveal(pointed?.pos ?? hover);
     // The bar below already describes whoever is acting.
     const about = over === u && !hit ? null : over;
-    hud.tip(about && board.onPage(pointed?.pos ?? hover), about, hit, reason, ways && { reach: ways.reach, moves: ways.moves.length, after: ways.after });
+    hud.tip(about && board.onPage(pointed?.pos ?? hover), about, hit, reason, ways && { reach: ways.reach, moves: ways.moves.length });
     hud.lightOrder(over?.uid);
     hud.hint(this.advice());
   }

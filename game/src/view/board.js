@@ -88,7 +88,7 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
-    this.aimMarks = this.add.graphics().setDepth(4900);
+    this.unitMark = this.add.graphics().setDepth(4900);
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
@@ -270,27 +270,15 @@ export class Board extends Phaser.Scene {
     }
   }
 
-  // A curved line from each demon to whoever it is after.
-  // point: a unit to hang an arrow over.
-  markAims(pairs, point) {
-    const g = this.aimMarks.clear();
+  // An arrow over the unit on a hex, for a face pointed at in the turn order.
+  markUnit(point) {
+    const g = this.unitMark.clear();
     const p = point && [...this.pieces.values()].find((x) => x.box.visible && same(x.at, point));
     if (p) {
       const { x } = p.box;
       const y = p.box.y + p.top - 10;
       g.fillStyle(0x07060d, 1).fillTriangle(x - 15, y - 21, x + 15, y - 21, x, y + 3);
       g.fillStyle(0xffffff, 1).fillTriangle(x - 10, y - 18, x + 10, y - 18, x, y - 2);
-    }
-    for (const [from, to] of pairs) {
-      const a = centre(from);
-      const b = centre(to);
-      const top = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 60 };
-      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(a.x, a.y - 24), new Phaser.Math.Vector2(top.x, top.y), new Phaser.Math.Vector2(b.x, b.y - 24));
-      g.lineStyle(5, 0x07060d, 0.6);
-      curve.draw(g, 24);
-      g.lineStyle(2, LINE.alarm, 1);
-      curve.draw(g, 24);
-      g.fillStyle(0x07060d, 0.7).fillCircle(b.x, b.y - 24, 6).fillStyle(LINE.alarm, 1).fillCircle(b.x, b.y - 24, 4);
     }
   }
 

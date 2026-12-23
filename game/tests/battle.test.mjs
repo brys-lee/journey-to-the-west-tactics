@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
-import { chooseTurn, chooseWay, quarry, spend } from '../src/rules/ai.js';
+import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
 import { EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
@@ -786,16 +786,6 @@ test("a demon's threat covers every hex it can walk to and strike, and nothing i
       hero.pos = pos;
     }));
   }
-});
-
-test('working out who a demon is after changes nothing', () => {
-  const [b, monkey, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 6]);
-  b.walked = 2;
-  const before = b.save();
-  assert.equal(quarry(b, wolf), monkey);
-  assert.equal(b.save(), before);
-  wolf.pos = { c: 11, r: 11 };
-  assert.equal(quarry(b, wolf), null);
 });
 
 test('heroes start with one of each of their items', () => {
