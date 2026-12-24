@@ -1,0 +1,60 @@
+/* The encyclopedia. Its buttons and tabs are the party page's, in game/party.css. */
+#encyclopedia {
+  --pale: #fbf0dc;
+  --dim: color-mix(in srgb, var(--pale) 72%, var(--deep));
+  --line: color-mix(in srgb, var(--edge) 45%, transparent);
+  width: min(1400px, 98vw);
+  max-width: none;
+  height: min(920px, 96vh);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  font: calc(19px * var(--text))/1.2 'Jersey 15', var(--serif);
+  color: var(--pale);
+  background: var(--lattice) 0 0 / 32px, var(--deep);
+  border: 16px solid;
+  border-image: var(--frame) 16 fill / 16px stretch;
+  image-rendering: pixelated;
+}
+#encyclopedia[open] { display: flex; flex-direction: column; }
+#encyclopedia::backdrop { background: rgb(5 4 9 / .7); }
+#encyclopedia :is(h1, h2, p) { margin: 0; font-weight: 400; }
+#encyclopedia header { display: flex; align-items: center; gap: 10px 20px; padding: 4px 14px 10px; }
+#encyclopedia header div { flex: 1; }
+#encyclopedia h1 { font-size: calc(32px * var(--text)); line-height: 1; color: var(--glow); }
+#encyclopedia .top { padding: 0 14px; border-bottom: 4px solid var(--edge); }
+#encyclopedia nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 2px solid var(--line); }
+#encyclopedia .about { flex: 1 1 300px; }
+#encyclopedia :is(select, input) { min-width: 0; padding: 5px 10px; font: inherit; color: var(--pale); background: #0d0b13; border: 2px solid var(--line); border-radius: 0; }
+#encyclopedia input { flex: 0 1 300px; }
+#encyclopedia input::placeholder { color: var(--dim); }
+#encyclopedia .cards { flex: 1; min-height: 0; overflow: auto; padding: 0 14px 20px; }
+#encyclopedia h2 { margin: 16px 0 8px; font-size: calc(24px * var(--text)); line-height: 1; color: var(--glow); }
+#encyclopedia h2 small { margin-left: 10px; font-size: calc(18px * var(--text)); color: var(--dim); }
+#encyclopedia .none { padding: 40px 0; text-align: center; }
+#encyclopedia ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(340px * var(--text))), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+#encyclopedia li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; padding: 12px 14px; background: radial-gradient(circle at 40px 40px, color-mix(in srgb, var(--r) 22%, #0d0b13), #0d0b13 45%); border: 2px solid color-mix(in srgb, var(--r) 45%, #0d0b13); }
+#encyclopedia li :is(svg, img) { width: 48px; height: 48px; image-rendering: pixelated; }
+#encyclopedia li.hidden { background: #0d0b13; }
+#encyclopedia li.hidden :is(svg, img) { filter: brightness(0) invert(.3); }
+#encyclopedia li b { font-size: calc(22px * var(--text)); font-weight: 400; color: var(--r); }
+#encyclopedia li small { margin-left: 8px; font-size: calc(17px * var(--text)); color: var(--dim); }
+#encyclopedia .bonus { color: #a6f0a0; }
+#encyclopedia .curse { color: #ffa488; }
+#encyclopedia q { display: block; font-size: calc(17px * var(--text)); color: var(--dim); quotes: none; }
+#encyclopedia .have { color: var(--glow); }
+#encyclopedia .lost { color: var(--dim); }
+
+/* Phones: the search goes under the title, and the tabs wrap onto a second row. */
+@media (max-width: 820px) {
+  #encyclopedia { border-width: 12px; }
+  #encyclopedia header { flex-wrap: wrap; padding: 2px 6px 8px; }
+  #encyclopedia input { order: 1; flex: 1 0 100%; }
+  #encyclopedia .top { padding: 0 4px; }
+  #encyclopedia .tabs { flex-wrap: wrap; gap: 3px; }
+  #encyclopedia .tabs button { flex: 1 1 auto; min-width: 0; padding: 3px 2px 4px; font-size: calc(20px * var(--text)); }
+  #encyclopedia nav { gap: 6px; padding: 8px 4px; }
+  #encyclopedia .about { flex-basis: 100%; }
+  #encyclopedia select { flex: 1 1 40%; }
+  #encyclopedia .cards { padding: 0 4px 16px; }
+}
