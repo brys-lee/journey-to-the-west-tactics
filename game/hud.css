@@ -260,3 +260,9 @@
 @media (min-width: 1151px) and (max-width: 1400px) {
   #top nav button { padding: 1px 3px 3px; font-size: calc(19px * min(var(--text), 1.05)); }
 }
+
+/* One-use treasures among the consumables. */
+#abilities.packed .wonder b { color: #ffe08a; }
+#abilities.packed .wonder { box-shadow: 0 0 0 2px #dca94a; }
+/* Five across rather than a third row, which would hide more of the cave. */
+@media (min-width: 821px) { #abilities.packed.many { grid-template-columns: repeat(5, minmax(0, 220px)); } }

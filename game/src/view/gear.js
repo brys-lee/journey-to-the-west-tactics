@@ -1,6 +1,7 @@
 // The gear on the party page: a hero's slots laid out like a body, what fits the one that is picked, and the shared bag.
 import { SCROLLS } from '../rules/data.js';
 import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
+import { price } from '../rules/prices.js';
 import { shape } from './web.js';
 import { el } from './hud.js';
 
@@ -46,7 +47,7 @@ export function drawing(slot, id) {
 
 // Potions and scrolls: their own picture, or a plain coloured gourd or scroll until one is drawn.
 const TINTS = {
-  red_elixir: '#d8433b', peach: '#f0a08a', tea: '#8fc27a', tiger_wine: '#e39a35', turtle_soup: '#4f8f86', incense: '#a58bd6', viper_jar: '#8bbf3f', mud_jar: '#8a6a48',
+  red_elixir: '#d8433b', golden_elixir: '#f0c040', jade_seal: '#4e9a76', ginseng_fruit: '#f0a08a', purple_gourd: '#8a4fb0', purple_bells: '#a860c8', sleep_insects: '#b9a6e8', peach: '#f0a08a', tea: '#8fc27a', tiger_wine: '#e39a35', turtle_soup: '#4f8f86', incense: '#a58bd6', viper_jar: '#8bbf3f', mud_jar: '#8a6a48',
   common_scroll: '#b9b4c4', uncommon_scroll: '#7cc88a', rare_scroll: '#6fa8ee', epic_scroll: '#bd8cf5', heavenly_scroll: '#f3c654',
   blood_scroll: '#a82f3a', gate_scroll: '#a82f3a', mountain_scroll: '#a82f3a', ghost_scroll: '#a82f3a', bone_scroll: '#a82f3a',
 };
@@ -63,6 +64,12 @@ export function picture(id) {
     img.replaceWith(plain);
   };
   return img;
+}
+
+// What something costs, and what selling it brings.
+export function priceTag(id) {
+  const { buy, sell } = price(id);
+  return el('span', { className: 'price', textContent: `Buy ${buy}, sell ${sell}`, title: 'Gold. The tavern that buys and sells is still to come' });
 }
 
 const fits = (battle, slot) => (SLOTS[slot].fixed ? [] : battle.bag.filter((id) => ITEMS[id].slot === SLOTS[slot].takes));
@@ -98,7 +105,7 @@ function row(battle, u, id, { found = [], kind, changes, action }) {
   const i = ITEMS[id];
   const small = [RARITY[i.rarity].name, kind, found.includes(id) && 'just found'].filter(Boolean).join(', ');
   return el('div', { className: `item ${i.rarity}` }, drawing(null, id),
-    el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: small }), ...words(battle, u, id), changes, el('q', { textContent: i.desc })), action);
+    el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: small }), ...words(battle, u, id), changes, el('q', { textContent: i.desc }), priceTag(id)), action);
 }
 
 function button(text, key, disabled, onclick) {

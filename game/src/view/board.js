@@ -410,7 +410,7 @@ export class Board extends Phaser.Scene {
     g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
     if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
     // One coloured pip for each status.
-    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a };
+    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, twice: 0xffe08a, undying: 0x7ee0a8 };
     Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 
@@ -693,9 +693,21 @@ export class Board extends Phaser.Scene {
     });
   }
 
+  // Pulls a unit off the ground and into whatever another one is holding. Its defeat follows.
+  async swallow(p, by) {
+    p.swallowed = true;
+    p.box.setDepth(4000);
+    await this.tween(p.box, { y: p.box.y - 30, angle: 20, duration: 260, ease: 'Sine.easeOut' });
+    await this.tween(p.box, { x: by.box.x, y: by.box.y - 40, scale: 0.05, angle: 540, duration: 620, ease: 'Quad.easeIn' });
+  }
+
   async fall(p) {
     this.pieces.delete(p.u.uid);
     p.bar.clear();
+    if (p.swallowed) {
+      p.box.destroy();
+      return;
+    }
     if (p.k.animated) {
       p.sprite.removeAllListeners('animationcomplete');
       this.pose(p, 'defeat');

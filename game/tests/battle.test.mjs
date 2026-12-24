@@ -4,8 +4,9 @@ import { Battle } from '../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
-import { CAMP_REWARD, EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
+import { CAMP_REWARD, EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS, WONDERS, CONSUMABLES } from '../src/rules/data.js';
 import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
+import { price } from '../src/rules/prices.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A small place to try the rules in, so that redrawing the cave doesn't change these tests.
@@ -312,7 +313,8 @@ test('heroes pick up what they walk over, and nothing found makes a hero stronge
   assert.ok(seen.size > 5);
   const [b] = arena(['monkey_king', 7, 9]);
   for (let i = 0; i < 5000; i++) b.open('chest');
-  for (const id of [...POTIONS, ...Object.keys(SCROLLS)]) assert.ok(b.pack[id] > 0, id);
+  for (const id of [...CONSUMABLES, ...Object.keys(SCROLLS)]) assert.ok(b.pack[id] > 0, id);
+  for (const id of WONDERS) assert.equal(b.pack[id], 1, `there is only one ${id}`);
 });
 
 test('chests and pouches never hold merit, even when every item has been found', () => {
@@ -1080,16 +1082,118 @@ test('the random reward for a camp follows the odds of each rarity, and can be a
   const times = 20000;
   for (let i = 0; i < times; i++) {
     b.unfound = [...FINDABLE];
+    b.wonders = [...WONDERS];
     b.bag = [];
     const { find, item } = b.prize();
     const { rarity } = ITEMS[item] ?? SCROLLS[find] ?? ABILITIES[find];
     rarities[rarity] = (rarities[rarity] ?? 0) + 1;
-    const kind = item ? 'gear' : SCROLLS[find] ? 'scroll' : 'consumable';
+    const kind = item ? 'gear' : SCROLLS[find] ? 'scroll' : ABILITIES[find].wonder ? 'wonder' : 'consumable';
     kinds[kind] = (kinds[kind] ?? 0) + 1;
   }
   for (const [k, { odds }] of Object.entries(RARITY)) assert.ok(Math.abs((100 * rarities[k]) / times - odds) < 1.5, `${k}: ${rarities[k]}`);
-  for (const k of Object.keys(CAMP_REWARD)) assert.ok(kinds[k] > times / 10, k);
+  for (const k of Object.keys(CAMP_REWARD)) assert.ok(kinds[k] > times / 50, k);
   // Once all the gear is found, it is a scroll or a consumable.
   b.unfound = [];
   for (let i = 0; i < 200; i++) assert.ok(!b.prize().item);
+});
+
+test('the golden elixir lets a hero act twice in each of their next three turns', () => {
+  const [b, monkey, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 11, 9]);
+  wolf.hp = wolf.maxHp = 9999;
+  wolf.next = Infinity;
+  b.pack.golden_elixir = 1;
+  b.act('golden_elixir', monkey.pos);
+  assert.equal(b.pack.golden_elixir, 0);
+  assert.ok(!b.ready(monkey, 'golden_elixir'));
+  assert.ok(b.endTurn().some((e) => e.t === 'turn'), 'drinking it is a turn of its own');
+  for (let turn = 0; turn < 3; turn++) {
+    assert.deepEqual(b.order(2).map((u) => u.uid), [monkey.uid, monkey.uid]);
+    b.basic('fortify');
+    assert.deepEqual(b.endTurn(), [{ t: 'again', uid: monkey.uid }]);
+    assert.equal(b.left(monkey), monkey.move);
+    b.basic('fortify');
+    assert.ok(b.endTurn().some((e) => e.t === 'turn'));
+  }
+  assert.ok(!monkey.status.twice);
+  assert.ok(b.endTurn().some((e) => e.t === 'turn'));
+});
+
+test("nobody falls under the Jade Emperor's Seal, for two turns each", () => {
+  const [b, monkey, pigsy, wolf] = arena(['monkey_king', 3, 5], ['pigsy', 3, 6], ['wolf_demon', 11, 9]);
+  wolf.next = Infinity;
+  b.pack.jade_seal = 1;
+  b.act('jade_seal', monkey.pos);
+  for (const u of [monkey, pigsy]) {
+    b.hurt(u, 999);
+    b.hurt(u, 999);
+    assert.equal(u.hp, 1);
+    assert.ok(!u.stood);
+  }
+  for (let i = 0; i < 12; i++) b.endTurn();
+  b.hurt(pigsy, 999);
+  assert.equal(pigsy.hp, 0);
+});
+
+test('the ginseng fruit heals and raises the whole party', () => {
+  const [b, monkey, pigsy, sandy] = arena(['monkey_king', 3, 5], ['pigsy', 3, 6], ['sandy', 2, 6], ['wolf_demon', 11, 9]);
+  monkey.hp = 5;
+  pigsy.hp = 0;
+  sandy.hp = 9;
+  sandy.status.poison = { turns: 2 };
+  b.pack.ginseng_fruit = 1;
+  b.act('ginseng_fruit', monkey.pos);
+  for (const u of [monkey, pigsy, sandy]) assert.equal(u.hp, u.maxHp);
+  assert.ok(!sandy.status.poison);
+});
+
+test('the gourd swallows any demon but a boss', () => {
+  const [b, monkey, taoist, boss] = arena(['monkey_king', 3, 5], ['grey_wolf_taoist', 4, 5], ['black_wind_demon', 5, 5]);
+  b.pack.purple_gourd = 1;
+  taoist.shield = 30;
+  assert.match(b.blocked(monkey, 'purple_gourd', boss.pos), /boss/);
+  assert.ok(b.act('purple_gourd', taoist.pos).some((e) => e.t === 'defeat' && e.uid === taoist.uid));
+  assert.equal(taoist.hp, 0);
+});
+
+test('the bells do the same damage to everyone near, whatever their defence', () => {
+  const [b, monkey, wolf, boss] = arena(['monkey_king', 3, 5], ['wolf_demon', 5, 6], ['black_wind_demon', 6, 6]);
+  wolf.hp = wolf.maxHp = 200;
+  b.pack.purple_bells = 1;
+  b.act('purple_bells', wolf.pos);
+  assert.equal(wolf.hp, 160);
+  assert.equal(boss.hp, boss.maxHp - 40);
+  assert.equal(monkey.hp, monkey.maxHp);
+});
+
+test('sleeping demons miss one turn', () => {
+  const [b, monkey, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 11, 9]);
+  b.pack.sleep_insects = 1;
+  b.act('sleep_insects', monkey.pos);
+  assert.ok(wolf.status.sleep);
+  let slept = 0;
+  for (let i = 0; i < 6 && b.active !== wolf; i++) slept += b.endTurn().filter((e) => e.t === 'asleep').length;
+  assert.equal(slept, 1);
+  assert.equal(b.active, wolf);
+});
+
+test('treasures are saved, and the snake nest guards one', () => {
+  const b = new Battle(5);
+  b.start();
+  const nest = b.camps.find((c) => c.id === 'nest');
+  b.waiting = b.waiting.filter((u) => u.camp !== 'nest');
+  nest.state = 'awake';
+  const { finds } = b.beat(nest).find((e) => e.t === 'reward');
+  const wonder = finds.find((f) => f.from === 'camp' && f.find !== 'treasure').find;
+  assert.ok(ABILITIES[wonder].wonder);
+  assert.ok(!b.wonders.includes(wonder));
+  assert.ok(b.cantDrink(b.units[0], wonder), 'none can be used outside a fight');
+  const back = Battle.load(b.save());
+  assert.deepEqual([back.wonders, back.pack], [b.wonders, b.pack]);
+});
+
+test('everything the party can carry has a price, and sells for less than it costs', () => {
+  for (const id of [...Object.keys(ITEMS), ...Object.keys(SCROLLS), ...CONSUMABLES]) {
+    const { buy, sell } = price(id);
+    assert.ok(Number.isInteger(buy) && Number.isInteger(sell) && sell > 0 && sell < buy, id);
+  }
 });
