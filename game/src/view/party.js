@@ -29,6 +29,12 @@ export class Party {
     this.on = on;
     this.root = $('#party');
     this.tab = 'equipment';
+    // A small picture of a hero, for the items that suit them.
+    this.face = (id) => {
+      const c = el('canvas', { width: 128, height: 128 });
+      drawFace(board, c, id, true);
+      return c;
+    };
     $('#party-open').onclick = () => on.open();
   }
 
@@ -72,7 +78,7 @@ export class Party {
       const face = el('canvas', { width: 128, height: 128 });
       drawFace(this.board, face, h.art, true);
       const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.unlocked = null; this.render(); } },
-        face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
+        face, el('span', {}, el('b', { textContent: h.name }), el('small', { className: 'class', textContent: h.role }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
       b.dataset.key = `hero-${h.id}`;
       b.dataset.theme = themeOf(h);
       b.setAttribute('aria-pressed', h === u);
@@ -104,9 +110,10 @@ export class Party {
       this.tab = id;
       this.render();
     };
-    // What is waiting on each tab.
+    // What is waiting on each tab. Something just found stops counting once it has been put on.
+    const fresh = (this.found ?? []).filter((id) => !this.battle.tried.includes(id)).length;
     return tabRow('party', TABS, this.tab, go, {
-      ...(this.found?.length && { equipment: [this.found.length, 'just found'] }),
+      ...(fresh && { equipment: [fresh, 'just found'] }),
       ...(u.merit && { skills: [u.merit, 'merit to spend'] }),
     });
   }
@@ -122,7 +129,7 @@ export class Party {
     const wear = (slot, item) => this.change(() => battle.equip(u, slot, item));
     return [
       el('section', { className: 'sheet body' }, drawSlots(battle, u, this.slot, pick)),
-      el('section', { className: 'sheet pick' }, ...drawPick(battle, u, { editable, slot: this.slot, found, changes: (item) => this.changes(u, this.slot, item), wear })),
+      el('section', { className: 'sheet pick' }, ...drawPick(battle, u, { editable, slot: this.slot, found, face: this.face, changes: (item) => this.changes(u, this.slot, item), wear })),
       el('section', { className: 'sheet side' }, el('h3', { textContent: 'Stats' }), this.stats(u)),
     ];
   }
@@ -130,7 +137,7 @@ export class Party {
   inventory(u) {
     const { battle, editable, found } = this;
     const bag = drawBag(battle, u, {
-      editable, found,
+      editable, found, face: this.face,
       changes: (item) => this.changes(u, slotFor(u, item), item),
       wear: (slot, item) => this.change(() => battle.equip(u, slot, item)),
       compare: (slot) => {

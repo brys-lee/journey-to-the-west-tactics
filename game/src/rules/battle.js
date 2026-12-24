@@ -59,6 +59,7 @@ export class Battle {
     this.result = null;
     this.count = 0;
     this.bag = [];
+    this.tried = []; // gear that somebody has worn, so that only the rest is counted as new
     this.pack = { ...STARTING_PACK }; // how many of each potion and scroll the party has
     this.gold = 0;
     [this.leader] = HEROES; // who walks in front while the party explores
@@ -84,7 +85,9 @@ export class Battle {
   static load(text, place) {
     const { version, map, active, rest } = JSON.parse(text, unpack);
     const battle = new Battle(1, place);
-    if (version !== SAVE_VERSION || JSON.stringify(map) !== JSON.stringify([battle.place.map, battle.place.heights])) return null;
+    // The cave may have changed a little since. That is fine as long as its hexes are still in the same places.
+    const size = (lines) => [lines.length, lines[0].length].join();
+    if (version !== SAVE_VERSION || size(map[0]) !== size(battle.place.map)) return null;
     Object.assign(battle, rest);
     battle.active = battle.unit(active) ?? null;
     const units = [...battle.units, ...battle.waiting];
@@ -94,7 +97,8 @@ export class Battle {
       && u.abilities.every((id) => ABILITIES[id])
       && Object.values(u.gear).every((id) => !id || ITEMS[id])
       && [...u.skills].every((id) => SKILLS[u.id].some((s) => s.id === id)));
-    return known && battle.active && [...battle.bag, ...battle.unfound].every((id) => ITEMS[id]) ? battle : null;
+    const standing = [...units.filter((u) => u.hp > 0).map((u) => u.pos), ...battle.loot.map((l) => l.pos ?? l)].every((h) => battle.walkable(h));
+    return known && standing && battle.active && [...battle.bag, ...battle.unfound].every((id) => ITEMS[id]) ? battle : null;
   }
 
   // ---- looking things up ----
@@ -459,6 +463,7 @@ export class Battle {
     if (item && ITEMS[item].slot !== SLOTS[slot].takes) throw new Error('That goes somewhere else');
     if (item) this.bag.splice(this.bag.indexOf(item), 1);
     if (u.gear[slot]) this.bag.push(u.gear[slot]);
+    for (const id of [item, u.gear[slot]]) if (id && !this.tried.includes(id)) this.tried.push(id);
     u.gear[slot] = item || null;
     this.refit(u);
   }

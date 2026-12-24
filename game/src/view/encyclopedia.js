@@ -1,7 +1,7 @@
 // The encyclopedia: everything the party can collect, with a tab for each kind of thing.
 // What something does is a secret until the party has found it: before that there is a name, a rarity and a shadow.
 // Styles are in game/encyclopedia.css.
-import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS, WONDERS } from '../rules/data.js';
+import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS, WONDERS, suits } from '../rules/data.js';
 import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
 import { drawing, picture, priceTag } from './gear.js';
 import { $, el } from './hud.js';
@@ -137,7 +137,7 @@ export class Encyclopedia {
       ...title,
       el('p', { textContent: i.does }),
       i.curse ? el('p', { className: 'curse', textContent: `Curse if it works: ${i.curse.words}.` }) : null,
-      i.bonus ? el('p', { className: 'bonus', textContent: `${i.role} bonus: ${i.bonus}` }) : null,
+      i.bonus ? el('p', { className: 'bonus', textContent: `Bonus for ${suits(i.role)}: ${i.bonus}` }) : null,
       i.use ? el('p', { textContent: `Use it when: ${i.use}` }) : el('q', { textContent: i.desc }),
       el('p', {}, priceTag(id)),
       el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? (ABILITIES[id]?.wonder ? 'Used up' : 'None in the bag') })));

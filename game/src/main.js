@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS, suits } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -568,7 +568,7 @@ class Game {
   describe(e) {
     if (e.find === 'treasure') {
       const i = ITEMS[e.item];
-      return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
+      return [i.name, `${i.does}${i.bonus ? ` Bonus for ${suits(i.role)}: ${i.bonus}` : ''} Open Party to put it on a hero.`];
     }
     const scroll = SCROLLS[e.find];
     if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE[scroll.rarity] * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];

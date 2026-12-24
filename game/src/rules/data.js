@@ -377,11 +377,11 @@ const CAVE = [
   '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
   '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
   '        m5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
-  '      .4  .4  ,4  .4  .4  .4  ~4          .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
-  '            .4  .4  .4  .4  .4  ~3              .3  .3  .3  l3  .3  ^3  .3',
-  '          .4  .4  .4  .4          ~2              .3  .3  .3  .3  .3  .3  .3',
-  '            .4                      .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
-  '          .2              .1      ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
+  '      .4  .4  ,4  .4  .4  .4              .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
+  '            .4  .4  .4  .4  .4                  .3  .3  .3  l3  .3  ^3  .3',
+  '          .4  .4  .4  .4          #3              .3  .3  .3  .3  .3  .3  .3',
+  '            .4                  #3  .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
+  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
   '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
   '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  l2  .2  .2',
   '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  .2  .2  ,2  l2  b3  .2  #5',
@@ -390,8 +390,8 @@ const CAVE = [
   '      .1  .1  ^1  .1  .1  .1  .1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
   '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
   '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
-  '                .1  .1  m1  ~1                  .1',
-  '              .1      .1  ~1',
+  '                .1  .1  m1  #2  #2              .1',
+  '              .1      .1      #2',
 ];
 
 // A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
@@ -444,3 +444,7 @@ export const CAMPS = [
 
 // A wall of black wind stands on these hexes until every leader with a seal is beaten.
 export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(33, 9), spot(34, 10)];
+
+// The hero whose class an item suits, as in "Pigsy (Tank)".
+export const heroFor = (role) => HEROES.find((id) => UNITS[id].role === role);
+export const suits = (role) => `${UNITS[heroFor(role)].name} (${role})`;

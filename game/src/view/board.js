@@ -68,6 +68,7 @@ export class Board extends Phaser.Scene {
         paint(rock, h, art.ground, 32, 20);
         // Rock that falls away into a gap must not cover the ground on the near side of the gap.
         rock.globalCompositeOperation = 'destination-out';
+        rock.fillStyle = '#000'; // painting leaves a see-through colour behind, which would only half erase it
         for (const near of HEXES.filter((n) => rows(n) > rows(h) && !gone(n))) {
           const p = centre(near);
           if (Math.abs(p.x - x) >= 64) continue;

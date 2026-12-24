@@ -1058,7 +1058,7 @@ test('a saved game that no longer fits is passed over', () => {
   };
   assert.ok(change(() => {}));
   assert.equal(change((d) => { d.version = 0; }), null);
-  assert.equal(change((d) => { d.map[0][5] = d.map[0][4]; }), null);
+  assert.equal(change((d) => { d.map[0].pop(); }), null);
   assert.equal(change((d) => { d.rest.units[0].abilities[0] = 'gone'; }), null);
   assert.equal(change((d) => { d.rest.bag.push('gone'); }), null);
 });
@@ -1196,4 +1196,38 @@ test('everything the party can carry has a price, and sells for less than it cos
     const { buy, sell } = price(id);
     assert.ok(Number.isInteger(buy) && Number.isInteger(sell) && sell > 0 && sell < buy, id);
   }
+});
+
+test('lava lies in pools: there is ground on every side of it, and none of that is lower', () => {
+  MAP.forEach((line, r) => [...line].forEach((ch, c) => {
+    if (ch !== '~') return;
+    for (const [x, y] of [[0, 1], [1, 1], [1, 0], [-1, 0], [-1, -1], [0, -1]]) {
+      const beside = MAP[r + y]?.[c + x] ?? ' ';
+      assert.ok(!' o'.includes(beside), `lava at ${c},${r} runs off the edge`);
+      assert.ok(beside === '~' || HEIGHTS[r + y][c + x] >= HEIGHTS[r][c], `lava at ${c},${r} runs downhill`);
+    }
+  }));
+});
+
+test('gear that has been worn no longer counts as new, even back in the bag', () => {
+  const b = new Battle(3);
+  const u = b.units[0];
+  const old = u.gear.helmet;
+  const item = b.unfound.find((id) => ITEMS[id].slot === 'helmet');
+  b.bag.push(item);
+  b.equip(u, 'helmet', item);
+  assert.ok(b.tried.includes(item) && (!old || b.tried.includes(old)));
+  b.equip(u, 'helmet', null);
+  assert.ok(b.bag.includes(item) && b.tried.includes(item));
+});
+
+test('a saved game still opens after the cave changes, unless somebody would be left standing in rock', () => {
+  const b = new Battle(5);
+  b.start();
+  const save = JSON.parse(b.save());
+  const change = ({ c, r }, to) => save.map[0].map((l, i) => (i === r ? l.slice(0, c) + to + l.slice(c + 1) : l));
+  save.map[0] = change({ c: 11, r: 20 }, '#');
+  assert.ok(Battle.load(JSON.stringify(save)));
+  save.rest.units[0].pos = { c: 11, r: 20 };
+  assert.equal(Battle.load(JSON.stringify(save)), null);
 });
