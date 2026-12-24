@@ -173,7 +173,9 @@ export class Hud {
       el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
-    $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
+    const party = $('#party-open');
+    party.classList.toggle('learn', battle.canSpend);
+    party.title = battle.canSpend ? 'A hero can learn a new skill' : '';
     const basics = Object.entries(BASICS).map(([id, a]) => {
       const reason = leading || placing ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
       const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: keyName(id) }));
@@ -219,6 +221,8 @@ export class Hud {
       b.onmouseleave = b.onblur = () => this.detail();
       return b;
     });
+    // Nothing is explained while somebody acts, or the box would cover what happens.
+    this.busy = !yours && !leading && !placing;
     // Swaps the ability cards for consumables, and back.
     const count = held.reduce((t, id) => t + battle.pack[id], 0);
     const bag = u.side !== 'hero' || u.summoned ? null : el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
@@ -234,8 +238,8 @@ export class Hud {
   // The full explanation of one ability, above the cards, while it is pointed at.
   detail(battle, u, id) {
     const box = $('#detail');
-    box.hidden = !id;
-    if (!id) return;
+    box.hidden = !id || this.busy;
+    if (box.hidden) return;
     const a = battle.ability(u, id);
     const effects = [...(a.effects ?? (a.effect ? [a.effect] : [])), ...(a.selfEffect ? [a.selfEffect] : [])];
     this.explain(a, [
@@ -252,7 +256,7 @@ export class Hud {
   // What something does, when to use it, then any further lines.
   explain(a, more) {
     const box = $('#detail');
-    box.hidden = false;
+    box.hidden = this.busy;
     box.replaceChildren(
       el('p', {}, el('strong', { textContent: `${a.name}. ` }), a.desc),
       el('p', {}, el('strong', { textContent: 'Use it when: ' }), a.use),
@@ -260,8 +264,12 @@ export class Hud {
     );
   }
 
-  hint(text = '') {
-    $('#hint').textContent = text;
+  // It keeps to the bottom left corner, or goes to the right one when `at`, the place pointed at, is under it.
+  hint(text = '', at = null) {
+    const hint = $('#hint');
+    hint.textContent = text;
+    const floor = $('#bottom').getBoundingClientRect().top - 30;
+    hint.classList.toggle('right', !!at && at.x < hint.offsetWidth + 80 && at.y > floor - hint.offsetHeight - 70 && at.y < floor + 70);
   }
 
   // Who is under the pointer, and what the chosen ability would do to them.
@@ -295,8 +303,12 @@ export class Hud {
     ].filter(Boolean));
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
-    tip.style.left = `${at.x + 60 + w > innerWidth ? at.x - 60 - w : at.x + 60}px`;
-    tip.style.top = `${Math.max(80, Math.min(at.y - h / 2 - 20, innerHeight - h - 10))}px`;
+    // It stays at the side of the screen, clear of the ground around the pointer: on the right under the small map,
+    // or on the left under the objectives when the unit itself is over there.
+    const left = at.x > innerWidth - w - 90;
+    const above = $(left ? '#goals' : '#side').getBoundingClientRect().bottom;
+    tip.style.left = `${left ? 18 : innerWidth - w - 18}px`;
+    tip.style.top = `${Math.max(80, Math.min(above + (left ? 80 : 10), innerHeight - h - 10))}px`;
   }
 
   // What a demon can do on its next turn: how far it walks, and how far it strikes.
@@ -369,7 +381,7 @@ export class Hud {
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
-      'Click a teammate within walking distance to swap places with them. It uses your movement like any walk, and costs them nothing.',
+      'Click a teammate within walking distance to swap places with them. They step one hex back the way you came. It uses your movement like any walk, and costs them nothing.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns experience, gold, gear and one random reward. The rarer it is, the luckier you were. You can undo a skill until you close the page. The Encyclopedia lists everything there is to collect.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',

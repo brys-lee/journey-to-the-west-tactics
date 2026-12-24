@@ -50,7 +50,7 @@ const GIVEN = {
   dragon_pearl: item('weapon', 'heavenly', 'Dragon Pearl', { mag: 5 }, null, null, "The Dragon Prince's own power, held under the tongue."),
   crescent_spade: item('weapon', 'heavenly', 'Crescent Spade', { str: 4 }, null, null, 'A long staff with a moon-shaped blade.'),
 
-  golden_fillet: item('helmet', 'rare', 'Golden Fillet', { spi: 2 }, FIGHTER, { spi: 1 }, 'It tightens when Tripitaka prays. It does focus the mind.'),
+  golden_fillet: item('helmet', 'rare', 'Golden Band', { spi: 2 }, FIGHTER, { spi: 1 }, 'It tightens when Tripitaka prays. It does focus the mind.'),
   rosary: item('amulet', 'rare', 'Sandalwood Rosary', { spi: 2 }, HEALER, { spi: 1 }, 'Worn smooth by a thousand li of prayer.'),
   belly_sash: item('belt', 'rare', 'Iron Belly Sash', { hp: 8 }, TANK, { hp: 6 }, 'Holds everything in.'),
   jade_bridle: item('charm', 'rare', 'Jade Bridle', { hp: 4 }, MAGE, { spd: 1 }, 'Light as river mist.'),
