@@ -122,13 +122,15 @@
 
 /* Words over the map */
 #over { bottom: calc(var(--bar) + 30px); }
-#hint { max-width: calc(760px * var(--text)); padding: 0 4px 1px; font-size: calc(21px * var(--text)); text-shadow: none; }
+/* Kept small and in a corner, so that it doesn't cover the ground being pointed at. */
+#hint { align-self: flex-start; max-width: calc(330px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; text-align: left; text-shadow: none; }
+#hint.right { align-self: flex-end; }
 #hint:empty { display: none; }
 #detail { max-width: 680px; padding: 2px 6px; font-size: calc(20px * var(--text)); line-height: 1.15; }
 #detail p { margin-bottom: 5px; }
 #detail strong { font-weight: 400; color: var(--glow); }
 #detail .quiet { font-size: calc(19px * var(--text)); color: var(--pale); opacity: .85; }
-#tip { width: calc(250px * var(--text)); padding: 0 2px; font-size: calc(19px * var(--text)); line-height: 1.15; }
+#tip { width: calc(236px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; }
 #tip strong { font-size: calc(23px * var(--text)); font-weight: 400; color: var(--glow); }
 #tip div div { color: var(--pale); }
 #tip .out { border-top: 2px solid var(--edge); }
@@ -241,7 +243,6 @@
   #abilities #favour b { font-size: calc(17px * min(var(--text), 1.05)); }
   #favour small { font-size: calc(15px * min(var(--text), 1.05)); }
   #favour > i { height: 6px; }
-  #hint { font-size: calc(19px * var(--text)); }
 }
 @media (max-height: 820px) and (min-width: 901px) and (max-width: 1150px) {
   #active { width: 250px; }
@@ -255,4 +256,7 @@
   #abilities:not(.packed) :is(b, strong), #abilities #favour b { font-size: min(16px, 1.5vw); }
   #abilities:not(.packed) em, #abilities .wait { font-size: 15px; }
   #basics button { font-size: 15px; }
+}
+@media (min-width: 1151px) and (max-width: 1400px) {
+  #top nav button { padding: 1px 3px 3px; font-size: calc(19px * min(var(--text), 1.05)); }
 }

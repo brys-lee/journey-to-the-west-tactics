@@ -807,8 +807,7 @@ export class Battle {
   }
 
   // A unit can walk in several goes until its movement is used up. Moving comes before acting, never after.
-  // Walking to an ally's hex trades places: the ally steps back along the walk, to the hex the walker came
-  // from last, at no cost to its own turn. It goes further back past other allies and burning ground.
+  // Walking to an ally's hex moves the ally one hex back along the walk, at no cost to its own turn.
   move(to, reach = this.left(this.active)) {
     const u = this.active;
     const path = !this.acted && !this.result && this.path(u, to, reach);
@@ -816,17 +815,16 @@ export class Battle {
     const start = u.pos;
     const { cost } = this.reached(u, reach).get(key(to));
     const ally = this.unitAt(to);
-    const back = [...path.slice(0, -1).reverse(), start];
-    if (ally) {
-      const free = back.filter((h) => h === start || !this.unitAt(h));
-      ally.pos = { ...(free.find((h) => !this.burn(h)) ?? free[0]) };
-      back.length = back.findIndex((h) => key(h) === key(ally.pos)) + 1;
-    }
+    // Past anyone else standing in the way, and not onto burning coals. Where the walk began is always free.
+    const trail = [start, ...path];
+    let back = path.length - 1;
+    while (ally && back > 0 && (this.unitAt(trail[back]) || this.burn(trail[back]))) back--;
+    if (ally) ally.pos = { ...trail[back] };
     u.pos = { ...to };
     this.moved = true;
     this.walked = this.watched(u, to) ? Infinity : this.walked + cost;
     const walk = !ally ? { t: 'move', uid: u.uid, path }
-      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: back, after: path.length - 1 }] };
+      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: trail.slice(back, -1).reverse(), after: path.length - 1 }] };
     return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 
