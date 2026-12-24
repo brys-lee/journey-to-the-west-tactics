@@ -226,9 +226,10 @@ export class Hud {
     // Swaps the ability cards for consumables, and back.
     const count = held.reduce((t, id) => t + battle.pack[id], 0);
     const bag = u.side !== 'hero' || u.summoned ? null : el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
-      packed ? 'Abilities' : `Consumables x${count}`, el('kbd', { textContent: keyName('pack') }));
+      `Items x${count}`, el('kbd', { textContent: keyName('pack') }));
     bag?.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
     bag?.setAttribute('aria-pressed', !!packed);
+    if (bag) bag.title = packed ? 'Back to abilities' : 'Use an item in place of an attack';
     $('#basics').replaceChildren(...[bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
     $('#abilities').classList.toggle('packed', !!packed);
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : packed || !favour ? cards : [...cards, favour]));
@@ -388,7 +389,7 @@ export class Hud {
       `Point at a demon to see how far it can walk and where it can strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
-      `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights. The rarer the scroll, the likelier it is to work. A failure costs only the scroll. Cursed ones add more, and leave a curse on the weapon for good.`,
+      `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Open Items (${keyName('pack')}) on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights. The rarer the scroll, the likelier it is to work. A failure costs only the scroll. Cursed ones add more, and leave a curse on the weapon for good.`,
       'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];
