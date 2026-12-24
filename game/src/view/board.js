@@ -6,7 +6,7 @@ import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
 
-const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, alarm: 0xe8513c, walk: 0xb47cf0 };
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0 };
 
 // The neighbour across each side of a hex, in the order of its corners.
 const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
@@ -239,7 +239,8 @@ export class Board extends Phaser.Scene {
   }
 
   // strikes and walks: where demons could strike, and walk to.
-  mark({ active, moves = [], range = [], hits = [], strikes = [], walks = [], point }) {
+  // allies: heroes pointed at, or about to be helped.
+  mark({ active, moves = [], range = [], hits = [], allies = [], strikes = [], walks = [], point }) {
     this.marks.clear();
     for (const g of this.raised.values()) g.clear();
     for (const h of strikes) this.outline(h, LINE.hit, 0.2, 1);
@@ -247,6 +248,7 @@ export class Board extends Phaser.Scene {
     for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
     for (const h of range) this.outline(h, LINE.range, 0.16, 1);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
+    for (const h of allies) this.outline(h, LINE.ally, 0.4, 2.5);
     if (active) this.outline(active, LINE.active, 0, 2);
     if (point) this.outline(point, 0xffffff, 0.45, 4);
   }
@@ -584,11 +586,12 @@ export class Board extends Phaser.Scene {
   }
 
   // A burst of rings and motes, so that each ability reads before its own art exists.
-  burst(hex, radius, colour, id) {
+  burst(hex, radius, colour, id, pace = 1) {
     const { x, y } = centre(hex);
     const e = this.effects[id];
     if (e) {
       const s = this.add.sprite(x, y, `effect-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
+      s.anims.timeScale = pace;
       s.play(`effect-${id}`).once('animationcomplete', () => s.destroy());
       return;
     }
@@ -616,7 +619,7 @@ export class Board extends Phaser.Scene {
       const { x, y } = centre(h);
       const delay = Math.min(i * 70, 420);
       this.time.delayedCall(delay, () => {
-        if (this.effects[kind]) return this.burst(h, 0, colour, kind);
+        if (this.effects[kind]) return this.burst(h, 0, colour, kind, 0.5); // slowly, because its sound lasts about 3 seconds
         // Until a favour has art, it is drawn in light. The ground lights up under every kind.
         const ring = add(this.add.ellipse(x, y, 90, 56, colour, 0.45)).setScale(0.3);
         fade(ring, { scale: 1.3, duration: 900, ease: 'Quad.easeOut' });
@@ -656,8 +659,8 @@ export class Board extends Phaser.Scene {
         }
       });
     });
-    if (!calm && ['thunder', 'march', 'flood'].includes(kind)) this.time.delayedCall(240, () => this.cameras.main.shake(520, 0.009));
-    await this.wait(1000 + Math.min(hexes.length * 70, 420));
+    if (!calm && ['thunder', 'march', 'flood'].includes(kind)) this.time.delayedCall({ thunder: 250, march: 500, flood: 700 }[kind], () => this.cameras.main.shake(520, 0.009));
+    await this.wait((this.effects[kind] ? 1600 : 1000) + Math.min(hexes.length * 70, 420));
     fade(night, { duration: 450 });
   }
 
