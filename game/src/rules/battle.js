@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, WONDERS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -53,6 +53,7 @@ export class Battle {
     this.barrier = new Set(place.barrier.map(key));
     this.active = null;
     this.walked = 0; // movement the active unit has used this turn
+    this.again = false; // whether this is the second time the active unit acts in one turn
     this.met = false;
     this.free = [];
     this.result = null;
@@ -63,6 +64,7 @@ export class Battle {
     [this.leader] = HEROES; // who walks in front while the party explores
     this.loot = [];
     this.unfound = [...FINDABLE];
+    this.wonders = [...WONDERS]; // one-use treasures nobody has found yet
     this.spoils = noSpoils();
     for (const id of HEROES) this.add(id, place.start[id]);
     // Demons stand in their camps from the start, but take no part until they notice the heroes.
@@ -181,6 +183,7 @@ export class Battle {
       u,
       at: u === this.active && !this.placing ? this.now : u.next,
       step: 1000 / this.stat(u, 'spd'),
+      doubles: u.status.twice?.turns ?? 0, // turns in which it acts twice
     }));
     const out = [];
     while (out.length < n && times.length) {
@@ -188,9 +191,13 @@ export class Battle {
       times.sort((a, b) => (b.u === first) - (a.u === first)
         || a.at - b.at || b.u.spd - a.u.spd || a.u.uid - b.u.uid);
       out.push(times[0].u);
+      if (times[0].doubles > 0 && !(first && first.status.twice.fresh)) {
+        times[0].doubles--;
+        if (!(first && this.again)) out.push(times[0].u);
+      }
       times[0].at += times[0].step;
     }
-    return out;
+    return out.slice(0, n);
   }
 
   // ---- movement ----
@@ -312,6 +319,7 @@ export class Battle {
     if (!at) return 'Nobody there';
     if (a.target === 'enemy' && at.side === u.side) return 'Needs an enemy';
     if (a.target === 'ally' && at.side !== u.side) return 'Needs an ally';
+    if (a.banish && at.boss) return 'A boss is too strong for it';
     return this.clear(from, hex) ? null : 'Something solid is in the way';
   }
 
@@ -345,6 +353,7 @@ export class Battle {
   // Damage before flanking, high ground and critical hits.
   baseDamage(u, id, target) {
     const a = this.ability(u, id);
+    if (a.potion) return a.power;
     return Math.max(1, this.stat(u, a.stat) + a.power - this.stat(target, a.stat === 'str' ? 'def' : 'spi'));
   }
 
@@ -354,7 +363,11 @@ export class Battle {
     const a = this.ability(u, id);
     const hits = this.affected(u, id, hex, from).map((target) => {
       const out = { target, effects: a.effects };
-      if (a.power !== undefined) {
+      if (a.banish || (a.potion && a.power)) {
+        const damage = a.banish ? target.hp + target.shield : a.power;
+        Object.assign(out, { damage, critDamage: damage, critChance: 0, flank: 'none', high: false });
+        out.kills = damage >= target.hp + target.shield;
+      } else if (a.power !== undefined) {
         const base = this.baseDamage(u, id, target);
         out.flank = a.radius === undefined ? this.flank(u, target, from) : 'none';
         out.high = this.height(from) > this.height(target.pos);
@@ -366,7 +379,7 @@ export class Battle {
         out.damage = Math.round(base * mult);
         out.critDamage = Math.round(base * mult * (CRIT_MULTIPLIER + this.perk(u, 'critpower')));
         out.critChance = u.crit;
-        out.kills = out.damage >= target.hp + target.shield;
+        out.kills = !target.status.undying && out.damage >= target.hp + target.shield;
       }
       if (a.heal || a.share) out.heal = Math.min(target.maxHp - target.hp, this.healed(target, this.healing(u, id, target)));
       if (a.shield) out.shield = a.shield;
@@ -376,7 +389,7 @@ export class Battle {
     if (splash && hits[0]) {
       for (const target of this.alive().filter((t) => t.side !== u.side && t !== hits[0].target && distance(t.pos, hex) === 1)) {
         const damage = Math.max(1, Math.round(this.baseDamage(u, id, target) * splash));
-        hits.push({ target, effects: [], damage, critDamage: damage, critChance: 0, flank: 'none', high: false, kills: damage >= target.hp + target.shield });
+        hits.push({ target, effects: [], damage, critDamage: damage, critChance: 0, flank: 'none', high: false, kills: !target.status.undying && damage >= target.hp + target.shield });
       }
     }
     return hits;
@@ -552,6 +565,9 @@ export class Battle {
     const odds = Object.entries(LOOT[kind].odds);
     let roll = this.random() * odds.reduce((t, [, n]) => t + n, 0);
     let [find] = odds.find(([, n]) => (roll -= n) < 0);
+    if (find === 'wonder' && this.wonders.length) return { find: this.drawWonder() };
+    // Once all the treasures are found, there is gear instead.
+    if (find === 'wonder') find = 'treasure';
     if (find === 'treasure' && !this.unfound.length) find = 'red_elixir';
     if (find === 'treasure') return { find, item: this.draw() };
     this.pack[find] = (this.pack[find] ?? 0) + 1;
@@ -562,7 +578,7 @@ export class Battle {
   cantDrink(u, id) {
     const a = ABILITIES[id];
     if (!this.exploring) return this.placing ? 'Wait for your turn' : 'Use it from the bar on your turn';
-    if (!(a.heal || a.share)) return 'For use in a fight';
+    if (a.wonder || !(a.heal || a.share)) return 'For use in a fight';
     return u.hp < u.maxHp ? null : 'Already at full health';
   }
 
@@ -601,6 +617,18 @@ export class Battle {
     return this.take(ids[Math.floor(this.random() * ids.length)]);
   }
 
+  // Finds a one-use treasure that hasn't turned up yet, rarer ones less often. Leaves none twice.
+  drawWonder() {
+    const ids = this.pick(Object.keys(RARITY).map((k) => [RARITY[k].odds, this.wonders.filter((id) => ABILITIES[id].rarity === k)]).filter(([, all]) => all.length));
+    return this.claim(ids[Math.floor(this.random() * ids.length)]);
+  }
+
+  claim(id) {
+    this.wonders.splice(this.wonders.indexOf(id), 1);
+    this.pack[id] = 1;
+    return id;
+  }
+
   // One of these, given as pairs of odds and what they are the odds of.
   pick(options) {
     let roll = this.random() * options.reduce((t, [n]) => t + n, 0);
@@ -613,14 +641,15 @@ export class Battle {
     return item;
   }
 
-  // The random reward for clearing a camp: first how rare, then gear, a scroll or a consumable, then which one.
+  // The random reward for clearing a camp: first how rare, then gear, a scroll, a consumable or a one-use treasure, then which one.
   prize() {
-    const all = { gear: [this.unfound, ITEMS], scroll: [Object.keys(SCROLLS), SCROLLS], consumable: [POTIONS, ABILITIES] };
+    const all = { gear: [this.unfound, ITEMS], scroll: [Object.keys(SCROLLS), SCROLLS], consumable: [POTIONS, ABILITIES], wonder: [this.wonders, ABILITIES] };
     const kinds = this.pick(Object.keys(RARITY).map((rarity) => [RARITY[rarity].odds, Object.entries(all)
       .map(([kind, [ids, what]]) => [CAMP_REWARD[kind], ids.filter((id) => what[id].rarity === rarity)]).filter(([, ids]) => ids.length)]).filter(([, some]) => some.length));
     const ids = this.pick(kinds);
     const id = ids[Math.floor(this.random() * ids.length)];
     if (ITEMS[id]) return { find: 'treasure', item: this.take(id) };
+    if (ABILITIES[id]?.wonder) return { find: this.claim(id) };
     this.pack[id] = (this.pack[id] ?? 0) + 1;
     return { find: id };
   }
@@ -799,6 +828,7 @@ export class Battle {
       this.moved = false;
       this.walked = 0;
       this.acted = false;
+      this.again = false;
       return [{ t: 'explore' }];
     }
     while (!this.result) {
@@ -809,6 +839,7 @@ export class Battle {
       this.moved = false;
       this.walked = 0;
       this.acted = false;
+      this.again = false;
       for (const id of Object.keys(u.cooldowns)) if (u.cooldowns[id] > 0) u.cooldowns[id]--;
       events.push({ t: 'turn', uid: u.uid });
       if (this.burn(u.pos)) events.push(...this.scorch(u));
@@ -829,6 +860,11 @@ export class Battle {
         events.push(...this.settle());
       } else if (u.hp > 0 && u.side === 'hero' && turn && u.hp < u.maxHp) {
         events.push(this.mend(u, turn));
+      }
+      if (u.hp > 0 && u.status.sleep && !this.result) {
+        events.push({ t: 'asleep', uid: u.uid });
+        this.finish(u);
+        continue;
       }
       if (u.hp > 0) break;
     }
@@ -933,7 +969,10 @@ export class Battle {
       if (h.damage !== undefined) {
         const crit = this.random() < h.critChance;
         const before = h.target.hp;
-        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank, by: u }), ...this.aftermath(u, h.target, before - h.target.hp));
+        if (a.banish) events.push({ t: 'swallow', uid: h.target.uid, by: u.uid });
+        events.push(...this.hurt(h.target, crit ? h.critDamage : h.damage, { crit, flank: h.flank, by: u }));
+        // A hero's skills and the demon's thorns only work on the hero's own blows.
+        if (!a.potion) events.push(...this.aftermath(u, h.target, before - h.target.hp));
       }
       if (h.target.hp <= 0) continue;
       const helped = new Set();
@@ -973,6 +1012,19 @@ export class Battle {
   endTurn() {
     const u = this.active;
     if (this.result) return [];
+    if (u.hp > 0 && u.status.twice && !u.status.twice.fresh && !this.again && !this.exploring) {
+      this.again = true;
+      this.moved = false;
+      this.walked = 0;
+      this.acted = false;
+      return [{ t: 'again', uid: u.uid }];
+    }
+    this.finish(u);
+    return this.nextTurn();
+  }
+
+  // Sets when a unit's next turn comes, and counts down what it is under.
+  finish(u) {
     if (u.hp > 0) {
       u.next = this.now + (1000 / this.stat(u, 'spd')) * (1 - (u.tempo ?? 0));
       u.tempo = 0;
@@ -982,7 +1034,6 @@ export class Battle {
         else if (--s.turns <= 0) delete u.status[type];
       }
     }
-    return this.nextTurn();
   }
 
   // ---- results of actions ----
@@ -1072,8 +1123,9 @@ export class Battle {
     u.shield -= soaked;
     const left = u.hp - (amount - soaked);
     // Some heroes get one second chance in each fight.
-    const stands = left <= 0 && !u.stood && this.perk(u, 'laststand') > 0;
-    if (stands) u.stood = true;
+    const safe = left <= 0 && !!u.status.undying;
+    const stands = safe || (left <= 0 && !u.stood && this.perk(u, 'laststand') > 0);
+    if (stands && !safe) u.stood = true;
     u.hp = stands ? 1 : Math.max(0, left);
     const events = [{ t: 'damage', uid: u.uid, amount, soaked, hp: u.hp, shield: u.shield, ...how }];
     if (u.hp <= 0) {
@@ -1125,7 +1177,8 @@ export class Battle {
     this.bag.push(...items);
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());
     const prize = this.prize();
-    const finds = [...items.map((item) => ({ from: item === camp.found ? 'camp' : 'draw', find: 'treasure', item })), { from: 'prize', ...prize }];
+    const guarded = camp.wonder && this.wonders.length ? [{ from: 'camp', find: this.drawWonder() }] : [];
+    const finds = [...items.map((item) => ({ from: item === camp.found ? 'camp' : 'draw', find: 'treasure', item })), ...guarded, { from: 'prize', ...prize }];
     if (prize.item) items.push(prize.item);
     const events = [];
     if (this.exploring) events.push(...this.regroup());

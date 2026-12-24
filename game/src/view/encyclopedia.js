@@ -1,15 +1,15 @@
 // The encyclopedia: everything the party can collect, with a tab for each kind of thing.
 // What something does is a secret until the party has found it: before that there is a name, a rarity and a shadow.
 // Styles are in game/encyclopedia.css.
-import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS } from '../rules/data.js';
+import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS, WONDERS } from '../rules/data.js';
 import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
-import { drawing, picture } from './gear.js';
+import { drawing, picture, priceTag } from './gear.js';
 import { $, el } from './hud.js';
 import { tabRow } from './tabs.js';
 
 // Consumables that help a hero are the potions. The rest are used on demons.
 const isPotion = (id) => ABILITIES[id].target === 'ally';
-const consumable = (id) => [id, { rarity: ABILITIES[id].rarity, group: isPotion(id) ? 'potion' : 'thrown', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, use: ABILITIES[id].use }];
+const consumable = (id) => [id, { rarity: ABILITIES[id].rarity, group: ABILITIES[id].wonder ? 'wonder' : isPotion(id) ? 'potion' : 'thrown', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, use: ABILITIES[id].use }];
 // Which scrolls are cursed only shows once they are found, so they aren't listed apart.
 const scroll = ([id, s]) => [id, { ...s, group: 'scroll',
   does: `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }];
@@ -25,8 +25,8 @@ const TABS = {
     groups: { thrown: 'Consumables' }, filters: ['rarity'], entries: Object.fromEntries(POTIONS.filter((id) => !isPotion(id)).map(consumable)) },
   scrolls: { name: 'Scrolls', about: 'Read over a weapon between fights to make it stronger, if they work.',
     groups: { scroll: 'Weapon scrolls' }, filters: ['rarity'], entries: Object.fromEntries(Object.entries(SCROLLS).map(scroll)) },
-  // One-use treasures aren't in the game yet. They go here once they are.
-  treasures: { name: 'Treasures', about: 'Rare wonders that can turn a battle.', groups: {}, filters: [], entries: {} },
+  treasures: { name: 'Treasures', about: 'Wonders that can turn a battle. There is one of each, and it is gone once used.',
+    groups: { wonder: 'Treasures' }, filters: ['rarity'], entries: Object.fromEntries(WONDERS.map(consumable)) },
 };
 const NAMES = Object.fromEntries(Object.entries(TABS).map(([id, t]) => [id, t.name]));
 const ALL = Object.values(TABS).flatMap((t) => Object.keys(t.entries));
@@ -81,7 +81,7 @@ export class Encyclopedia {
       rarity: () => pick('rarity', 'Every rarity', RANK.map((r) => [r, RARITY[r].name])),
     };
     this.about.textContent = TABS[tab].about;
-    this.filters.replaceChildren(this.about, ...(Object.keys(entries).length ? [...filters.map((f) => picks[f]()), pick('where', 'Found or not', [['found', 'Found'], ['lost', 'Not found yet']])] : []));
+    this.filters.replaceChildren(this.about, ...filters.map((f) => picks[f]()), pick('where', 'Found or not', [['found', 'Found'], ['lost', 'Not found yet']]));
     this.cards.setAttribute('aria-labelledby', `encyclopedia-${tab}`);
     this.list();
     this.cards.scrollTop = 0;
@@ -124,8 +124,7 @@ export class Encyclopedia {
         .sort((a, b) => RANK.indexOf(entries[b].rarity) - RANK.indexOf(entries[a].rarity) || entries[a].name.localeCompare(entries[b].name));
       return ids.length ? el('section', {}, el('h2', {}, name, el('small', { textContent: `${all.filter((id) => this.met(id)).length} of ${all.length} found` })), el('ul', {}, ...ids.map((id) => this.card(id, entries[id])))) : null;
     }).filter(Boolean);
-    const none = Object.keys(entries).length ? 'Nothing here matches. Try another tab, or fewer filters.' : 'There are no treasures in the game yet.';
-    this.cards.replaceChildren(...(sections.length ? sections : [el('p', { className: 'none', textContent: none })]));
+    this.cards.replaceChildren(...(sections.length ? sections : [el('p', { className: 'none', textContent: 'Nothing here matches. Try another tab, or fewer filters.' })]));
   }
 
   card(id, i) {
@@ -140,6 +139,7 @@ export class Encyclopedia {
       i.curse ? el('p', { className: 'curse', textContent: `Curse if it works: ${i.curse.words}.` }) : null,
       i.bonus ? el('p', { className: 'bonus', textContent: `${i.role} bonus: ${i.bonus}` }) : null,
       i.use ? el('p', { textContent: `Use it when: ${i.use}` }) : el('q', { textContent: i.desc }),
-      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? 'None in the bag' })));
+      el('p', {}, priceTag(id)),
+      el('p', { className: holder ? 'have' : 'lost', textContent: holder ?? (ABILITIES[id]?.wonder ? 'Used up' : 'None in the bag') })));
   }
 }

@@ -32,6 +32,7 @@ Add `?seed=3` to the address to get the same critical hits every time, which hel
 | `game/src/rules/battle.js` | The rules: turns, movement, damage, exploring, the dark |
 | `game/src/rules/skills.js` | Every hero's skill web |
 | `game/src/rules/gear.js` | Every item, its slot, and its class bonus |
+| `game/src/rules/prices.js` | What everything costs and sells for |
 | `game/src/rules/ai.js` | How demons choose what to do |
 | `game/src/story/` | Sample dialogue, until `story/` has its own |
 | `game/src/view/` | Everything you see and hear |

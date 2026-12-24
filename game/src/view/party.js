@@ -1,10 +1,10 @@
 // The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
 // Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, HEROES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
-import { drawBag, drawPick, drawSlots, firstSlot, picture, slotFor } from './gear.js';
+import { drawBag, drawPick, drawSlots, firstSlot, picture, priceTag, slotFor } from './gear.js';
 import { tabRow } from './tabs.js';
 import { themeOf } from './themes.js';
 import { drawWeb, emblem, explain, kindOf, colourOf } from './web.js';
@@ -240,11 +240,11 @@ export class Party {
     const row = (id, name, text, label, reason, use, curse) => {
       const b = el('button', { type: 'button', disabled: !this.editable || !!reason, title: reason ?? '', textContent: label, onclick: use });
       b.dataset.key = `use-${id}`;
-      return el('li', {}, picture(id), el('span', {}, el('b', { textContent: `${name} x${battle.pack[id]}` }), el('small', { textContent: text }), curse ? el('small', { className: 'curse', textContent: `${u.curses.includes(id) ? 'This weapon already has the curse' : 'Curse if it works'}: ${curse.words}.` }) : null), b);
+      return el('li', { className: ABILITIES[id]?.wonder ? 'wonder' : '' }, picture(id), el('span', {}, el('b', { textContent: ABILITIES[id]?.wonder ? name : `${name} x${battle.pack[id]}` }), el('small', { textContent: text }), curse ? el('small', { className: 'curse', textContent: `${u.curses.includes(id) ? 'This weapon already has the curse' : 'Curse if it works'}: ${curse.words}.` }) : null, priceTag(id)), b);
     };
-    const potions = POTIONS.filter((id) => battle.pack[id] > 0).map((id) => {
+    const potions = CONSUMABLES.filter((id) => battle.pack[id] > 0).map((id) => {
       const a = ABILITIES[id];
-      const heals = a.heal || a.share;
+      const heals = !a.wonder && (a.heal || a.share);
       return row(id, a.name, a.desc, heals ? 'Drink' : 'In a fight', battle.cantDrink(u, id), () => this.change(() => {
         this.said = `${u.name} recovers ${battle.drink(u, id).amount} health.`;
       }));

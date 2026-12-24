@@ -273,3 +273,7 @@ button:disabled kbd { color: inherit; }
   .web * { animation: none !important; }
   .web .ring, .web .spark { display: none; }
 }
+
+/* What something is worth, beside a coin. */
+.price { display: flex; align-items: center; gap: 6px; font-size: calc(17px * var(--text)); line-height: 1.2; color: #ffe08a; }
+.price::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--coin) center / contain no-repeat; image-rendering: pixelated; }

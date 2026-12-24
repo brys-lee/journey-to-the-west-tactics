@@ -1,5 +1,5 @@
 // The bars, tooltips and panels around the board. All of it is ordinary HTML.
-import { BASICS, EVERYWHERE, FAVOUR, POTIONS, STATUS, toNextLevel } from '../rules/data.js';
+import { BASICS, EVERYWHERE, CONSUMABLES, FAVOUR, STATUS, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
@@ -51,6 +51,7 @@ function hourglass() {
 // The three things that tell abilities apart: how much, to whom, and how far.
 export function headline(battle, u, id) {
   const a = battle.ability(u, id);
+  if (a.headline) return a.headline;
   if (a.share) return `Heals ${Math.round(a.share * 100)}%`;
   if (a.potion && a.cure) return `Cures, heals ${a.heal}`;
   if (a.potion && !a.heal) return a.effects.map((e) => `${STATUS[e.type].name} ${turns(e.turns)}`).join(', ');
@@ -199,14 +200,14 @@ export class Hud {
       favour.onmouseenter = favour.onfocus = () => this.detail(battle, u, u.blessing);
       favour.onmouseleave = favour.onblur = () => this.detail();
     }
-    const held = POTIONS.filter((id) => battle.pack[id] > 0);
+    const held = CONSUMABLES.filter((id) => battle.pack[id] > 0);
     const cards = (packed ? held : u.abilities).map((id, i) => {
       const a = battle.ability(u, id);
       const wait = u.cooldowns[id];
       const number = i < 5 ? el('kbd', { textContent: keyName(`ability${i + 1}`) }) : null;
-      const b = el('button', { type: 'button', onclick: () => this.on.arm(id) }, ...(packed ? [
+      const b = el('button', { type: 'button', className: a.wonder ? 'wonder' : '', onclick: () => this.on.arm(id) }, ...(packed ? [
         picture(id),
-        el('b', {}, `${a.name} x${battle.pack[id]}`, number),
+        el('b', {}, a.wonder ? a.name : `${a.name} x${battle.pack[id]}`, number),
         el('strong', { textContent: headline(battle, u, id) }),
       ] : [
         el('b', {}, number, a.name),
@@ -231,6 +232,7 @@ export class Hud {
     bag?.setAttribute('aria-pressed', !!packed);
     $('#basics').replaceChildren(...[bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
     $('#abilities').classList.toggle('packed', !!packed);
+    $('#abilities').classList.toggle('many', !!packed && held.length > 8);
     $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : packed || !favour ? cards : [...cards, favour]));
     this.detail();
   }
@@ -246,8 +248,8 @@ export class Hud {
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
       [
         `${whom(a)}, ${reach(a)}`,
-        a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover${u.cooldowns[id] > 0 ? `, ready in ${turns(u.cooldowns[id])}` : ''}` : null,
-        a.power === undefined ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
+        a.wonder ? 'The only one there is. Used up, and takes the place of an attack' : a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover${u.cooldowns[id] > 0 ? `, ready in ${turns(u.cooldowns[id])}` : ''}` : null,
+        a.power === undefined || a.potion ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
         a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
       ].filter(Boolean).join('. ') + '.',
     ]);
@@ -284,7 +286,7 @@ export class Hud {
       const lines = [];
       if (hit.damage !== undefined) {
         lines.push(el('div', { className: 'big', textContent: `${hit.damage} damage` }));
-        lines.push(el('div', { textContent: `${Math.round(hit.critChance * 100)}% chance of a critical ${hit.critDamage}` }));
+        if (hit.critChance) lines.push(el('div', { textContent: `${Math.round(hit.critChance * 100)}% chance of a critical ${hit.critDamage}` }));
         if (hit.flank === 'behind') lines.push(el('div', { textContent: 'From behind: +50%' }));
         if (hit.flank === 'flank') lines.push(el('div', { textContent: 'Flanking: +25%' }));
         if (hit.high) lines.push(el('div', { textContent: 'High ground: +15%' }));
@@ -388,7 +390,7 @@ export class Hud {
       `Point at a demon to see how far it can walk and where it can strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
       'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
-      `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights. The rarer the scroll, the likelier it is to work. A failure costs only the scroll. Cursed ones add more, and leave a curse on the weapon for good.`,
+      `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Treasures are the strongest: there is only one of each, and one can turn a battle. Press ${keyName('pack')} on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights. The rarer the scroll, the likelier it is to work. A failure costs only the scroll. Cursed ones add more, and leave a curse on the weapon for good.`,
       'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
       'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
     ];

@@ -15,6 +15,9 @@ export const STATUS = {
   guard: { name: 'Guarded', desc: '+8 Defence and Spirit' },
   frenzy: { name: 'Frenzied', desc: '+6 Strength and Magic' },
   poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
+  sleep: { name: 'Asleep', desc: 'Misses its next turn' },
+  twice: { name: 'Quickened', desc: 'Acts twice each turn' },
+  undying: { name: 'Undying', desc: "Can't fall below 1 health" },
 };
 
 // A radius that takes in the whole cave.
@@ -172,6 +175,33 @@ export const ABILITIES = {
     desc: 'Slows a demon and every demon beside it for 2 turns.',
     use: 'A camp is rushing at you, or the boss acts too often.' },
 
+  // One-use treasures (marked `wonder`). They are used like consumables, but there is only one of each in a game.
+  // headline: what it does, in the fewest words. power: damage that no Defence, position or luck changes. banish: beats a demon outright, unless it is a boss.
+  golden_elixir: { potion: true, wonder: true, rarity: 'heavenly', name: "Laozi's Golden Elixir", target: 'ally', range: 2, effect: { type: 'twice', turns: 3 }, anim: 'ability', sfx: 'heaven', art: 'sixarms',
+    headline: 'Acts twice, 3 turns',
+    desc: 'A hero acts twice in each of their next 3 turns.',
+    use: 'Your strongest hero has reached the boss.' },
+  jade_seal: { potion: true, wonder: true, rarity: 'heavenly', name: "The Jade Emperor's Seal", target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, effect: { type: 'undying', turns: 2 }, anim: 'ability', sfx: 'heaven', art: 'curtain',
+    headline: 'Nobody can fall, 2 turns',
+    desc: "No hero's health can drop below 1 until each has had 2 more turns.",
+    use: 'Several heroes are close to falling, and the fight is nearly won.' },
+  ginseng_fruit: { potion: true, wonder: true, rarity: 'epic', name: 'Ginseng Fruit', target: 'self', radius: EVERYWHERE, hits: 'ally', range: 0, share: 1, revive: 1, cure: true, anim: 'ability', sfx: 'heaven', art: 'mercy',
+    headline: 'Heals and raises everyone',
+    desc: 'Restores every hero to full health, cures them, and brings the fallen back.',
+    use: 'Heroes have fallen and the rest are badly hurt.' },
+  purple_gourd: { potion: true, wonder: true, rarity: 'epic', name: 'Purple-Gold Gourd', target: 'enemy', range: 4, banish: true, anim: 'ability', sfx: 'wind', art: 'blackwind',
+    headline: 'Swallows 1 demon',
+    desc: 'Call a demon by name and it is sucked inside for good. A boss is too strong for it.',
+    use: 'A lieutenant at full health stands in your way.' },
+  purple_bells: { potion: true, wonder: true, rarity: 'rare', name: 'Purple-Gold Bells', target: 'enemy', range: 4, radius: 2, hits: 'enemy', power: 40, anim: 'ability', sfx: 'fire', art: 'dragonfire',
+    headline: '40 damage, wide area',
+    desc: 'Fire, smoke and sand pour out for 40 damage to a demon and every demon within 2 hexes of it. Defence and Spirit are no help.',
+    use: 'A whole camp is standing close together.' },
+  sleep_insects: { potion: true, wonder: true, rarity: 'rare', name: 'Sleep Insects', target: 'self', radius: EVERYWHERE, hits: 'enemy', range: 0, effect: { type: 'sleep', turns: 1 }, anim: 'ability', sfx: 'magic', art: 'fixing',
+    headline: 'All demons miss a turn',
+    desc: 'Every demon in the fight nods off and misses its next turn.',
+    use: 'The demons are about to strike and you need a moment to heal or get away.' },
+
   bite: { name: 'Bite', target: 'enemy', range: 1, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
   spit: { name: 'Venom Spit', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', desc: '' },
   cinder: { name: 'Cinder Talisman', target: 'enemy', range: 4, stat: 'mag', power: 7, anim: 'attack', sfx: 'fire', desc: '' },
@@ -182,7 +212,10 @@ export const ABILITIES = {
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
 };
 
-export const POTIONS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].potion);
+export const WONDERS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].wonder);
+export const POTIONS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].potion && !ABILITIES[id].wonder);
+// Everything that can be used from the bar in a fight.
+export const CONSUMABLES = [...POTIONS, ...WONDERS];
 // What the party sets out with.
 export const STARTING_PACK = { red_elixir: 2, tiger_wine: 1, mud_jar: 1 };
 
@@ -231,16 +264,16 @@ export const UNITS = {
 };
 
 // Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
-// and demons sometimes drop a pouch. The numbers after each find are its odds.
+// and demons sometimes drop a pouch. The numbers after each find are its odds. treasure is a piece of gear, and wonder a one-use treasure.
 export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: {
-    treasure: 40, red_elixir: 9, peach: 8, tea: 4, tiger_wine: 4, turtle_soup: 4, incense: 2, viper_jar: 2, mud_jar: 2,
+    treasure: 35, wonder: 5, red_elixir: 9, peach: 8, tea: 4, tiger_wine: 4, turtle_soup: 4, incense: 2, viper_jar: 2, mud_jar: 2,
     common_scroll: 5, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 2, heavenly_scroll: 1,
     blood_scroll: 3, gate_scroll: 3, mountain_scroll: 2, ghost_scroll: 1.5, bone_scroll: 0.5 } },
   pouch: { name: 'Pouch', odds: {
-    treasure: 22, red_elixir: 20, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    treasure: 20, wonder: 2, red_elixir: 20, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
     common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 1.3, heavenly_scroll: 0.7,
     blood_scroll: 2.2, gate_scroll: 2, mountain_scroll: 1.5, ghost_scroll: 0.9, bone_scroll: 0.4 } },
 };
@@ -281,6 +314,16 @@ export const EXPERIENCE = {
 export const HELPS = 3; // how often the same help to the same unit counts in one fight, for half as much each time
 // Each level takes more than the last, and by more each time: 45, 80, 125, 180, 245 and so on.
 export const toNextLevel = (level) => 20 + 20 * level + 5 * level ** 2;
+
+// What everything costs in gold at the tavern, which isn't built yet. Selling brings SELL_SHARE of it. See prices.js.
+export const SELL_SHARE = 0.5;
+export const PRICES = {
+  gear: { common: 60, uncommon: 110, rare: 200, epic: 360, heavenly: 640 },
+  scroll: { common: 20, uncommon: 50, rare: 110, epic: 240, heavenly: 440 },
+  cursed: { common: 30, uncommon: 60, rare: 130, epic: 260, heavenly: 480 },
+  consumable: { red_elixir: 24, tea: 20, mud_jar: 26, tiger_wine: 50, turtle_soup: 44, incense: 80, viper_jar: 90, peach: 130 },
+  wonder: { rare: 300, epic: 480, heavenly: 800 },
+};
 
 // The party shares its gold. It is for the tavern, which isn't built yet. Beaten demons pay nothing themselves, since they drop pouches.
 export const GOLD = {
@@ -380,7 +423,7 @@ export const HERO_START = {
 export const SEE = 8;
 
 // Where the demons wait. They notice the party when a hero comes within SIGHT steps of anyone in the camp.
-// found: the treasure left behind when it is beaten. seal: its leader holds the black wind shut across
+// found: the gear left behind when it is beaten. wonder: it guards a one-use treasure too. seal: its leader holds the black wind shut across
 // the way to the throne.
 export const SIGHT = 6;
 // Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
@@ -389,11 +432,11 @@ export const PLACE_GAP = 3;
 export const CAMP_FINDS = 1; // gear from the pool, on top of what the camp guards
 // Every camp also gives one random reward. How rare it is comes first, with the odds in RARITY (gear.js), then
 // what kind of thing it is, with these odds. A kind that has nothing of that rarity is out of the running.
-export const CAMP_REWARD = { gear: 50, scroll: 20, consumable: 30 };
+export const CAMP_REWARD = { gear: 50, scroll: 20, consumable: 30, wonder: 25 };
 export const CAMP_GROWTH = { hp: 0.25, power: 4 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
-  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
+  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', wonder: true, optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
   { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
   { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
   { id: 'throne', name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },

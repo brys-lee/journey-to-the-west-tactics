@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, EVERYWHERE, FAVOUR, GROUND, LOOT, POTIONS, SCROLLS, SCROLL_CHANCE, STATUS } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -291,7 +291,7 @@ class Game {
   togglePack() {
     const { battle } = this;
     if (!this.yours || this.leading || this.placing || battle.acted || battle.active.summoned) return;
-    if (!this.packed && !POTIONS.some((id) => battle.pack[id] > 0)) {
+    if (!this.packed && !CONSUMABLES.some((id) => battle.pack[id] > 0)) {
       this.hud.hint('No consumables left. Chests and pouches hold more.');
       return;
     }
@@ -418,7 +418,7 @@ class Game {
     else if (action === 'pack') this.togglePack();
     else if (action in BASICS) this.basic(action);
     else if (action?.startsWith('ability') && this.yours) {
-      const shown = this.packed ? POTIONS.filter((x) => this.battle.pack[x] > 0) : this.battle.active.abilities;
+      const shown = this.packed ? CONSUMABLES.filter((x) => this.battle.pack[x] > 0) : this.battle.active.abilities;
       const id = shown[action.at(-1) - 1];
       if (id) this.arm(id);
     }
@@ -605,15 +605,17 @@ class Game {
         const from = p.at;
         const colour = COLOURS[a.sfx];
         hud.hint(`${u.name}: ${a.name}`);
-        if (!a.from) sound.ability(a.art ?? e.id, a.sfx);
+        const grand = a.from || (a.wonder && a.radius === EVERYWHERE); // it comes down on everyone it touches
+        if (!grand) sound.ability(a.art ?? e.id, a.sfx);
         await board.lookAt(e.hex, true);
-        if (a.from) {
+        if (a.wonder) await hud.banner(a.name, `${u.name} uses a treasure`, 1200);
+        if (grand) {
           await board.strike(p, a.anim, e.id);
-          await hud.banner(a.name, `${a.from} answers ${u.name}`, 1200);
-          sound.ability(e.id, a.sfx);
+          if (a.from) await hud.banner(a.name, `${a.from} answers ${u.name}`, 1200);
+          sound.ability(a.art ?? e.id, a.sfx);
           // Whoever has fallen is already on the hex where they will get up.
           const on = e.targets.map((id) => battle.unit(id)).filter((t) => t && t !== u || a.hits === 'ally');
-          await board.heaven(e.id, on.map((t) => t.pos), HEAVENS[e.id]);
+          await board.heaven(a.art ?? e.id, on.map((t) => t.pos), HEAVENS[a.art ?? e.id] ?? colour);
           continue;
         }
         if (e.leap) {
@@ -625,7 +627,17 @@ class Game {
           if (a.target === 'enemy' && !same(from, e.hex) && distance(from, e.hex) > 1) await board.bolt(from, e.hex, colour, art);
         }
         if (board.effects[e.id] || a.radius !== undefined || a.anim === 'ability') board.burst(e.hex, a.radius ?? 0, colour, a.art ?? e.id);
+      } else if (e.t === 'again') {
+        board.float(p, 'Acts again', '#f0c95a');
+        await board.wait(250);
+      } else if (e.t === 'asleep') {
+        board.drawBar(p);
+        board.float(p, 'Sleeps on', '#b9a6e8');
+        await board.wait(500);
+      } else if (e.t === 'swallow') {
+        await board.swallow(p, piece(e.by));
       } else if (e.t === 'damage') {
+        if (p.swallowed) continue;
         p.hp = e.hp;
         p.shield = e.shield;
         board.hurt(p);
