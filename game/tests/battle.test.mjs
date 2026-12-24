@@ -350,6 +350,16 @@ test('an ally walked into from further off steps back one hex, not to where the 
   assert.ok(!b.unitAt(start));
 });
 
+test('an ally stepping back goes past a teammate in the way', () => {
+  const [b, pigsy, monkey, sandy] = arena(['pigsy', 7, 10], ['monkey_king', 7, 7], ['sandy', 1, 1], ['wolf_demon', 7, 1]);
+  const start = { ...pigsy.pos };
+  const path = b.path(pigsy, monkey.pos);
+  sandy.pos = { ...path.at(-2) };
+  b.move(monkey.pos);
+  assert.notDeepEqual(monkey.pos, sandy.pos);
+  assert.ok([...path.slice(0, -2), start].some((h) => h.c === monkey.pos.c && h.r === monkey.pos.r));
+});
+
 test('nobody trades places with a demon, or with a teammate who is bound', () => {
   const [b, pigsy, monkey, wolf] = arena(['pigsy', 7, 9], ['monkey_king', 6, 9], ['wolf_demon', 7, 7]);
   monkey.status.bind = 2;

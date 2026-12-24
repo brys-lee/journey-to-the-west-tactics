@@ -279,7 +279,8 @@ export const EXPERIENCE = {
   stage: 100, // the same, for winning the battle
 };
 export const HELPS = 3; // how often the same help to the same unit counts in one fight, for half as much each time
-export const toNextLevel = (level) => 25 + 5 * level;
+// Each level takes more than the last, and by more each time: 45, 80, 125, 180, 245 and so on.
+export const toNextLevel = (level) => 20 + 20 * level + 5 * level ** 2;
 
 // The party shares its gold. It is for the tavern, which isn't built yet. Beaten demons pay nothing themselves, since they drop pouches.
 export const GOLD = {

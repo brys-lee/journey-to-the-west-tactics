@@ -824,7 +824,7 @@ export class Battle {
     this.moved = true;
     this.walked = this.watched(u, to) ? Infinity : this.walked + cost;
     const walk = !ally ? { t: 'move', uid: u.uid, path }
-      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: trail.slice(back, -1).reverse() }] };
+      : { t: 'travel', walks: [{ uid: u.uid, path }, { uid: ally.uid, path: trail.slice(back, -1).reverse(), after: path.length - 1 }] };
     return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 

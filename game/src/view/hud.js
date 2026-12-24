@@ -173,7 +173,9 @@ export class Hud {
       el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
-    $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
+    const party = $('#party-open');
+    party.classList.toggle('learn', battle.canSpend);
+    party.title = battle.canSpend ? 'A hero can learn a new skill' : '';
     const basics = Object.entries(BASICS).map(([id, a]) => {
       const reason = leading || placing ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
       const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: keyName(id) }));
