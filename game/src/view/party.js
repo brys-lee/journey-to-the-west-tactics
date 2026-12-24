@@ -29,12 +29,6 @@ export class Party {
     this.on = on;
     this.root = $('#party');
     this.tab = 'equipment';
-    // A small picture of a hero, for the items that suit them.
-    this.face = (id) => {
-      const c = el('canvas', { width: 128, height: 128 });
-      drawFace(board, c, id, true);
-      return c;
-    };
     $('#party-open').onclick = () => on.open();
   }
 
@@ -129,7 +123,7 @@ export class Party {
     const wear = (slot, item) => this.change(() => battle.equip(u, slot, item));
     return [
       el('section', { className: 'sheet body' }, drawSlots(battle, u, this.slot, pick)),
-      el('section', { className: 'sheet pick' }, ...drawPick(battle, u, { editable, slot: this.slot, found, face: this.face, changes: (item) => this.changes(u, this.slot, item), wear })),
+      el('section', { className: 'sheet pick' }, ...drawPick(battle, u, { editable, slot: this.slot, found, changes: (item) => this.changes(u, this.slot, item), wear })),
       el('section', { className: 'sheet side' }, el('h3', { textContent: 'Stats' }), this.stats(u)),
     ];
   }
@@ -137,7 +131,7 @@ export class Party {
   inventory(u) {
     const { battle, editable, found } = this;
     const bag = drawBag(battle, u, {
-      editable, found, face: this.face,
+      editable, found,
       changes: (item) => this.changes(u, slotFor(u, item), item),
       wear: (slot, item) => this.change(() => battle.equip(u, slot, item)),
       compare: (slot) => {

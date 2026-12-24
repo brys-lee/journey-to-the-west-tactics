@@ -74,22 +74,21 @@ export function priceTag(id) {
 
 const fits = (battle, slot) => (SLOTS[slot].fixed ? [] : battle.bag.filter((id) => ITEMS[id].slot === SLOTS[slot].takes));
 
-// What an item does for this hero, with the class bonus dimmed when it isn't theirs.
-// The part of an item that only one hero gets, with their face.
-function bonus(i, u, face) {
-  const id = heroFor(i.role);
-  const line = el('span', { className: `bonus${i.role === u.role ? ' yours' : ''}` }, face(id), el('span', { textContent: `Bonus for ${suits(i.role)}: ${i.bonus}` }));
-  line.dataset.theme = id;
+// The part of an item that only one hero gets, in that hero's colour.
+function bonus(i, u) {
+  const line = el('span', { className: `bonus${i.role === u.role ? ' yours' : ''}`, textContent: `Bonus for ${suits(i.role)}: ${i.bonus}` });
+  line.dataset.theme = heroFor(i.role);
   return line;
 }
 
-function words(battle, u, id, face) {
+// What an item does, and the bonus its own hero gets.
+function words(battle, u, id) {
   const i = ITEMS[id];
   const forged = id === u.gear.weapon && u.forged ? ` From scrolls: ${Object.entries(battle.weaponStats(u)).map(([k, v]) => `+${v - i.base.stats[k]} ${k === 'str' ? 'Strength' : 'Magic'}`)}.` : '';
   return [
     el('span', { className: 'does', textContent: i.does + forged }),
     ...(id === u.gear.weapon ? battle.curses(u) : []).map((c) => el('span', { className: 'curse', textContent: `Curse: ${c.words}` })),
-    i.bonus && bonus(i, u, face),
+    i.bonus && bonus(i, u),
   ];
 }
 
@@ -109,11 +108,11 @@ export function drawSlots(battle, u, picked, pick) {
 }
 
 // One item, with what it does. kind: the slot it goes in, where that isn't plain already. changes: what wearing it would do to the stats.
-function row(battle, u, id, { found = [], face, kind, changes, action }) {
+function row(battle, u, id, { found = [], kind, changes, action }) {
   const i = ITEMS[id];
   const small = [RARITY[i.rarity].name, kind, found.includes(id) && 'just found'].filter(Boolean).join(', ');
   return el('div', { className: `item ${i.rarity}` }, drawing(null, id),
-    el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: small }), ...words(battle, u, id, face), changes, el('q', { textContent: i.desc }), priceTag(id)), action);
+    el('div', {}, el('b', { textContent: i.name }), el('small', { textContent: small }), ...words(battle, u, id), changes, el('q', { textContent: i.desc }), priceTag(id)), action);
 }
 
 function button(text, key, disabled, onclick) {
@@ -127,16 +126,16 @@ const RANK = Object.keys(RARITY);
 const sorted = (ids, u) => ids.toSorted((a, b) => (ITEMS[b].role === u.role) - (ITEMS[a].role === u.role) || RANK.indexOf(ITEMS[b].rarity) - RANK.indexOf(ITEMS[a].rarity));
 
 // What is worn in one slot, and everything in the bag that could go there. changes(item) draws what it would do to the stats.
-export function drawPick(battle, u, { editable, slot, found, face, changes, wear }) {
+export function drawPick(battle, u, { editable, slot, found, changes, wear }) {
   const { name, fixed } = SLOTS[slot];
   const worn = u.gear[slot];
   const bag = sorted(fits(battle, slot), u);
   return [
     el('h3', { textContent: name }),
-    worn ? row(battle, u, worn, { face, action: fixed ? null : button('Take off', 'take-off', !editable, () => wear(slot, null)) }) : el('p', { className: 'quiet', textContent: 'Nothing worn here.' }),
+    worn ? row(battle, u, worn, { action: fixed ? null : button('Take off', 'take-off', !editable, () => wear(slot, null)) }) : el('p', { className: 'quiet', textContent: 'Nothing worn here.' }),
     fixed ? el('p', { className: 'quiet', textContent: 'Every hero keeps their own weapon. Scrolls make it stronger.' }) : null,
     bag.length ? el('h4', { textContent: 'In the bag' }) : null,
-    ...bag.map((id) => row(battle, u, id, { found, face, changes: changes(id), action: button(worn ? 'Swap' : 'Wear', `wear-${id}`, !editable, () => wear(slot, id)) })),
+    ...bag.map((id) => row(battle, u, id, { found, changes: changes(id), action: button(worn ? 'Swap' : 'Wear', `wear-${id}`, !editable, () => wear(slot, id)) })),
     !bag.length && !fixed ? el('p', { className: 'quiet', textContent: 'Nothing in the bag fits here. Open chests and beat demon camps to find more.' }) : null,
   ];
 }
@@ -148,7 +147,7 @@ export function slotFor(u, id) {
 }
 
 // All the gear nobody is wearing. It goes straight on if its slot is empty; otherwise it is compared with what is worn.
-export function drawBag(battle, u, { editable, found = [], face, changes, wear, compare }) {
+export function drawBag(battle, u, { editable, found = [], changes, wear, compare }) {
   if (!battle.bag.length) return [el('p', { className: 'quiet', textContent: 'The bag is empty. Open chests and beat demon camps to find more.' })];
   const fresh = (id) => found.includes(id);
   const ids = sorted(battle.bag, u);
@@ -157,7 +156,7 @@ export function drawBag(battle, u, { editable, found = [], face, changes, wear, 
     ...[...ids.filter(fresh), ...ids.filter((id) => !fresh(id))].map((id) => {
       const slot = slotFor(u, id);
       return row(battle, u, id, {
-        found, face, kind: SLOTS[slot].name, changes: changes(id),
+        found, kind: SLOTS[slot].name, changes: changes(id),
         action: u.gear[slot] ? button('Compare', `compare-${id}`, false, () => compare(slot)) : button('Wear', `wear-${id}`, !editable, () => wear(slot, id)),
       });
     }),
