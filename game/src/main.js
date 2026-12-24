@@ -696,7 +696,7 @@ class Game {
         const found = last ? `, and you found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
         await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. The party earned ${e.gold} gold and each hero ${e.experience} experience${found}.${this.risen(risen.splice(0))}`, e.items);
       } else if (e.t === 'travel') {
-        await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
+        await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path, after: w.after })), () => sound.play('step'));
       } else if (e.t === 'camp') {
         const camp = CAMPS.find((c) => c.id === e.id);
         board.relax();

@@ -4,7 +4,7 @@ import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, hexAt, paint, trace } from './terrain.js';
+import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, gone, hexAt, paint, trace } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0 };
 
@@ -64,7 +64,16 @@ export class Board extends Phaser.Scene {
         const c = document.createElement('canvas');
         c.width = 64;
         c.height = 240;
-        paint(c.getContext('2d'), h, art.ground, 32, 20);
+        const rock = c.getContext('2d');
+        paint(rock, h, art.ground, 32, 20);
+        // Rock that falls away into a gap must not cover the ground on the near side of the gap.
+        rock.globalCompositeOperation = 'destination-out';
+        for (const near of HEXES.filter((n) => rows(n) > rows(h) && !gone(n))) {
+          const p = centre(near);
+          if (Math.abs(p.x - x) >= 64) continue;
+          trace(rock, near, 32 + p.x - x, 20 + p.y - y);
+          rock.fill();
+        }
         const name = `ground-${key(h)}`;
         this.textures.addCanvas(name, c);
         this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
@@ -525,8 +534,8 @@ export class Board extends Phaser.Scene {
   }
 
   async march(walks, onStep) {
-    await Promise.all(walks.filter((w) => w.path.length).map(async ({ p, path }, i) => {
-      await this.wait(i * 90);
+    await Promise.all(walks.filter((w) => w.path.length).map(async ({ p, path, after = 0 }, i) => {
+      await this.wait(i * 90 + after * 115); // `after` is how many steps the first walker takes before this one starts
       await this.walk(p, path, i ? null : onStep, 115);
     }));
   }
