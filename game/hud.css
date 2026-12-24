@@ -252,7 +252,7 @@
   #active .stats { display: none; }
   #bottom { gap: 8px; }
   #abilities:not(.packed) button { padding: 2px 4px; }
-  #abilities:not(.packed) :is(b, strong), #abilities #favour b { font-size: 16px; }
+  #abilities:not(.packed) :is(b, strong), #abilities #favour b { font-size: min(16px, 1.5vw); }
   #abilities:not(.packed) em, #abilities .wait { font-size: 15px; }
   #basics button { font-size: 15px; }
 }
