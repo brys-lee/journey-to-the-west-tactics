@@ -30,6 +30,9 @@
 
 /* Framed boxes */
 :is(#hint, #detail, #tip, #found, #map) { border: 14px solid; border-image: var(--frame) 16 fill / 16px stretch; image-rendering: pixelated; background: none; }
+/* The ones with words in them let the map show through. A dark outline keeps the words readable over anything. */
+:is(#hint, #detail, #tip, #found) { border-image-source: var(--glass); }
+:is(#hint, #detail, #tip, #found, #banner) { --rim: #07060d; text-shadow: 1px 1px 0 var(--rim), -1px 1px 0 var(--rim), 1px -1px 0 var(--rim), -1px -1px 0 var(--rim), 0 0 5px var(--rim); }
 
 /* Top */
 #goals::before { background: radial-gradient(ellipse at 25% 40%, rgb(7 6 13 / .94) 35%, transparent 70%); }
@@ -123,20 +126,20 @@
 /* Words over the map */
 #over { bottom: calc(var(--bar) + 30px); }
 /* Kept small and in a corner, so that it doesn't cover the ground being pointed at. */
-#hint { align-self: flex-start; max-width: calc(330px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; text-align: left; text-shadow: none; }
+#hint { align-self: flex-start; max-width: calc(330px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; text-align: left; }
 #hint.right { align-self: flex-end; }
 #hint:empty { display: none; }
 #detail { max-width: 680px; padding: 2px 6px; font-size: calc(20px * var(--text)); line-height: 1.15; }
 #detail p { margin-bottom: 5px; }
 #detail strong { font-weight: 400; color: var(--glow); }
-#detail .quiet { font-size: calc(19px * var(--text)); color: var(--pale); opacity: .85; }
+#detail .quiet { font-size: calc(19px * var(--text)); color: var(--pale); }
 #tip { width: calc(236px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; }
 #tip strong { font-size: calc(23px * var(--text)); font-weight: 400; color: var(--glow); }
 #tip div div { color: var(--pale); }
 #tip .out { border-top: 2px solid var(--edge); }
 #tip .out .big { font-size: calc(25px * var(--text)); color: var(--glow); }
 #tip .out .kill { color: #ffb09c; }
-#banner { background: linear-gradient(90deg, transparent, var(--deep) 25% 75%, transparent); }
+#banner { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--deep) 60%, transparent) 25% 75%, transparent); }
 #banner strong { font-size: calc(54px * var(--text)); font-weight: 400; line-height: 1; color: var(--glow); }
 #banner span { font-size: calc(24px * var(--text)); color: var(--pale); }
 #found { padding: 0 8px; }

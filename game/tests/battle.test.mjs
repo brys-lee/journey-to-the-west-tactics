@@ -656,6 +656,17 @@ test('a taunted demon goes for Pigsy instead of an easier target', () => {
   assert.deepEqual(chooseTurn(b).hex, pigsy.pos);
 });
 
+test('a taunted demon that cannot reach Pigsy walks toward him and leaves the others alone', () => {
+  const [b, wolf, , pigsy] = arena(['wolf_demon', 3, 6], ['tripitaka', 3, 5], ['pigsy', 10, 6]);
+  assert.equal(chooseTurn(b).ability, 'bite');
+  wolf.status.taunt = { turns: 1, by: pigsy.uid };
+  const plan = chooseTurn(b);
+  assert.equal(plan.ability, undefined);
+  assert.ok(distance(plan.move, pigsy.pos) < distance(wolf.pos, pigsy.pos));
+  pigsy.hp = 0;
+  assert.equal(chooseTurn(b).ability, 'bite');
+});
+
 test('a hundred computer-played battles all finish, with no two units on one hex', () => {
   let wins = 0;
   for (let seed = 1; seed <= 100; seed++) {
