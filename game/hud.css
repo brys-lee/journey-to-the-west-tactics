@@ -41,6 +41,8 @@
 #goals .done::before { background: var(--light); }
 #goals .done { color: #bdb5c4; }
 #top nav button { padding: 1px 6px 3px; font-size: calc(19px * min(var(--text), 1.15)); }
+/* A hero can learn a skill. */
+#party-open.learn::after { content: ""; display: inline-block; width: 14px; height: 24px; margin: -7px 0 -7px 8px; vertical-align: middle; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 12' shape-rendering='crispEdges'%3E%3Cpath fill='%231b1016' d='M1 0h5v1h-5zM0 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h3v1h-3zM2 8h3v1h-3zM1 9h1v1h-1zM5 9h1v1h-1zM1 10h1v1h-1zM5 10h1v1h-1zM2 11h3v1h-3z'/%3E%3Cpath fill='%23ffd9cf' d='M1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 9h1v1h-1z'/%3E%3Cpath fill='%23d8323c' d='M2 1h3v1h-3zM2 2h3v1h-3zM2 3h3v1h-3zM2 4h2v1h-2zM2 5h2v1h-2zM3 9h1v1h-1zM2 10h1v1h-1z'/%3E%3Cpath fill='%238e1a2b' d='M5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 9h1v1h-1zM3 10h2v1h-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
 #gold { display: flex; align-items: center; gap: 6px; font-size: calc(21px * var(--text)); line-height: 1; color: #ffe08a; text-shadow: 2px 2px 0 #07060d; }
 #gold::before { content: ""; width: 20px; height: 20px; background: var(--coin) center / contain no-repeat; image-rendering: pixelated; }
 #tip .ways { margin-top: 5px; padding-top: 4px; border-top: 2px solid var(--edge); }
@@ -203,4 +205,48 @@
   #abilities:not(.packed) button:not(#favour) > span { display: none; }
   /* Nothing to press down here while exploring, so the ground gets the room. */
   body:has(#order.party) :is(#abilities, #basics) { display: none; }
+}
+/* Laptop screens that are wide but short: the bar takes half the height, and the cave gets the rest.
+   How far an ability reaches is in the box that opens when it is pointed at. */
+@media (max-height: 820px) and (min-width: 901px) {
+  #bottom { padding: 5px 12px 6px; }
+  #active { grid-template-rows: auto auto 1fr; align-content: center; row-gap: 3px; padding: 0 3px; border-width: 10px; }
+  #active canvas { width: 82px; height: 82px; grid-row: 1 / -1; align-self: center; }
+  #active .who { padding-bottom: 1px; }
+  #active h2 { font-size: calc(20px * min(var(--text), 1.1)); }
+  #active :is(.who, .gauges) span, #active p, #active .stats * { font-size: calc(16px * min(var(--text), 1.1)); }
+  #active .gauges { grid-template-columns: 1.2fr .8fr 1fr; gap: 0 10px; }
+  #active .gauges .gauge.exp { grid-column: auto; grid-template-columns: auto auto; justify-content: stretch; }
+  #active .gauges .gauge.exp .bar { grid-column: 1 / -1; grid-row: auto; margin: 1px 2px 2px; align-self: start; }
+  #active .gauges .gauge.exp { gap: 0; align-items: baseline; }
+  #active :is(.stats, p) { grid-column: 2; }
+  #active .stats { gap: 0 6px; }
+  #active:has(p) .stats { display: none; }
+  #abilities { min-height: 0; gap: 6px; }
+  #abilities:not(.packed) { grid-auto-flow: column; grid-template-columns: none; }
+  #abilities:not(.packed) :is(b, strong) { font-size: calc(18px * min(var(--text), 1.05)); }
+  #abilities:not(.packed) button:not(#favour) > span { display: none; }
+  #abilities .wait { font-size: calc(16px * min(var(--text), 1.05)); }
+  #abilities.packed { grid-template-columns: repeat(4, minmax(0, 220px)); gap: 4px; }
+  #abilities.packed button { padding: 0 2px; }
+  #basics { gap: 4px; }
+  #basics button { padding: 0 1px; font-size: calc(17px * min(var(--text), 1.05)); }
+  #favour > span { padding: 12px 6px 2px; }
+  #abilities #favour b { font-size: calc(17px * min(var(--text), 1.05)); }
+  #favour small { font-size: calc(15px * min(var(--text), 1.05)); }
+  #favour > i { height: 6px; }
+  #hint { font-size: calc(19px * var(--text)); }
+}
+@media (max-height: 820px) and (min-width: 901px) and (max-width: 1150px) {
+  #active { width: 250px; }
+  #active canvas { width: 60px; height: 60px; }
+  #active .gauges { grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #active .gauge.health { grid-column: 1 / -1; }
+  #active .gauges b { font-size: 16px; }
+  #active .stats { display: none; }
+  #bottom { gap: 8px; }
+  #abilities:not(.packed) button { padding: 2px 4px; }
+  #abilities:not(.packed) :is(b, strong), #abilities #favour b { font-size: 16px; }
+  #abilities:not(.packed) em, #abilities .wait { font-size: 15px; }
+  #basics button { font-size: 15px; }
 }

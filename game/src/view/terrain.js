@@ -14,7 +14,7 @@ export const centre = (h) => ({ x: ACROSS * (h.c - h.r), y: DOWN * (h.c + h.r) -
 export const rows = (h) => h.c + h.r; // rows nearer the camera are drawn later
 
 // Every hex, back to front.
-const gone = (h) => ' o'.includes(MAP[h.r]?.[h.c] ?? ' '); // nothing there but a long way down
+export const gone = (h) => ' o'.includes(MAP[h.r]?.[h.c] ?? ' '); // nothing there but a long way down
 export const HEXES = MAP.flatMap((line, r) => [...line].map((_, c) => ({ c, r }))).filter((h) => MAP[h.r][h.c] !== ' ').sort((a, b) => rows(a) - rows(b));
 
 // How far the front edge of a hex lies below its centre, dx pixels across from it.

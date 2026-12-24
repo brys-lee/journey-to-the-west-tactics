@@ -173,7 +173,9 @@ export class Hud {
       el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
-    $('#party-open').textContent = battle.canSpend ? 'Party (new skill)' : 'Party';
+    const party = $('#party-open');
+    party.classList.toggle('learn', battle.canSpend);
+    party.title = battle.canSpend ? 'A hero can learn a new skill' : '';
     const basics = Object.entries(BASICS).map(([id, a]) => {
       const reason = leading || placing ? 'For use in a fight' : yours ? battle.basicBlocked(id) : 'Not your turn';
       const b = el('button', { type: 'button', onclick: () => this.on.basic(id) }, `${a.name} `, el('kbd', { textContent: keyName(id) }));
@@ -369,7 +371,7 @@ export class Hud {
       'Attacks never miss. Some land as critical hits for 50% more.',
       'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
-      'Click a teammate within walking distance to swap places with them. It uses your movement like any walk, and costs them nothing.',
+      'Click a teammate within walking distance to swap places with them. They step back one hex, onto the last one you came from. It uses your movement like any walk, and costs them nothing.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',

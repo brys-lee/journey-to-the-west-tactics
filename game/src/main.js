@@ -546,7 +546,7 @@ class Game {
     if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Open Party to change abilities.`;
     const ally = !this.placing && !battle.acted && (!armed || armed === 'again') && hover && battle.unitAt(hover);
     if (ally && ally.side === 'hero' && ally !== battle.active && battle.path(battle.active, hover, armed ? battle.active.move : undefined)) {
-      return `Click to swap places with ${ally.name}. It uses movement like any walk${armed ? ', and ends your turn' : ''}.`;
+      return `Click to swap places with ${ally.name}. They step back one hex. It uses movement like any walk${armed ? ', and ends your turn' : ''}.`;
     }
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {
@@ -694,7 +694,7 @@ class Game {
         const found = last ? `, and you found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
         await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. The party earned ${e.gold} gold and each hero ${e.experience} experience${found}.${this.risen(risen.splice(0))}`, e.items);
       } else if (e.t === 'travel') {
-        await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path })), () => sound.play('step'));
+        await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path, after: w.after })), () => sound.play('step'));
       } else if (e.t === 'camp') {
         const camp = CAMPS.find((c) => c.id === e.id);
         board.relax();
