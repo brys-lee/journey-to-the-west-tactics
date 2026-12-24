@@ -1,7 +1,7 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
@@ -38,6 +38,9 @@ function tally(events) {
   return [...events.filter((e) => e.t !== 'xp'), ...sums.values()];
 }
 
+// What the party has gained in the fight so far, for the panel at its end. heroes: experience, by uid, and where each started.
+const noSpoils = () => ({ gold: 0, finds: [], heroes: {} });
+
 export class Battle {
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
@@ -60,6 +63,7 @@ export class Battle {
     [this.leader] = HEROES; // who walks in front while the party explores
     this.loot = [];
     this.unfound = [...FINDABLE];
+    this.spoils = noSpoils();
     for (const id of HEROES) this.add(id, place.start[id]);
     // Demons stand in their camps from the start, but take no part until they notice the heroes.
     this.waiting = this.camps.flatMap((c) => c.units.map(([id, pos]) => ({ ...this.make(id, pos), camp: c.id })));
@@ -530,7 +534,10 @@ export class Battle {
     if (u.side !== 'hero' || u.summoned) return [];
     return hexes.map((h) => this.lootAt(h)).filter(Boolean).map((l) => {
       this.loot.splice(this.loot.indexOf(l), 1);
-      return { t: 'found', uid: u.uid, id: l.id, kind: l.kind, ...this.open(l.kind), hp: u.hp };
+      const { gold, ...find } = this.open(l.kind);
+      this.spoils.gold += gold;
+      this.spoils.finds.push({ from: l.kind, ...find });
+      return { t: 'found', uid: u.uid, id: l.id, kind: l.kind, gold, ...find, hp: u.hp };
     });
   }
 
@@ -590,13 +597,32 @@ export class Battle {
   // Takes an item that hasn't been found yet out of the pool and into the bag. How rare it is comes first,
   // so that adding items doesn't change the odds. Kinds with nothing left are out of the running.
   draw() {
-    const kinds = Object.keys(RARITY).map((k) => [RARITY[k].odds, this.unfound.filter((id) => ITEMS[id].rarity === k)]).filter(([, ids]) => ids.length);
-    let roll = this.random() * kinds.reduce((t, [n]) => t + n, 0);
-    const [, ids] = kinds.find(([n]) => (roll -= n) < 0);
-    const item = ids[Math.floor(this.random() * ids.length)];
+    const ids = this.pick(Object.keys(RARITY).map((k) => [RARITY[k].odds, this.unfound.filter((id) => ITEMS[id].rarity === k)]).filter(([, all]) => all.length));
+    return this.take(ids[Math.floor(this.random() * ids.length)]);
+  }
+
+  // One of these, given as pairs of odds and what they are the odds of.
+  pick(options) {
+    let roll = this.random() * options.reduce((t, [n]) => t + n, 0);
+    return options.find(([n]) => (roll -= n) < 0)[1];
+  }
+
+  take(item) {
     this.unfound.splice(this.unfound.indexOf(item), 1);
     this.bag.push(item);
     return item;
+  }
+
+  // The random reward for clearing a camp: first how rare, then gear, a scroll or a consumable, then which one.
+  prize() {
+    const all = { gear: [this.unfound, ITEMS], scroll: [Object.keys(SCROLLS), SCROLLS], consumable: [POTIONS, ABILITIES] };
+    const kinds = this.pick(Object.keys(RARITY).map((rarity) => [RARITY[rarity].odds, Object.entries(all)
+      .map(([kind, [ids, what]]) => [CAMP_REWARD[kind], ids.filter((id) => what[id].rarity === rarity)]).filter(([, ids]) => ids.length)]).filter(([, some]) => some.length));
+    const ids = this.pick(kinds);
+    const id = ids[Math.floor(this.random() * ids.length)];
+    if (ITEMS[id]) return { find: 'treasure', item: this.take(id) };
+    this.pack[id] = (this.pack[id] ?? 0) + 1;
+    return { find: id };
   }
 
   // ---- taking a turn ----
@@ -743,7 +769,10 @@ export class Battle {
       const steps = this.stepsTo(camp.units.map(([, pos]) => pos));
       if (!heroes.some((u) => steps.get(key(u.pos)) <= this.earshot)) continue;
       // The first camp to be found starts a fight, so everyone's turns count from now.
-      if (this.exploring) for (const u of heroes) u.next = this.now + 1000 / this.stat(u, 'spd');
+      if (this.exploring) {
+        for (const u of heroes) u.next = this.now + 1000 / this.stat(u, 'spd');
+        this.spoils = noSpoils();
+      }
       const first = this.exploring;
       camp.state = 'awake';
       events.push({ t: 'camp', id: camp.id });
@@ -1095,9 +1124,17 @@ export class Battle {
     const items = camp.found ? [camp.found] : [];
     this.bag.push(...items);
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());
+    const prize = this.prize();
+    const finds = [...items.map((item) => ({ from: item === camp.found ? 'camp' : 'draw', find: 'treasure', item })), { from: 'prize', ...prize }];
+    if (prize.item) items.push(prize.item);
     const events = [];
     if (this.exploring) events.push(...this.regroup());
-    events.push(...this.reward(EXPERIENCE.camp, GOLD.camp), { t: 'reward', camp: camp.id, experience: EXPERIENCE.camp, gold: GOLD.camp, items });
+    events.push(...this.reward(EXPERIENCE.camp, GOLD.camp));
+    // The whole fight is added up: what the demons, the helping and any pouches brought, as well as the camp itself.
+    const { gold, heroes, finds: picked } = this.spoils;
+    events.push({ t: 'reward', camp: camp.id, items, gold: gold + GOLD.camp, total: this.gold, finds: [...finds, ...picked],
+      heroes: this.units.filter((u) => heroes[u.uid]).map((u) => ({ uid: u.uid, ...heroes[u.uid], to: { level: u.level, xp: u.xp } })) });
+    this.spoils = noSpoils();
     if (camp.seal && !this.sealsLeft) {
       this.barrier.clear();
       events.push({ t: 'open' });
@@ -1110,6 +1147,8 @@ export class Battle {
   // Adds experience, and a merit for each level it brings.
   earn(u, amount) {
     if (!HEROES.includes(u.id)) return [];
+    const gained = this.spoils.heroes[u.uid] ??= { amount: 0, from: { level: u.level, xp: u.xp } };
+    gained.amount += amount;
     u.xp += amount;
     let merit = 0;
     while (u.xp >= toNextLevel(u.level)) {

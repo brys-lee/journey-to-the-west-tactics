@@ -9,7 +9,7 @@ import { tabRow } from './tabs.js';
 
 // Consumables that help a hero are the potions. The rest are used on demons.
 const isPotion = (id) => ABILITIES[id].target === 'ally';
-const consumable = (id) => [id, { group: isPotion(id) ? 'potion' : 'thrown', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, use: ABILITIES[id].use }];
+const consumable = (id) => [id, { rarity: ABILITIES[id].rarity, group: isPotion(id) ? 'potion' : 'thrown', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, use: ABILITIES[id].use }];
 // Which scrolls are cursed only shows once they are found, so they aren't listed apart.
 const scroll = ([id, s]) => [id, { ...s, group: 'scroll',
   does: `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }];
@@ -20,9 +20,9 @@ const TABS = {
     groups: Object.fromEntries(Object.values(SLOTS).map((s) => [s.takes, s.name])), filters: ['group', 'role', 'rarity'],
     entries: Object.fromEntries(Object.entries(GEAR).map(([id, i]) => [id, { ...i, group: i.slot }])) },
   potions: { name: 'Potions', about: 'Food and drink that heals or strengthens a hero. Each is used once.',
-    groups: { potion: 'Potions' }, filters: [], entries: Object.fromEntries(POTIONS.filter(isPotion).map(consumable)) },
+    groups: { potion: 'Potions' }, filters: ['rarity'], entries: Object.fromEntries(POTIONS.filter(isPotion).map(consumable)) },
   consumables: { name: 'Consumables', about: 'Used on demons to poison them, slow them or hold them still. Each is used once.',
-    groups: { thrown: 'Consumables' }, filters: [], entries: Object.fromEntries(POTIONS.filter((id) => !isPotion(id)).map(consumable)) },
+    groups: { thrown: 'Consumables' }, filters: ['rarity'], entries: Object.fromEntries(POTIONS.filter((id) => !isPotion(id)).map(consumable)) },
   scrolls: { name: 'Scrolls', about: 'Read over a weapon between fights to make it stronger, if they work.',
     groups: { scroll: 'Weapon scrolls' }, filters: ['rarity'], entries: Object.fromEntries(Object.entries(SCROLLS).map(scroll)) },
   // One-use treasures aren't in the game yet. They go here once they are.

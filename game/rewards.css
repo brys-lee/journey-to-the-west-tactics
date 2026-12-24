@@ -1,0 +1,82 @@
+/* What the party earned for a camp. The frames and buttons are drawn in game/src/view/themes.js. */
+#rewards {
+  --pale: #fbf0dc;
+  width: min(calc(1040px * var(--text)), 98vw);
+  max-width: none;
+  max-height: 96vh;
+  padding: 6px 14px 10px;
+  overflow: auto;
+  text-align: center;
+  font: calc(19px * var(--text))/1.1 'Jersey 15', var(--serif);
+  color: var(--pale);
+  background: var(--lattice) 0 0 / 32px, var(--deep);
+  border: 16px solid;
+  border-image: var(--frame) 16 fill / 16px stretch;
+  image-rendering: pixelated;
+}
+#rewards::backdrop { background: rgb(5 4 9 / .7); }
+#rewards :is(h1, p, ul) { margin: 0; padding: 0; font-weight: 400; list-style: none; }
+#rewards :is(b, strong) { font-weight: 400; }
+#rewards h1 { font-size: calc(46px * var(--text)); line-height: 1; color: var(--glow); }
+#rewards header p { font-size: calc(22px * var(--text)); }
+
+#rewards .heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+#rewards .heroes li { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; background: var(--deep); border: 3px solid var(--edge); }
+#rewards canvas { width: 84px; height: 84px; border: 3px solid var(--edge); image-rendering: auto; }
+#rewards .heroes strong { font-size: calc(20px * var(--text)); line-height: 1; color: var(--glow); }
+#rewards .heroes small { font-size: calc(18px * var(--text)); }
+#rewards .bar { width: 100%; height: 15px; margin: 2px 0; background: #07060d; border: 2px solid #07060d; box-shadow: 0 0 0 2px var(--edge); }
+#rewards .bar i { background: linear-gradient(#e6d2ff 0 3px, #a06ee0 3px 8px, #6a3fa8 8px); }
+#rewards .heroes b { font-size: calc(22px * var(--text)); color: #fff; }
+#rewards em { visibility: hidden; font-style: normal; font-size: calc(18px * var(--text)); color: #ffd873; }
+#rewards .up { border-color: #ffd873; box-shadow: 0 0 14px rgb(255 216 115 / .55); }
+#rewards .up em { visibility: visible; }
+
+#rewards .gold { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: calc(20px * var(--text)); }
+#rewards .gold::before { content: ""; width: 30px; height: 30px; background: var(--coin) center / contain no-repeat; }
+#rewards .gold b { font-size: calc(30px * var(--text)); color: #ffe08a; }
+
+#rewards .finds { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0; }
+#rewards .finds li { flex: 0 1 calc(215px * var(--text)); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 10px 10px; background: radial-gradient(circle at 50% 60px, color-mix(in srgb, var(--r) 26%, #0d0b13), #0d0b13 60%); border: 3px solid var(--r); }
+#rewards .finds :is(img, svg) { width: 64px; height: 64px; margin: 4px; }
+#rewards .finds .from { font-size: calc(17px * var(--text)); color: #c9c0d0; }
+#rewards .finds .prize { box-shadow: 0 0 16px color-mix(in srgb, var(--r) 60%, transparent); }
+#rewards .prize .from { padding: 0 8px 1px; color: #07060d; background: var(--r); }
+#rewards .finds b { font-size: calc(23px * var(--text)); line-height: 1; color: var(--r); }
+#rewards .finds small { font-size: calc(17px * var(--text)); }
+#rewards .bonus { color: #a6f0a0; }
+#rewards .curse { color: #ffa488; }
+/* Not turned over yet: it keeps its place, so nothing jumps. */
+#rewards .wait { visibility: hidden; }
+
+/* The buttons stay in sight when there is too much to fit. */
+#rewards footer { position: sticky; z-index: 1; bottom: -10px; display: flex; justify-content: center; gap: 12px; margin: 0 -14px -10px; padding: 8px 0 10px; background: var(--deep); }
+#rewards button { padding: 2px 14px 4px; font: inherit; font-size: calc(23px * var(--text)); color: var(--pale); background: none; border: 8px solid; border-image: var(--plate) 6 fill / 6px stretch; border-radius: 0; }
+#rewards button:hover { border-image-source: var(--plate-over); }
+#rewards .main, #rewards .main:hover { color: var(--deep); border-image-source: var(--plate-on); }
+#rewards .main:hover { box-shadow: 0 0 0 3px #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #rewards .finds li:not(.wait) { animation: turn .3s ease-out; }
+  @keyframes turn { from { transform: scaleX(0); } }
+}
+/* Phones: each hero is a row, and so is each find. */
+@media (max-width: 700px) {
+  #rewards { padding: 2px 4px 6px; border-width: 12px; }
+  #rewards .heroes { grid-template-columns: 1fr; gap: 5px; margin: 8px 0; }
+  #rewards h1 { font-size: calc(34px * var(--text)); }
+  #rewards .heroes li { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 1px 8px; padding: 3px 6px; text-align: left; }
+  #rewards canvas { grid-row: 1 / 3; width: 44px; height: 44px; }
+  #rewards .heroes small { order: 1; }
+  #rewards .heroes .bar { order: 3; }
+  #rewards .heroes b { order: 4; grid-column: 3 / 5; justify-self: end; }
+  #rewards .heroes em { order: 0; justify-self: end; }
+  #rewards .finds { margin: 8px 0; gap: 6px; }
+  #rewards .finds li { flex: 1 0 100%; display: grid; grid-template-columns: 48px 1fr auto; justify-items: start; gap: 1px 10px; padding: 5px 8px 7px; text-align: left; background: radial-gradient(circle at 30px 40px, color-mix(in srgb, var(--r) 26%, #0d0b13), #0d0b13 45%); }
+  #rewards .finds :is(img, svg) { grid-area: 1 / 1 / 5 / 2; width: 48px; height: 48px; margin: 0; }
+  #rewards .finds .from { grid-area: 1 / 2; }
+  #rewards .finds b { grid-area: 2 / 2; }
+  #rewards .finds small { grid-area: 1 / 3; }
+  #rewards .finds p { grid-column: 2 / 4; }
+  #rewards footer { bottom: -6px; margin: 0 -4px -6px; padding: 6px 0; }
+}

@@ -147,28 +147,28 @@ export const ABILITIES = {
 
   // Consumables (marked `potion`). The party shares them, and using one takes the place of an attack. Their strength is the same for everyone.
   // share: heals this part of the target's full health.
-  red_elixir: { potion: true, name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
+  red_elixir: { potion: true, rarity: 'common', name: 'Elixir', target: 'ally', range: 2, heal: 25, anim: 'ability', sfx: 'heal', art: 'heal',
     desc: 'Restores 25 health to a hero up to 2 hexes away.',
     use: 'Someone is hurt and Tripitaka is busy.' },
-  peach: { potion: true, name: 'Peach of Immortality', target: 'ally', range: 2, share: 0.5, anim: 'ability', sfx: 'heal', art: 'heal',
+  peach: { potion: true, rarity: 'epic', name: 'Peach of Immortality', target: 'ally', range: 2, share: 0.5, anim: 'ability', sfx: 'heal', art: 'heal',
     desc: 'Restores half of full health to a hero up to 2 hexes away.',
     use: 'Someone with a lot of health, such as Pigsy, is close to falling.' },
-  tea: { potion: true, name: 'Clear-Mind Tea', target: 'ally', range: 2, heal: 10, cure: true, anim: 'ability', sfx: 'heal', art: 'heal',
+  tea: { potion: true, rarity: 'common', name: 'Clear-Mind Tea', target: 'ally', range: 2, heal: 10, cure: true, anim: 'ability', sfx: 'heal', art: 'heal',
     desc: 'Restores 10 health and washes away poison, slowness and binding.',
     use: 'Snakes have poisoned someone, or a hero is stuck.' },
-  tiger_wine: { potion: true, name: 'Tiger-Bone Wine', target: 'ally', range: 2, effect: { type: 'frenzy', turns: 3 }, anim: 'ability', sfx: 'roar', art: 'chant',
+  tiger_wine: { potion: true, rarity: 'uncommon', name: 'Tiger-Bone Wine', target: 'ally', range: 2, effect: { type: 'frenzy', turns: 3 }, anim: 'ability', sfx: 'roar', art: 'chant',
     desc: 'A hero hits much harder for 3 turns.',
     use: 'A long fight is starting and your strongest hero is about to reach it.' },
-  turtle_soup: { potion: true, name: 'Black Turtle Soup', target: 'ally', range: 2, effect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heal', art: 'mist',
+  turtle_soup: { potion: true, rarity: 'uncommon', name: 'Black Turtle Soup', target: 'ally', range: 2, effect: { type: 'guard', turns: 3 }, anim: 'ability', sfx: 'heal', art: 'mist',
     desc: 'A hero is guarded for 3 turns.',
     use: 'One hero has to stand in the way of a whole camp.' },
-  incense: { potion: true, name: 'Sleeping Incense', target: 'enemy', range: 4, effect: { type: 'bind', turns: 2 }, anim: 'ability', sfx: 'magic', art: 'fixing',
+  incense: { potion: true, rarity: 'rare', name: 'Sleeping Incense', target: 'enemy', range: 4, effect: { type: 'bind', turns: 2 }, anim: 'ability', sfx: 'magic', art: 'fixing',
     desc: "One demon can't move for 2 turns.",
     use: 'A strong demon should stay where it is while you deal with the others.' },
-  viper_jar: { potion: true, name: 'Jar of Vipers', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'poison', turns: 3 }, anim: 'attack', sfx: 'magic', art: 'skullstorm',
+  viper_jar: { potion: true, rarity: 'rare', name: 'Jar of Vipers', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'poison', turns: 3 }, anim: 'attack', sfx: 'magic', art: 'skullstorm',
     desc: 'Poisons a demon and every demon beside it for 3 turns.',
     use: 'Tough demons are standing together at the start of a fight.' },
-  mud_jar: { potion: true, name: 'Jar of River Mud', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'slow', turns: 2 }, anim: 'attack', sfx: 'magic', art: 'quicksand',
+  mud_jar: { potion: true, rarity: 'common', name: 'Jar of River Mud', target: 'enemy', range: 4, radius: 1, hits: 'enemy', effect: { type: 'slow', turns: 2 }, anim: 'attack', sfx: 'magic', art: 'quicksand',
     desc: 'Slows a demon and every demon beside it for 2 turns.',
     use: 'A camp is rushing at you, or the boss acts too often.' },
 
@@ -386,7 +386,10 @@ export const SIGHT = 6;
 // Before a fight, heroes may be placed this many steps from the party and no closer than this to a demon.
 export const PLACE_STEPS = 2;
 export const PLACE_GAP = 3;
-export const CAMP_FINDS = 2; // items from the pool, on top of what the camp guards
+export const CAMP_FINDS = 1; // gear from the pool, on top of what the camp guards
+// Every camp also gives one random reward. How rare it is comes first, with the odds in RARITY (gear.js), then
+// what kind of thing it is, with these odds. A kind that has nothing of that rarity is out of the running.
+export const CAMP_REWARD = { gear: 50, scroll: 20, consumable: 30 };
 export const CAMP_GROWTH = { hp: 0.25, power: 4 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },

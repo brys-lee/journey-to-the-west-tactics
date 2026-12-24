@@ -10,6 +10,7 @@ import { Hud } from './view/hud.js';
 import { Encyclopedia } from './view/encyclopedia.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
+import { Rewards } from './view/rewards.js';
 import { forget, keep, saved } from './view/save.js';
 import { Settings, actionFor, keyName, settings } from './view/settings.js';
 import { Story } from './view/story.js';
@@ -49,6 +50,7 @@ class Game {
       },
       open: () => this.openParty(),
     });
+    this.rewards = new Rewards(board, this.sound);
     this.encyclopedia = new Encyclopedia();
     // Pointing at a face in the turn order shows which unit on the board it is.
     const order = document.querySelector('#order');
@@ -383,7 +385,7 @@ class Game {
   }
 
   get dialogOpen() {
-    return this.hud.panelOpen || this.party.isOpen || this.encyclopedia.isOpen || this.settings.isOpen;
+    return this.hud.panelOpen || this.rewards.isOpen || this.party.isOpen || this.encyclopedia.isOpen || this.settings.isOpen;
   }
 
   press(e) {
@@ -691,10 +693,9 @@ class Game {
         await board.wait(500);
         await this.story.at(`beaten:${e.camp}`);
         sound.play('heal');
-        const names = e.items.map((i) => ITEMS[i].name);
-        const last = names.pop();
-        const found = last ? `, and you found ${names.length ? `${names.join(', ')} and ${last}` : last}` : '';
-        await this.openParty(`${CAMPS.find((c) => c.id === e.camp).name}: beaten. The party earned ${e.gold} gold and each hero ${e.experience} experience${found}.${this.risen(risen.splice(0))}`, e.items);
+        const camp = CAMPS.find((c) => c.id === e.camp);
+        if (await this.rewards.show(battle, camp, e) === 'party') await this.openParty(`${camp.name}: beaten.${this.risen(risen)}`, e.items);
+        risen.length = 0;
       } else if (e.t === 'travel') {
         await board.march(e.walks.map((w) => ({ p: piece(w.uid), path: w.path, after: w.after })), () => sound.play('step'));
       } else if (e.t === 'camp') {

@@ -13,7 +13,7 @@ const st=(e)=>e.map(x=>`${D.STATUS[x.type].name} ${x.turns}`).join('; ');
 const eff=(a)=>st([...(a.effects??(a.effect?[a.effect]:[]))])+(a.selfEffect?`${a.effect?'; ':''}self: ${st([a.selfEffect])}`:'');
 const slot=Object.fromEntries(Object.values(G.SLOTS).map(s=>[s.takes,s.name]));
 out('items',[['Name','Slot','Rarity','What it does','Class','Class bonus','How to get it','Description'],...Object.entries(G.ITEMS).map(([id,i])=>[i.name,slot[i.slot],G.RARITY[i.rarity].name,i.does,i.role,i.bonus,G.FINDABLE.includes(id)?'Chests, pouches and camps':D.CAMPS.some(c=>c.found===id)?`Guarded by ${D.CAMPS.find(c=>c.found===id).name}`:'Starting item',i.desc])]);
-out('potions',[['Name','What it does','Use it when','Target','Range (hexes)','Radius (hexes)','Heals','Status and turns'],...D.POTIONS.map(id=>D.ABILITIES[id]).map(a=>[a.name,a.desc,a.use,a.target==='ally'?'A hero':'A demon',a.range,a.radius,a.share?`${a.share*100}% of full health`:a.heal,eff(a)])]);
+out('potions',[['Name','Rarity','What it does','Use it when','Target','Range (hexes)','Radius (hexes)','Heals','Status and turns'],...D.POTIONS.map(id=>D.ABILITIES[id]).map(a=>[a.name,G.RARITY[a.rarity].name,a.desc,a.use,a.target==='ally'?'A hero':'A demon',a.range,a.radius,a.share?`${a.share*100}% of full health`:a.heal,eff(a)])]);
 out('scrolls',[['Name','Rarity','Chance to work','Bonus to a weapon','Curse if it works','If it fails'],...Object.values(D.SCROLLS).map(s=>[s.name,G.RARITY[s.rarity].name,`${Math.round(D.SCROLL_CHANCE[s.rarity]*100)}%`,`+${s.amount}`,s.curse?.words??'','The scroll is lost, the weapon is unharmed'])]);
 const nm=(k)=>k==='treasure'?'Gear item':D.ABILITIES[k]?.potion?D.ABILITIES[k].name:D.SCROLLS[k].name;
 out('drop_odds',[['Find','Chest','Pouch'],...Object.keys(D.LOOT.chest.odds).map(k=>[nm(k),`${D.LOOT.chest.odds[k]}%`,`${D.LOOT.pouch.odds[k]}%`])]);
@@ -29,6 +29,7 @@ out('rewards',[['What','Experience','Gold','Notes'],
   ['Last blow',X.lastBlow,'','Extra, for the hero who lands it'],
   ['Helping a teammate',X.help,'',`Heal, shield, buff, or weaken a demon. The same help to the same target counts ${D.HELPS} times a fight: ${Array.from({length:D.HELPS},(_,n)=>most(n)).join(', ')}`],
   ['Camp cleared',X.camp,D.GOLD.camp,'Experience for each hero, gold for the party'],
+  ['Camp random reward','','',`One each. Rarity first, with the usual odds, then ${Object.entries(D.CAMP_REWARD).map(([k,n])=>`${n}% ${k}`).join(', ')}, among the kinds that have that rarity`],
   ['Battle won',X.stage,D.GOLD.stage,'Experience for each hero, gold for the party'],
   ['Chest','',D.GOLD.chest.join(' to '),'On top of what is inside'],
   ['Pouch','',D.GOLD.pouch.join(' to '),'On top of what is inside']]);

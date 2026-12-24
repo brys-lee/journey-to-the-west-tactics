@@ -4,7 +4,7 @@ import { Battle } from '../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
-import { EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
+import { CAMP_REWARD, EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
 import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
@@ -626,7 +626,9 @@ test('beating a camp earns a reward, revives the fallen at half health and goes 
   b.hurt(pigsy, 999);
   wolf.hp = 1;
   const events = b.act('staff', wolf.pos);
-  assert.ok(events.some((e) => e.t === 'reward' && e.items[0] === 'wolf_fang' && e.items.length === 3));
+  const reward = events.find((e) => e.t === 'reward');
+  assert.equal(reward.items[0], 'wolf_fang');
+  assert.deepEqual(reward.finds.map((f) => f.from), ['camp', 'draw', 'prize']);
   assert.ok(b.exploring);
   assert.equal(pigsy.hp, pigsy.maxHp / 2);
 });
@@ -1057,4 +1059,37 @@ test('a saved game that no longer fits is passed over', () => {
   assert.equal(change((d) => { d.map[0][5] = d.map[0][4]; }), null);
   assert.equal(change((d) => { d.rest.units[0].abilities[0] = 'gone'; }), null);
   assert.equal(change((d) => { d.rest.bag.push('gone'); }), null);
+});
+
+test('the reward for a camp adds up the whole fight, then starts again', () => {
+  const [b, monkey, , wolf] = arena(['monkey_king', 3, 5], ['pigsy', 2, 4], ['wolf_demon', 4, 5]);
+  wolf.hp = 1;
+  const { level, xp } = monkey;
+  const reward = b.act('staff', wolf.pos).find((e) => e.t === 'reward');
+  const mine = reward.heroes.find((h) => h.uid === monkey.uid);
+  assert.equal(mine.amount, EXPERIENCE.demon.Minion + EXPERIENCE.lastBlow + EXPERIENCE.camp);
+  assert.deepEqual([mine.from, mine.to], [{ level, xp }, { level: monkey.level, xp: monkey.xp }]);
+  assert.deepEqual([reward.gold, reward.total], [GOLD.camp, b.gold]);
+  assert.deepEqual(b.spoils, { gold: 0, finds: [], heroes: {} });
+});
+
+test('the random reward for a camp follows the odds of each rarity, and can be any kind of thing', () => {
+  const [b] = arena(['monkey_king', 7, 9]);
+  const rarities = {};
+  const kinds = {};
+  const times = 20000;
+  for (let i = 0; i < times; i++) {
+    b.unfound = [...FINDABLE];
+    b.bag = [];
+    const { find, item } = b.prize();
+    const { rarity } = ITEMS[item] ?? SCROLLS[find] ?? ABILITIES[find];
+    rarities[rarity] = (rarities[rarity] ?? 0) + 1;
+    const kind = item ? 'gear' : SCROLLS[find] ? 'scroll' : 'consumable';
+    kinds[kind] = (kinds[kind] ?? 0) + 1;
+  }
+  for (const [k, { odds }] of Object.entries(RARITY)) assert.ok(Math.abs((100 * rarities[k]) / times - odds) < 1.5, `${k}: ${rarities[k]}`);
+  for (const k of Object.keys(CAMP_REWARD)) assert.ok(kinds[k] > times / 10, k);
+  // Once all the gear is found, it is a scroll or a consumable.
+  b.unfound = [];
+  for (let i = 0; i < 200; i++) assert.ok(!b.prize().item);
 });
