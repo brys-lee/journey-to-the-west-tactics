@@ -10,7 +10,7 @@
   padding: 0;
   overflow: hidden;
   color: var(--bone);
-  background: linear-gradient(rgb(7 6 13 / .35), rgb(7 6 13 / .8) 60%);
+  background: linear-gradient(rgb(7 6 13 / .1), rgb(7 6 13 / .25) 60%);
   border: 0;
   outline: 0;
   cursor: pointer;
@@ -18,6 +18,8 @@
   --words: 220px;
 }
 #dialogue::backdrop { background: none; }
+/* The words lie where the bottom bar is, so it makes way, and the map shows through them instead. */
+body:has(#dialogue[open]) :is(#bottom, #over, #tip, #found) { visibility: hidden; }
 #dialogue.painted { background: var(--ink); }
 #dialogue .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 #dialogue:not(.painted) .backdrop { display: none; }
@@ -45,7 +47,8 @@
   inset: auto 0 0;
   height: var(--words);
   padding: 22px max(4vw, calc(50% - 600px)) 16px;
-  background: rgb(7 6 13 / .96);
+  background: rgb(7 6 13 / .62);
+  text-shadow: 0 1px 2px #000, 0 0 6px #000;
   border-top: 1px solid var(--stone-edge);
 }
 #dialogue strong { display: block; min-height: 29px; color: var(--gold); font-size: calc(21px * var(--text)); font-weight: 600; }

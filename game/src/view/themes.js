@@ -32,6 +32,17 @@ const FRAME = [
   'oleoeeeo',
   'oleooood',
 ];
+// The same frame around see-through glass, for boxes that lie over the map. v: deep, but the map shows through it.
+const GLASS = [
+  '..oooooo',
+  '.ollllll',
+  'olleeeee',
+  'oleovvvv',
+  'oleveeev',
+  'olevevev',
+  'oleveeev',
+  'olevvvvv',
+];
 const button = (body, top, low) => ['.ooo', `o${top.repeat(3)}`, `o${top}${body.repeat(2)}`, `o${top}${body.repeat(2)}`, `o${low}${body.repeat(2)}`, `o${low.repeat(3)}`, '.ooo'];
 const TRIMS = {
   cloud: ['.....lll........', '....leeel...ll..', '...leellel.leel.', '..leeleleleeeeel', '.leeeelleeeellee', 'leellleeeeelelee', 'eeeeeeeeeeeellee', 'ssssssssssssssss'],
@@ -72,10 +83,11 @@ const plate = (body, top, low) => button(body, top, low).map((row) => row + row.
 // Writes the variables for every theme into the page.
 export function paintThemes() {
   const css = Object.entries(THEMES).map(([id, t]) => {
-    const colours = { o: BLACK, l: t.light, e: t.edge, m: t.mid, d: t.deep, s: mix(t.edge, BLACK, 0.45), t: mix(t.mid, t.light, 0.4), u: mix(t.mid, BLACK, 0.45), g: mix(t.deep, '#5a5668', 0.3), k: mix(t.deep, BLACK, 0.35) };
+    const colours = { o: BLACK, l: t.light, e: t.edge, m: t.mid, d: t.deep, v: `${mix(t.deep, BLACK, 0.5)}a0`, s: mix(t.edge, BLACK, 0.45), t: mix(t.mid, t.light, 0.4), u: mix(t.mid, BLACK, 0.45), g: mix(t.deep, '#5a5668', 0.3), k: mix(t.deep, BLACK, 0.35) };
     const values = {
       deep: t.deep, mid: t.mid, edge: t.edge, light: t.light, glow: t.glow,
       frame: draw(whole(FRAME), colours),
+      glass: draw(whole(GLASS), colours),
       plate: draw(plate('m', 't', 'u'), colours),
       'plate-over': draw(plate('m', 'l', 'l'), colours),
       'plate-on': draw(plate('l', 'l', 'e'), colours),

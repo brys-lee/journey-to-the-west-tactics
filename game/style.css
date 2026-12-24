@@ -4,6 +4,7 @@
   --ink: #07060d;
   --stone: #1b1926;
   --stone-edge: #454056;
+  --glass-stone: rgb(17 15 25 / .74); /* boxes that the map shows through */
   --bone: #e6dfcc;
   --ash: #a5a1b3;
   --cassock: #c23b2c;
@@ -161,11 +162,13 @@ button:disabled kbd { color: inherit; }
   max-height: 92vh;
   padding: 26px 32px;
   color: var(--bone);
-  background: var(--stone);
+  background: var(--glass-stone);
+  backdrop-filter: blur(2px); /* so that words beneath don't mix with these */
+  text-shadow: 0 1px 2px #000, 0 0 6px #000;
   border: 1px solid var(--stone-edge);
   border-top: 4px solid var(--cassock);
 }
-#panel::backdrop { background: rgb(5 4 9 / .7); }
+#panel::backdrop { background: rgb(5 4 9 / .25); }
 #panel h1 { margin: 0 0 8px; font-size: calc(32px * var(--text)); font-weight: 600; line-height: 1.15; }
 #panel p { margin: 0 0 14px; }
 #panel ul { margin: 0 0 20px; padding-left: 20px; }
@@ -173,8 +176,8 @@ button:disabled kbd { color: inherit; }
 #panel button { background: var(--cassock); border-color: var(--cassock); font-size: calc(18px * var(--text)); }
 #panel button.other { margin-left: 10px; background: none; border-color: var(--stone-edge); }
 
-#settings { width: min(calc(620px * var(--text)), 96vw); max-width: none; max-height: 94vh; padding: 22px 30px; color: var(--bone); background: var(--stone); border: 1px solid var(--stone-edge); border-top: 4px solid var(--cassock); }
-#settings::backdrop { background: rgb(5 4 9 / .7); }
+#settings { width: min(calc(620px * var(--text)), 96vw); max-width: none; max-height: 94vh; padding: 22px 30px; color: var(--bone); background: var(--glass-stone); backdrop-filter: blur(2px); --ash: #c3bdd0; text-shadow: 0 1px 2px #000, 0 0 6px #000; border: 1px solid var(--stone-edge); border-top: 4px solid var(--cassock); }
+#settings::backdrop { background: rgb(5 4 9 / .25); }
 #settings h1 { margin: 0; font-size: calc(30px * var(--text)); font-weight: 600; line-height: 1.15; }
 #settings h2 { margin: 18px 0 8px; font-size: calc(19px * var(--text)); font-weight: 600; color: var(--gold); }
 #settings p { margin: 0 0 10px; color: var(--ash); font-size: calc(15px * var(--text)); }
