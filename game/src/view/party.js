@@ -5,6 +5,7 @@ import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
 import { drawBag, drawPick, drawSlots, firstSlot, picture, slotFor } from './gear.js';
+import { tabRow } from './tabs.js';
 import { themeOf } from './themes.js';
 import { drawWeb, emblem, explain, kindOf, colourOf } from './web.js';
 import { $, el, headline, whom, reach, turns } from './hud.js';
@@ -99,35 +100,15 @@ export class Party {
   }
 
   tabs(u) {
-    const ids = Object.keys(TABS);
     const go = (id) => {
       this.tab = id;
       this.render();
     };
     // What is waiting on each tab.
-    const waiting = {
-      equipment: this.found?.length ? [this.found.length, 'just found'] : null,
-      skills: u.merit ? [u.merit, 'merit to spend'] : null,
-    };
-    const list = el('div', { className: 'tabs' }, ...ids.map((id) => {
-      const [n, what] = waiting[id] ?? [];
-      const b = el('button', { type: 'button', id: `party-${id}`, onclick: () => go(id) }, TABS[id], n ? el('i', { textContent: n, title: `${n} ${what}` }) : null);
-      b.dataset.key = `tab-${id}`;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', id === this.tab);
-      b.setAttribute('aria-controls', 'party-panel');
-      b.tabIndex = id === this.tab ? 0 : -1;
-      return b;
-    }));
-    list.setAttribute('role', 'tablist');
-    list.onkeydown = (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
-      if (!step) return;
-      e.preventDefault();
-      go(ids[(ids.indexOf(this.tab) + step + ids.length) % ids.length]);
-      this.root.querySelector(`#party-${this.tab}`).focus();
-    };
-    return list;
+    return tabRow('party', TABS, this.tab, go, {
+      ...(this.found?.length && { equipment: [this.found.length, 'just found'] }),
+      ...(u.merit && { skills: [u.merit, 'merit to spend'] }),
+    });
   }
 
   equipment(u) {
