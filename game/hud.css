@@ -170,6 +170,12 @@
   #basics kbd { padding: 0 3px; }
   #basics #pack { font-size: calc(17px * min(var(--text), 1.15)); }
 }
+/* The menu gets a row of its own, above the faces. */
+@media (max-width: 960px) {
+  #top { flex-wrap: wrap; gap: 6px 20px; }
+  #top nav { order: -1; flex: 1 0 100%; justify-content: flex-end; }
+  #side { top: 122px; }
+}
 @media (max-width: 900px) {
   #favour > img { top: 0; left: auto; right: 0; width: 72%; height: 100%; object-position: 50% var(--down); mask: linear-gradient(90deg, transparent, #000 45%); }
   #favour > span { padding-top: 0; background: none; }
@@ -181,11 +187,11 @@
   #abilities.packed button { padding: 4px; }
   #detail { max-width: 94vw; font-size: calc(18px * var(--text)); }
 }
-/* Phones held upright: the menu goes above the faces, and the bottom bar keeps to what a turn needs. */
+/* Phones held upright: the menu fills its row, and the bottom bar keeps to what a turn needs. */
 @media (max-width: 560px) {
-  #top { flex-wrap: wrap; gap: 6px 8px; padding: 8px; }
-  #top nav { order: -1; flex: 1 0 100%; justify-content: space-between; }
-  #top nav button { flex: 1 1 auto; font-size: calc(16px * min(var(--text), 1.05)); }
+  #top { gap: 6px 8px; padding: 8px; }
+  #top nav { justify-content: space-between; gap: 3px; }
+  #top nav button { flex: 1 1 auto; font-size: min(16px * var(--text), 3.7vw); }
   #goals { flex: 1 1 0; min-width: 0; align-self: center; }
   #goals :is(span, ul) { display: none; }
   #goals strong { font-size: calc(19px * var(--text)); }

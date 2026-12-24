@@ -26,12 +26,12 @@
 #party ul, #party ol { margin: 0; padding: 0; list-style: none; }
 #party canvas { image-rendering: auto; }
 
-/* Buttons */
-#party button { padding: 2px 8px 4px; color: var(--pale); background: none; border: 8px solid; border-image: var(--plate) 6 fill / 6px stretch; border-radius: 0; line-height: 1.05; }
-#party button:hover:not(:disabled, .slot) { border-image-source: var(--plate-over); }
-#party button:disabled { color: #a9a3b4; border-image-source: var(--plate-off); }
-#party .main { flex: none; color: var(--deep); border-image-source: var(--plate-on); }
-#party .main:hover { border-image-source: var(--plate-on); box-shadow: 0 0 0 3px #fff; }
+/* Buttons, here and in the encyclopedia */
+:is(#party, #encyclopedia) button { padding: 2px 8px 4px; color: var(--pale); background: none; border: 8px solid; border-image: var(--plate) 6 fill / 6px stretch; border-radius: 0; line-height: 1.05; }
+:is(#party, #encyclopedia) button:hover:not(:disabled, .slot) { border-image-source: var(--plate-over); }
+:is(#party, #encyclopedia) button:disabled { color: #a9a3b4; border-image-source: var(--plate-off); }
+:is(#party, #encyclopedia) .main { flex: none; color: var(--deep); border-image-source: var(--plate-on); }
+:is(#party, #encyclopedia) .main:hover { border-image-source: var(--plate-on); box-shadow: 0 0 0 3px #fff; }
 #party kbd { margin: 0; padding: 0 5px 1px; font: inherit; line-height: 1.15; color: var(--deep); background: var(--light); border: 0; border-radius: 0; }
 
 /* The top: what happened, then whose page this is and its tabs */
@@ -40,11 +40,11 @@
 #party .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 6px 20px; padding: 10px 14px 0; border-bottom: 4px solid var(--edge); }
 #party h2 { padding-bottom: 8px; font-size: calc(28px * var(--text)); line-height: 1; }
 #party h2 small { margin-left: 10px; font-size: calc(20px * var(--text)); }
-#party .tabs { display: flex; gap: 6px; }
-#party .tabs button { min-width: calc(130px * var(--text)); padding: 4px 12px 5px; font-size: calc(23px * var(--text)); border-bottom-width: 0; }
-#party .tabs [aria-selected="true"], #party .tabs [aria-selected="true"]:hover:not(:disabled) { color: var(--deep); border-image-source: var(--plate-on); }
-#party .tabs i, #party .slot i { min-width: 20px; padding: 0 5px; font-style: normal; font-size: calc(17px * var(--text)); line-height: 1.15; text-align: center; color: #07060d; background: #f5bd3c; }
-#party .tabs i { display: inline-block; margin-left: 8px; }
+:is(#party, #encyclopedia) .tabs { display: flex; gap: 6px; }
+:is(#party, #encyclopedia) .tabs button { min-width: calc(130px * var(--text)); padding: 4px 12px 5px; font-size: calc(23px * var(--text)); border-bottom-width: 0; }
+:is(#party, #encyclopedia) .tabs [aria-selected="true"], :is(#party, #encyclopedia) .tabs [aria-selected="true"]:hover:not(:disabled) { color: var(--deep); border-image-source: var(--plate-on); }
+:is(#party, #encyclopedia) .tabs i, #party .slot i { min-width: 20px; padding: 0 5px; font-style: normal; font-size: calc(17px * var(--text)); line-height: 1.15; text-align: center; color: #07060d; background: #f5bd3c; }
+:is(#party, #encyclopedia) .tabs i { display: inline-block; margin-left: 8px; }
 #party .locked { grid-column: 2; padding: 6px 14px; color: var(--glow); background: rgb(7 6 13 / .45); }
 
 /* The heroes, each in their own colours */

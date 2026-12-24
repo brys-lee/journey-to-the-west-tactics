@@ -7,7 +7,7 @@ import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
-import { Items } from './view/items.js';
+import { Encyclopedia } from './view/encyclopedia.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
 import { forget, keep, saved } from './view/save.js';
@@ -49,7 +49,7 @@ class Game {
       },
       open: () => this.openParty(),
     });
-    this.items = new Items();
+    this.encyclopedia = new Encyclopedia();
     // Pointing at a face in the turn order shows which unit on the board it is.
     const order = document.querySelector('#order');
     order.onpointerover = (e) => this.point(Number(e.target.closest('li')?.dataset.uid) || null);
@@ -61,7 +61,7 @@ class Game {
       e.stopPropagation();
       this.appoint(Number(e.target.dataset.uid));
     };
-    document.querySelector('#items-open').onclick = () => this.items.open(this.battle);
+    document.querySelector('#encyclopedia-open').onclick = () => this.encyclopedia.open(this.battle);
     this.map = new MiniMap(board);
     this.yours = false;
     this.armed = null;
@@ -383,7 +383,7 @@ class Game {
   }
 
   get dialogOpen() {
-    return this.hud.panelOpen || this.party.isOpen || this.items.isOpen || this.settings.isOpen;
+    return this.hud.panelOpen || this.party.isOpen || this.encyclopedia.isOpen || this.settings.isOpen;
   }
 
   press(e) {
@@ -405,7 +405,7 @@ class Game {
     if (e.code === 'Enter' && this.placing) this.pass();
     const action = actionFor(e.code);
     if (action === 'party') this.openParty();
-    else if (action === 'items') this.items.open(this.battle);
+    else if (action === 'items') this.encyclopedia.open(this.battle);
     else if (action === 'centre' && this.battle?.active) this.board.lookAt(this.battle.active.pos).then(() => this.draw());
     else if (action === 'map') this.map.toggle();
     else if (action === 'mute') {
