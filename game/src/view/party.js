@@ -262,7 +262,7 @@ export class Party {
       el('p', { className: 'quiet', textContent: 'Shared by all five. In a fight, using a consumable takes the place of an attack. Scrolls are for outside fights.' }),
       said ? el('p', { className: 'said', role: 'status', textContent: said }) : null,
       el('ul', { className: 'pack' }, ...potions, ...scrolls),
-      potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests and pouches hold more.' }),
+      potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests, pouches and demon camps hold more.' }),
     ].filter(Boolean);
   }
 

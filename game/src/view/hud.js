@@ -371,7 +371,7 @@ export class Hud {
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Click a teammate within walking distance to swap places with them. It uses your movement like any walk, and costs them nothing.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',
-      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns items and gold. You can undo a skill until you close the page. The Encyclopedia lists everything there is to collect.',
+      'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns experience, gold, gear and one random reward. The rarer it is, the luckier you were. You can undo a skill until you close the page. The Encyclopedia lists everything there is to collect.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',
       `Point at a demon to see how far it can walk and where it can strike.`,
       `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
