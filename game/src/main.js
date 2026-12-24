@@ -494,12 +494,14 @@ class Game {
       const aim = this.aim(hover);
       if (aim && !aim.reason) {
         const hits = battle.preview(u, aim.id, aim.hex);
-        marks.hits = hits.map((h) => h.target.pos);
+        marks.hits = hits.filter((h) => h.target.side !== u.side).map((h) => h.target.pos);
+        marks.allies = hits.filter((h) => h.target.side === u.side).map((h) => h.target.pos);
         hit = hits.find((h) => h.target === over);
       } else if (aim && over) {
         reason = aim.reason;
       }
     }
+    if (yours && !pointed && !reason && over?.side === 'hero' && over !== u) marks.allies = [...(marks.allies ?? []).filter((h) => !same(h, over.pos)), over.pos];
     // How far a demon walks and strikes, while it is pointed at.
     const seen = (h) => battle.known.has(key(h));
     const ways = yours && over?.side === 'demon' && !(armed || this.held) ? this.threat(over) : null;
@@ -523,7 +525,7 @@ class Game {
     const about = over === u && !hit ? null : over;
     hud.tip(about && board.onPage(pointed?.pos ?? hover), about, hit, reason, ways && { reach: ways.reach, moves: ways.moves.length });
     hud.lightOrder(over?.uid);
-    hud.hint(this.advice());
+    hud.hint(this.advice(), hover && board.onPage(hover));
   }
 
   advice() {
@@ -546,7 +548,7 @@ class Game {
     if (this.placing) return `Get ready. Click a hero, then a blue hex to move them there. Open Party to change abilities.`;
     const ally = !this.placing && !battle.acted && (!armed || armed === 'again') && hover && battle.unitAt(hover);
     if (ally && ally.side === 'hero' && ally !== battle.active && battle.path(battle.active, hover, armed ? battle.active.move : undefined)) {
-      return `Click to swap places with ${ally.name}. It uses movement like any walk${armed ? ', and ends your turn' : ''}.`;
+      return `Click to swap places with ${ally.name}. They step one hex back. It uses movement like any walk${armed ? ', and ends your turn' : ''}.`;
     }
     if (armed === 'again') return 'Choose a blue hex to move to, or Esc to cancel. This ends your turn.';
     if (armed) {

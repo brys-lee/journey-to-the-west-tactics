@@ -120,13 +120,15 @@
 
 /* Words over the map */
 #over { bottom: calc(var(--bar) + 30px); }
-#hint { max-width: calc(760px * var(--text)); padding: 0 4px 1px; font-size: calc(21px * var(--text)); text-shadow: none; }
+/* Kept small and in a corner, so that it doesn't cover the ground being pointed at. */
+#hint { align-self: flex-start; max-width: calc(330px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; text-align: left; text-shadow: none; }
+#hint.right { align-self: flex-end; }
 #hint:empty { display: none; }
 #detail { max-width: 680px; padding: 2px 6px; font-size: calc(20px * var(--text)); line-height: 1.15; }
 #detail p { margin-bottom: 5px; }
 #detail strong { font-weight: 400; color: var(--glow); }
 #detail .quiet { font-size: calc(19px * var(--text)); color: var(--pale); opacity: .85; }
-#tip { width: calc(250px * var(--text)); padding: 0 2px; font-size: calc(19px * var(--text)); line-height: 1.15; }
+#tip { width: calc(236px * var(--text)); padding: 0 2px; font-size: calc(18px * var(--text)); line-height: 1.1; }
 #tip strong { font-size: calc(23px * var(--text)); font-weight: 400; color: var(--glow); }
 #tip div div { color: var(--pale); }
 #tip .out { border-top: 2px solid var(--edge); }

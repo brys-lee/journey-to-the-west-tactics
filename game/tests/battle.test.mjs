@@ -338,6 +338,18 @@ test('a hero trades places with an ally in reach, for the price of the walk', ()
   assert.throws(() => b.move(start), /out of reach/, 'not after acting');
 });
 
+test('an ally walked into from further off steps back one hex, not to where the walk began', () => {
+  const [b, pigsy, monkey] = arena(['pigsy', 7, 9], ['monkey_king', 5, 9], ['wolf_demon', 7, 5]);
+  const start = { ...pigsy.pos };
+  const there = { ...monkey.pos };
+  const path = b.path(pigsy, there);
+  assert.equal(path.length, 2);
+  const [walk] = b.move(there);
+  assert.deepEqual([pigsy.pos, monkey.pos], [there, path[0]]);
+  assert.deepEqual(walk.walks[1].path, [path[0]]);
+  assert.ok(!b.unitAt(start));
+});
+
 test('nobody trades places with a demon, or with a teammate who is bound', () => {
   const [b, pigsy, monkey, wolf] = arena(['pigsy', 7, 9], ['monkey_king', 6, 9], ['wolf_demon', 7, 7]);
   monkey.status.bind = 2;
