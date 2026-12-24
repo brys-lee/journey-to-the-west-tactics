@@ -2,7 +2,7 @@
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
   ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, WONDERS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
-  CRIT_MULTIPLIER, FLANK_MULTIPLIER, BEHIND_MULTIPLIER, HIGH_GROUND_MULTIPLIER, REVIVE_FRACTION, REGROUP_FRACTION,
+  CRIT_MULTIPLIER, FLANK_MULTIPLIER, SURROUND_MULTIPLIER, SURROUND, HIGH_GROUND_MULTIPLIER, GUARD, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
 import { SKILLS } from './skills.js';
@@ -157,7 +157,7 @@ export class Battle {
   stat(u, name) {
     let v = u[name];
     if ((name === 'str' || name === 'mag') && u.status.frenzy) v += 6;
-    if ((name === 'def' || name === 'spi') && u.status.guard) v += 8;
+    if ((name === 'def' || name === 'spi') && u.status.guard) v += GUARD;
     if (name === 'def' || name === 'spi') v += Math.max(0, ...this.alive(u.side).filter((a) => a !== u && distance(a.pos, u.pos) === 1).map((a) => this.perk(a, 'aura')));
     if (name === 'spd' && u.status.slow) v /= 2;
     return v;
@@ -334,18 +334,16 @@ export class Battle {
     return this.alive().filter((t) => (t.side === u.side) === (a.hits === 'ally') && distance(t === u ? from : t.pos, hex) <= a.radius);
   }
 
-  // Attacking from the far side of an ally's fight: opposite an ally counts as from behind.
+  // surrounded: enough of the attacker's side stand next to the target, counting the attacker when they do too.
+  // flank: an ally stands next to it on the far side from the attacker, straight across or one hex off.
   flank(u, target, from = u.pos) {
     const mine = direction(target.pos, from);
-    let best = 'none';
-    for (const ally of this.alive(u.side)) {
-      if (ally === u || distance(ally.pos, target.pos) !== 1) continue;
+    const beside = this.alive(u.side).filter((ally) => ally !== u && distance(ally.pos, target.pos) === 1);
+    if (beside.length + (distance(from, target.pos) === 1) >= SURROUND) return 'surrounded';
+    return beside.some((ally) => {
       const gap = Math.abs(direction(target.pos, ally.pos) - mine);
-      const turn = Math.min(gap, 6 - gap);
-      if (turn === 3) return 'behind';
-      if (turn === 2) best = 'flank';
-    }
-    return best;
+      return Math.min(gap, 6 - gap) >= 2;
+    }) ? 'flank' : 'none';
   }
 
   healing(u, id, target) {
@@ -375,12 +373,22 @@ export class Battle {
         const base = this.baseDamage(u, id, target);
         out.flank = a.radius === undefined ? this.flank(u, target, from) : 'none';
         out.high = this.height(from) > this.height(target.pos);
-        const bonus = (on, amount, perk) => (on ? amount + this.perk(u, perk) : 1);
-        const mult = bonus(out.flank !== 'none', out.flank === 'behind' ? BEHIND_MULTIPLIER : FLANK_MULTIPLIER, 'flanks')
-          * bonus(out.high, HIGH_GROUND_MULTIPLIER, 'height')
-          * bonus(target.hp <= target.maxHp / 2, 1, 'execute')
-          * bonus(target.hp === target.maxHp, 1, 'opener');
+        out.why = []; // what makes this hit stronger or weaker, for the player to read
+        const bonus = (on, amount, perk, name) => {
+          const by = on ? amount + this.perk(u, perk) : 1;
+          if (by !== 1) out.why.push({ name, by: `+${Math.round((by - 1) * 100)}%`, good: true });
+          return by;
+        };
+        const surrounded = out.flank === 'surrounded';
+        const mult = bonus(out.flank !== 'none', surrounded ? SURROUND_MULTIPLIER : FLANK_MULTIPLIER, 'flanks', surrounded ? 'Surrounded' : 'Flanked')
+          * bonus(out.high, HIGH_GROUND_MULTIPLIER, 'height', 'High ground')
+          * bonus(target.hp <= target.maxHp / 2, 1, 'execute', 'Half health or less')
+          * bonus(target.hp === target.maxHp, 1, 'opener', 'Full health');
         out.damage = Math.round(base * mult);
+        if (target.status.guard) {
+          const open = this.baseDamage(u, id, { ...target, status: { ...target.status, guard: null } });
+          out.why.push({ name: 'Guarded', by: `-${Math.round(open * mult) - out.damage}`, good: false });
+        }
         out.critDamage = Math.round(base * mult * (CRIT_MULTIPLIER + this.perk(u, 'critpower')));
         out.critChance = u.crit;
         out.kills = !target.status.undying && out.damage >= target.hp + target.shield;

@@ -124,17 +124,41 @@ test('a bound unit cannot move but can act', () => {
   assert.equal(b.blocked(hero, 'staff', wolf.pos), null);
 });
 
-test('an ally on the opposite side gives +50%, at an angle +25%', () => {
+test('an ally on the far side gives +25%, three characters around the target +50%', () => {
   const target = { c: 8, r: 9 };
   const ring = neighbours(target);
-  const damage = (allySide) => {
-    const [b, hero, wolf] = arena(['monkey_king', ring[0].c, ring[0].r], ['wolf_demon', 8, 9], ['sandy', ring[allySide].c, ring[allySide].r]);
+  const damage = (...sides) => {
+    const allies = sides.map((s, i) => [['sandy', 'pigsy', 'tripitaka'][i], ring[s].c, ring[s].r]);
+    const [b, hero, wolf] = arena(['monkey_king', ring[0].c, ring[0].r], ['wolf_demon', 8, 9], ...allies);
     return b.preview(hero, 'staff', wolf.pos)[0];
   };
   const base = damage(1);
   assert.equal(base.flank, 'none');
   assert.equal(damage(2).damage, Math.round(base.damage * 1.25));
-  assert.equal(damage(3).damage, Math.round(base.damage * 1.5));
+  assert.equal(damage(3).damage, Math.round(base.damage * 1.25));
+  assert.equal(damage(1, 5).flank, 'surrounded');
+  assert.equal(damage(1, 2).damage, Math.round(base.damage * 1.5));
+  assert.deepEqual(damage(1, 2).why, [{ name: 'Surrounded', by: '+50%', good: true }]);
+});
+
+test('someone attacking from afar counts for surrounding only when next to the target', () => {
+  const ring = neighbours({ c: 8, r: 9 });
+  const from = (...sides) => {
+    const allies = sides.map((s, i) => [['sandy', 'pigsy', 'tripitaka'][i], ring[s].c, ring[s].r]);
+    const [b, , wolf] = arena(['white_dragon_horse', 8, 12], ['wolf_demon', 8, 9], ...allies);
+    return b.flank(b.active, wolf);
+  };
+  assert.notEqual(from(1, 5), 'surrounded');
+  assert.equal(from(1, 3, 5), 'surrounded');
+});
+
+test('a guarded target shows what it takes off', () => {
+  const [b, hero, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5]);
+  const before = b.preview(hero, 'staff', wolf.pos)[0].damage;
+  wolf.status.guard = { turns: 1 };
+  const hit = b.preview(hero, 'staff', wolf.pos)[0];
+  assert.ok(before - hit.damage >= 8);
+  assert.deepEqual(hit.why.at(-1), { name: 'Guarded', by: `-${before - hit.damage}`, good: false });
 });
 
 test('the preview is what happens', () => {
