@@ -11,7 +11,7 @@ export const REGROUP_FRACTION = 0.4;
 export const STATUS = {
   bind: { name: 'Bound', desc: "Can't move" },
   slow: { name: 'Slowed', desc: 'Half speed' },
-  taunt: { name: 'Taunted', desc: 'Must attack Pigsy if it can' },
+  taunt: { name: 'Taunted', desc: 'Goes only for Pigsy' },
   guard: { name: 'Guarded', desc: '+8 Defence and Spirit' },
   frenzy: { name: 'Frenzied', desc: '+6 Strength and Magic' },
   poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
