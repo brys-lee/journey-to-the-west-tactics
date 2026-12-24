@@ -13,7 +13,7 @@ export const ACTIONS = {
   ability4: ['Ability 4', 'Digit4'],
   ability5: ['Ability 5', 'Digit5'],
   favour: ['Heavenly favour', 'KeyG'],
-  pack: ['Consumables', 'KeyB'],
+  pack: ['Items', 'KeyB'],
   again: ['Move again', 'KeyQ'],
   rest: ['Rest', 'KeyR'],
   fortify: ['Fortify', 'KeyF'],

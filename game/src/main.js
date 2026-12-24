@@ -292,7 +292,7 @@ class Game {
     const { battle } = this;
     if (!this.yours || this.leading || this.placing || battle.acted || battle.active.summoned) return;
     if (!this.packed && !CONSUMABLES.some((id) => battle.pack[id] > 0)) {
-      this.hud.hint('No consumables left. Chests and pouches hold more.');
+      this.hud.hint('No items left. Chests and pouches hold more.');
       return;
     }
     this.sound.play('click');
