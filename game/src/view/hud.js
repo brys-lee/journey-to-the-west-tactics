@@ -251,7 +251,7 @@ export class Hud {
         `${whom(a)}, ${reach(a)}`,
         a.wonder ? 'The only one there is. Used up, and takes the place of an attack' : a.potion ? 'Used up, and takes the place of an attack' : id === u.blessing ? `${a.from} answers when the favour bar is full. Hitting demons, helping friends and being hit all fill it` : a.cooldown ? `Needs ${turns(a.cooldown)} to recover${u.cooldowns[id] > 0 ? `, ready in ${turns(u.cooldowns[id])}` : ''}` : null,
         a.power === undefined || a.potion ? null : `${Math.round(u.crit * 100)}% chance to hit for half as much again`,
-        a.power === undefined || a.radius !== undefined ? null : 'More from behind or from high ground',
+        a.power === undefined || a.radius !== undefined ? null : 'More when flanking, surrounding or on high ground',
       ].filter(Boolean).join('. ') + '.',
     ]);
   }
@@ -288,9 +288,6 @@ export class Hud {
       if (hit.damage !== undefined) {
         lines.push(el('div', { className: 'big', textContent: `${hit.damage} damage` }));
         if (hit.critChance) lines.push(el('div', { textContent: `${Math.round(hit.critChance * 100)}% chance of a critical ${hit.critDamage}` }));
-        if (hit.flank === 'behind') lines.push(el('div', { textContent: 'From behind: +50%' }));
-        if (hit.flank === 'flank') lines.push(el('div', { textContent: 'Flanking: +25%' }));
-        if (hit.high) lines.push(el('div', { textContent: 'High ground: +15%' }));
         if (hit.kills) lines.push(el('div', { className: 'kill', textContent: 'This defeats it' }));
       }
       if (hit.heal !== undefined) lines.push(el('div', { className: 'big', textContent: `Heals ${hit.heal}` }));
@@ -382,7 +379,7 @@ export class Hud {
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
       `Each hero can call on one god. Fighting fills their favour bar, and when it is full, press ${keyName('favour')} for a heavenly favour. The bar carries over between fights.`,
       'Attacks never miss. Some land as critical hits for 50% more.',
-      'Put a friend on the far side of a demon: attacks from directly opposite do 50% more, and from an angle 25% more.',
+      'Flank a demon by attacking with a friend on its far side: 25% more damage. Surround it with three or more characters next to it: 50% more.',
       'Units can climb or drop one level at a time. Striking from higher ground does 15% more.',
       'Click a teammate within walking distance to swap places with them. They step one hex back the way you came. It uses your movement like any walk, and costs them nothing.',
       'Stepping next to an enemy stops you there. That works on demons too, so Pigsy can shield the others.',

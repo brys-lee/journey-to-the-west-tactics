@@ -186,3 +186,18 @@
 .b-pd { fill: color-mix(in srgb, var(--c) 40%, #140d1c); stroke: #d9a445; stroke-width: 1.5; } .b-pt { fill: var(--tint); stroke: #7a4718; stroke-width: 1.5; }
 .b-shine { fill: #fff; fill-opacity: .5; } .b-bead { fill: #fff6cf; stroke: #7a4718; stroke-width: .6; }
 .b-ring { fill: none; stroke: url(#b-gold); } .b-rim { fill: none; stroke: #140d1c; stroke-width: 1.2; stroke-opacity: .8; }
+
+/* Whose class gives the bonus: the line is in that hero's own colour. */
+#party nav .class { width: fit-content; margin: 2px 0; padding: 0 6px 1px; color: var(--glow); background: rgb(7 6 13 / .55); }
+#party .item .bonus { margin: 3px 0; color: var(--glow); }
+#party .item .bonus.yours { color: #a6f0a0; }
+@media (max-width: 820px) {
+  #party nav .class { margin: 2px auto; padding: 0 3px 1px; }
+}
+/* On short laptop screens all five heroes still fit without scrolling. */
+@media (max-height: 820px) and (min-width: 821px) {
+  #party nav { gap: 4px; padding-top: 6px; }
+  #party nav button { padding: 0 2px; line-height: 1.05; }
+  #party nav :is(b, small) { font-size: calc(16px * min(var(--text), 1.1)); }
+  #party nav .class { margin: 1px 0; }
+}

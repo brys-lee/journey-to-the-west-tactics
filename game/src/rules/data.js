@@ -1,10 +1,12 @@
 // Everything about the battle that you might want to tune: heroes, demons, abilities, map, demon camps.
 
-// Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking, high ground and critical hits.
+// Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking or surrounding, high ground and critical hits.
 export const CRIT_MULTIPLIER = 1.5;
 export const FLANK_MULTIPLIER = 1.25;
-export const BEHIND_MULTIPLIER = 1.5;
+export const SURROUND_MULTIPLIER = 1.5;
+export const SURROUND = 3; // how many of one side must stand next to the target
 export const HIGH_GROUND_MULTIPLIER = 1.15;
+export const GUARD = 8; // Defence and Spirit while guarded
 export const REVIVE_FRACTION = 0.5;
 export const REGROUP_FRACTION = 0.4;
 
@@ -12,7 +14,7 @@ export const STATUS = {
   bind: { name: 'Bound', desc: "Can't move" },
   slow: { name: 'Slowed', desc: 'Half speed' },
   taunt: { name: 'Taunted', desc: 'Must attack Pigsy if it can' },
-  guard: { name: 'Guarded', desc: '+8 Defence and Spirit' },
+  guard: { name: 'Guarded', desc: `+${GUARD} Defence and Spirit` },
   frenzy: { name: 'Frenzied', desc: '+6 Strength and Magic' },
   poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
   sleep: { name: 'Asleep', desc: 'Misses its next turn' },
@@ -40,7 +42,7 @@ export const ABILITIES = {
     use: 'You need to reach demons at the back, escape a corner, or gain high ground.' },
   clone: { name: 'Hair Clone', target: 'hex', range: 1, summon: 'clone', cooldown: 5, anim: 'ability', sfx: 'magic',
     desc: 'Pluck a hair and blow. A clone fights for you, and helps you flank.',
-    use: 'You want someone on the far side of a demon, so that your next attacks hit from behind.' },
+    use: 'You want someone on the far side of a demon, so that your next attacks flank it. It also counts towards surrounding one.' },
 
   sutra: { name: 'Sutra Light', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic',
     desc: 'Holy light that burns demons from a distance.',
@@ -377,11 +379,11 @@ const CAVE = [
   '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
   '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
   '        m5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
-  '      .4  .4  ,4  .4  .4  .4  ~4          .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
-  '            .4  .4  .4  .4  .4  ~3              .3  .3  .3  l3  .3  ^3  .3',
-  '          .4  .4  .4  .4          ~2              .3  .3  .3  .3  .3  .3  .3',
-  '            .4                      .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
-  '          .2              .1      ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
+  '      .4  .4  ,4  .4  .4  .4              .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
+  '            .4  .4  .4  .4  .4                  .3  .3  .3  l3  .3  ^3  .3',
+  '          .4  .4  .4  .4          #3              .3  .3  .3  .3  .3  .3  .3',
+  '            .4                  #3  .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
+  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
   '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
   '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  l2  .2  .2',
   '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  .2  .2  ,2  l2  b3  .2  #5',
@@ -390,8 +392,8 @@ const CAVE = [
   '      .1  .1  ^1  .1  .1  .1  .1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
   '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
   '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
-  '                .1  .1  m1  ~1                  .1',
-  '              .1      .1  ~1',
+  '                .1  .1  m1  #2  #2              .1',
+  '              .1      .1      #2',
 ];
 
 // A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
@@ -444,3 +446,7 @@ export const CAMPS = [
 
 // A wall of black wind stands on these hexes until every leader with a seal is beaten.
 export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(33, 9), spot(34, 10)];
+
+// The hero whose class an item suits, as in "Pigsy (Tank)".
+export const heroFor = (role) => HEROES.find((id) => UNITS[id].role === role);
+export const suits = (role) => `${UNITS[heroFor(role)].name} (${role})`;

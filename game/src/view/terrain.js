@@ -9,6 +9,9 @@ export const SKIRT = 46; // rock shown under the lowest level, fading into the d
 
 export const CORNERS = [[-16, -20], [16, -20], [32, 0], [16, 20], [-16, 20], [-32, 0]];
 
+// The neighbour across each side of a hex, in the order of its corners.
+export const SIDES = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
+
 export const heightOf = ({ c, r }) => Number(HEIGHTS[r][c]);
 export const centre = (h) => ({ x: ACROSS * (h.c - h.r), y: DOWN * (h.c + h.r) - LEVEL * heightOf(h) });
 export const rows = (h) => h.c + h.r; // rows nearer the camera are drawn later
@@ -105,6 +108,23 @@ export function paint(g, h, art, x, y) {
   if (wall) {
     g.fillStyle = 'rgba(7, 6, 13, 0.4)';
     g.fill();
+  }
+  if (!wet && !wall) {
+    // The higher a hex, the lighter its top, with a soft bright edge wherever the ground drops away.
+    const height = heightOf(h);
+    outline(CORNERS);
+    g.fillStyle = `rgba(223, 230, 255, ${Math.min(0.4, Math.max(0, height - 1) * 0.075)})`;
+    g.fill();
+    SIDES.forEach(([c, r], i) => {
+      const next = { c: h.c + c, r: h.r + r };
+      if (gone(next) || heightOf(next) >= height) return;
+      for (let s = 0; s < 7; s++) {
+        const k = 0.98 - s * 0.035;
+        outline([CORNERS[i], CORNERS[(i + 1) % 6]].map(([dx, dy]) => [dx * k, dy * k]));
+        g.strokeStyle = `rgba(244, 246, 255, ${0.34 * (1 - s / 7)})`;
+        g.stroke();
+      }
+    });
   }
   if (!wet) {
     // A lit rim along the back edges, so that hexes and height steps read clearly.

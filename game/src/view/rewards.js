@@ -1,6 +1,6 @@
 // The panel at the end of a fight: the experience each hero earned, the gold, and everything that was found.
 // It fills up by itself. A click or a key shows the end result at once. Styles are in game/rewards.css.
-import { ABILITIES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
+import { ABILITIES, SCROLLS, SCROLL_CHANCE, suits, toNextLevel } from '../rules/data.js';
 import { ITEMS, RARITY } from '../rules/gear.js';
 import { drawFace } from './assets.js';
 import { drawing, picture } from './gear.js';
@@ -21,7 +21,7 @@ function along({ level, xp }, earned) {
 function describe({ find, item }) {
   if (item) {
     const { name, rarity, does, role, bonus } = ITEMS[item];
-    return { name, rarity, art: drawing(null, item), text: does, more: bonus && `${role}: ${bonus}` };
+    return { name, rarity, art: drawing(null, item), text: does, more: bonus && `Bonus for ${suits(role)}: ${bonus}` };
   }
   const s = SCROLLS[find];
   if (s) return { name: s.name, rarity: s.rarity, art: picture(find), text: `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} to a weapon.`, curse: s.curse && `Curse: ${s.curse.words}.` };

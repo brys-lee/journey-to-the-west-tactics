@@ -4,12 +4,9 @@ import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, gone, hexAt, paint, trace } from './terrain.js';
+import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES } from './terrain.js';
 
-const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0 };
-
-// The neighbour across each side of a hex, in the order of its corners.
-const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
 
 // The edges of the whole cave, in art pixels.
 const SPOTS = HEXES.map(centre);
@@ -54,6 +51,7 @@ export class Board extends Phaser.Scene {
     const g = ground.getContext('2d');
     this.raised = new Map();
     this.raisedBorders = new Map();
+    this.reasons = [];
     this.standing = []; // everything that stands up from the ground, with its hex, to hide in the dark
     for (const h of HEXES) {
       const { x, y } = centre(h);
@@ -68,6 +66,7 @@ export class Board extends Phaser.Scene {
         paint(rock, h, art.ground, 32, 20);
         // Rock that falls away into a gap must not cover the ground on the near side of the gap.
         rock.globalCompositeOperation = 'destination-out';
+        rock.fillStyle = '#000'; // painting leaves a see-through colour behind, which would only half erase it
         for (const near of HEXES.filter((n) => rows(n) > rows(h) && !gone(n))) {
           const p = centre(near);
           if (Math.abs(p.x - x) >= 64) continue;
@@ -248,8 +247,8 @@ export class Board extends Phaser.Scene {
   }
 
   // strikes and walks: where demons could strike, and walk to.
-  // allies: heroes pointed at, or about to be helped.
-  mark({ active, moves = [], range = [], hits = [], allies = [], strikes = [], walks = [], point }) {
+  // allies: heroes pointed at, or about to be helped. gains: demons that would be hit harder than usual.
+  mark({ active, moves = [], range = [], hits = [], gains = [], allies = [], strikes = [], walks = [], point }) {
     this.marks.clear();
     for (const g of this.raised.values()) g.clear();
     for (const h of strikes) this.outline(h, LINE.hit, 0.2, 1);
@@ -257,6 +256,7 @@ export class Board extends Phaser.Scene {
     for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
     for (const h of range) this.outline(h, LINE.range, 0.16, 1);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
+    for (const h of gains) this.outline(h, LINE.gain, 0.5, 2);
     for (const h of allies) this.outline(h, LINE.ally, 0.4, 2.5);
     if (active) this.outline(active, LINE.active, 0, 2);
     if (point) this.outline(point, 0xffffff, 0.45, 4);
@@ -271,7 +271,7 @@ export class Board extends Phaser.Scene {
       const { x, y } = centre(h);
       const at = CORNERS.map(([a, b]) => ({ x: x + a * 0.95, y: y + b * 0.95 }));
       g.fillStyle(LINE.alarm, 0.1).fillPoints(at, true);
-      ACROSS_SIDE.forEach(([c, r], i) => {
+      SIDES.forEach(([c, r], i) => {
         const next = { c: h.c + c, r: h.r + r };
         if (hexes.has(key(next)) || !this.known.has(key(next)) || !walkable(next)) return;
         const [p, q] = [at[i], at[(i + 1) % 6]];
@@ -286,6 +286,24 @@ export class Board extends Phaser.Scene {
     const p = point && [...this.pieces.values()].find((x) => x.box.visible && same(x.at, point));
     this.unitMark.setVisible(!!p);
     if (p) this.unitMark.setPosition(p.box.x, p.box.y + p.top - 8);
+  }
+
+  // Says over each unit about to be hit why it takes more damage than usual, or less.
+  explain(whys) {
+    const now = JSON.stringify([whys, settings.text]);
+    if (now === this.explained) return;
+    this.explained = now;
+    for (const t of this.reasons) t.destroy();
+    this.reasons = whys.flatMap(({ uid, why }) => {
+      const p = this.pieces.get(uid);
+      return p ? why.map(({ name, by, good }, i) => {
+        const t = this.add.text(p.box.x, p.box.y + p.top - 4 - (why.length - 1 - i) * 15 * settings.text, `${name} ${by}`, {
+          fontFamily: "'Jersey 15', sans-serif", fontSize: `${18 * settings.text}px`, color: good ? '#7dffa0' : '#ff7a66', stroke: '#07060d', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(4950).setResolution(4);
+        t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+        return t;
+      }) : [];
+    });
   }
 
   markPath(path) {

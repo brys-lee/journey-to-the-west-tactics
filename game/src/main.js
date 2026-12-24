@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS, suits } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -471,6 +471,7 @@ class Game {
     let hit = null;
     let reason = null;
     let path = null;
+    let whys = [];
     if (this.leading) {
       if (hover && battle.known.has(key(hover))) path = battle.route(u.pos, hover);
     } else if (this.placing) {
@@ -496,7 +497,11 @@ class Game {
       const aim = this.aim(hover);
       if (aim && !aim.reason) {
         const hits = battle.preview(u, aim.id, aim.hex);
-        marks.hits = hits.filter((h) => h.target.side !== u.side).map((h) => h.target.pos);
+        const foes = hits.filter((h) => h.target.side !== u.side);
+        const helped = (h) => h.why?.some((w) => w.good);
+        marks.hits = foes.filter((h) => !helped(h)).map((h) => h.target.pos);
+        marks.gains = foes.filter(helped).map((h) => h.target.pos);
+        whys = foes.filter((h) => h.why?.length).map((h) => ({ uid: h.target.uid, why: h.why }));
         marks.allies = hits.filter((h) => h.target.side === u.side).map((h) => h.target.pos);
         hit = hits.find((h) => h.target === over);
       } else if (aim && over) {
@@ -520,6 +525,7 @@ class Game {
       board.border(battle.alarm(), (h) => battle.walkable(h));
     }
     board.mark(marks);
+    board.explain(whys);
     board.markPath(path);
     board.markUnit(pointed?.pos);
     board.reveal(pointed?.pos ?? hover);
@@ -568,7 +574,7 @@ class Game {
   describe(e) {
     if (e.find === 'treasure') {
       const i = ITEMS[e.item];
-      return [i.name, `${i.does} ${i.role}: ${i.bonus} Open Party to put it on a hero.`];
+      return [i.name, `${i.does}${i.bonus ? ` Bonus for ${suits(i.role)}: ${i.bonus}` : ''} Open Party to put it on a hero.`];
     }
     const scroll = SCROLLS[e.find];
     if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE[scroll.rarity] * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];

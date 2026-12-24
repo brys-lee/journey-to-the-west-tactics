@@ -1,5 +1,5 @@
 // The gear on the party page: a hero's slots laid out like a body, what fits the one that is picked, and the shared bag.
-import { SCROLLS } from '../rules/data.js';
+import { SCROLLS, heroFor, suits } from '../rules/data.js';
 import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
 import { price } from '../rules/prices.js';
 import { shape } from './web.js';
@@ -74,28 +74,35 @@ export function priceTag(id) {
 
 const fits = (battle, slot) => (SLOTS[slot].fixed ? [] : battle.bag.filter((id) => ITEMS[id].slot === SLOTS[slot].takes));
 
-// What an item does for this hero, with the class bonus dimmed when it isn't theirs.
+// The part of an item that only one hero gets, in that hero's colour.
+function bonus(i, u) {
+  const line = el('span', { className: `bonus${i.role === u.role ? ' yours' : ''}`, textContent: `Bonus for ${suits(i.role)}: ${i.bonus}` });
+  line.dataset.theme = heroFor(i.role);
+  return line;
+}
+
+// What an item does, and the bonus its own hero gets.
 function words(battle, u, id) {
   const i = ITEMS[id];
   const forged = id === u.gear.weapon && u.forged ? ` From scrolls: ${Object.entries(battle.weaponStats(u)).map(([k, v]) => `+${v - i.base.stats[k]} ${k === 'str' ? 'Strength' : 'Magic'}`)}.` : '';
   return [
     el('span', { className: 'does', textContent: i.does + forged }),
     ...(id === u.gear.weapon ? battle.curses(u) : []).map((c) => el('span', { className: 'curse', textContent: `Curse: ${c.words}` })),
-    i.bonus && el('span', { className: `bonus${i.role === u.role ? ' yours' : ''}`, textContent: `${i.role} bonus: ${i.bonus}` }),
+    i.bonus && bonus(i, u),
   ];
 }
 
-// A hero's slots, with how many things in the bag would fit each one.
+// A hero's slots, with how many things in the bag would fit each one and haven't been worn yet.
 export function drawSlots(battle, u, picked, pick) {
   return el('div', { className: 'gear' }, ...Object.entries(SLOTS).map(([slot, { name }]) => {
     const id = u.gear[slot];
-    const more = fits(battle, slot).length;
+    const more = fits(battle, slot).filter((x) => !battle.tried.includes(x)).length;
     const b = el('button', { type: 'button', className: `slot ${id ? ITEMS[id].rarity : EMPTY} for-${SLOTS[slot].takes}`, onclick: () => pick(slot) },
-      drawing(slot, id), el('span', { textContent: id ? ITEMS[id].name : name }), more ? el('i', { textContent: more, title: `${more} in the bag` }) : null);
+      drawing(slot, id), el('span', { textContent: id ? ITEMS[id].name : name }), more ? el('i', { textContent: more, title: `${more} in the bag, not worn yet` }) : null);
     b.style.gridArea = slot;
     b.dataset.key = `slot-${slot}`;
     b.setAttribute('aria-pressed', slot === picked);
-    b.setAttribute('aria-label', `${name}: ${id ? ITEMS[id].name : 'empty'}${more ? `, ${more} in the bag` : ''}`);
+    b.setAttribute('aria-label', `${name}: ${id ? ITEMS[id].name : 'empty'}${more ? `, ${more} in the bag, not worn yet` : ''}`);
     return b;
   }));
 }
