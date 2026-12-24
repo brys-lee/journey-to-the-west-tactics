@@ -1,6 +1,6 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
-import { POTIONS, SCROLLS } from './data.js';
+import { CONSUMABLES, SCROLLS } from './data.js';
 import { SKILLS } from './skills.js';
 import { ITEMS, SLOTS, partsFor } from './gear.js';
 import { key, same, neighbours, distance } from './hex.js';
@@ -18,7 +18,7 @@ const MINDS = {
 };
 const plain = () => 1;
 
-const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4 };
+const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4, sleep: 12, twice: 45, undying: 8 };
 
 function worth(battle, u, id, hex, from) {
   const a = battle.ability(u, id);
@@ -53,7 +53,7 @@ export function chooseTurn(battle) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
     const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from);
-    for (const id of [...u.abilities, ...[u.blessing, ...POTIONS].filter((x) => x && battle.ready(u, x))]) {
+    for (const id of [...u.abilities, ...[u.blessing, ...CONSUMABLES].filter((x) => x && battle.ready(u, x))]) {
       const a = battle.ability(u, id);
       if (a.leap) continue;
       const spots = a.target === 'self' ? [from]

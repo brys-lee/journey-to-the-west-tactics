@@ -2683,6 +2683,48 @@
         48,
         48
       ]
+    },
+    "golden_elixir": {
+      "file": "finds/golden_elixir.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "jade_seal": {
+      "file": "finds/jade_seal.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "ginseng_fruit": {
+      "file": "finds/ginseng_fruit.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "purple_gourd": {
+      "file": "finds/purple_gourd.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "purple_bells": {
+      "file": "finds/purple_bells.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "sleep_insects": {
+      "file": "finds/sleep_insects.png",
+      "size": [
+        48,
+        48
+      ]
     }
   }
 }
