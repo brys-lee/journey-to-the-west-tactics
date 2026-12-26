@@ -436,7 +436,7 @@ test('a rarer scroll is likelier to work, cursed or not, up to 75%', () => {
   const [monk] = b.units;
   for (const [rarity, chance] of [['common', 0.1], ['uncommon', 0.25], ['rare', 0.4], ['epic', 0.6], ['heavenly', 0.75]]) {
     const ids = Object.keys(SCROLLS).filter((id) => SCROLLS[id].rarity === rarity);
-    assert.equal(ids.length, 2, 'one plain and one cursed');
+    assert.equal(ids.length, 3, 'one plain, one cursed and one with an effect');
     for (const id of ids) {
       b.pack[id] = 2;
       b.random = () => chance;
@@ -473,6 +473,64 @@ test('a cursed scroll adds more, and its curse comes only if it works', () => {
   b.pack.red_elixir = 1;
   b.drink(monk, 'red_elixir');
   assert.equal(monk.hp, 23);
+});
+
+test('an effect scroll adds no stats, and can be in a weapon only once', () => {
+  const b = new Battle(1);
+  b.start();
+  const [monk] = b.units;
+  const { str, mag } = monk;
+  b.pack = { hoop_scroll: 3, sting_scroll: 1 };
+  b.random = () => 0.9;
+  assert.ok(!b.read(monk, 'hoop_scroll'));
+  assert.deepEqual(monk.inflicts, []);
+  b.random = () => 0;
+  assert.ok(b.read(monk, 'hoop_scroll'));
+  assert.ok(b.read(monk, 'sting_scroll'), 'different effects can share a weapon');
+  assert.deepEqual([monk.str, monk.mag, monk.forged], [str, mag, 0]);
+  assert.throws(() => b.read(monk, 'hoop_scroll'), /already has this effect/);
+  assert.equal(b.pack.hoop_scroll, 1);
+  const save = JSON.parse(b.save());
+  assert.deepEqual(Battle.load(JSON.stringify(save)).units[0].inflicts, ['hoop_scroll', 'sting_scroll']);
+  for (const u of [...save.rest.units, ...save.rest.waiting]) delete u.inflicts;
+  assert.deepEqual(Battle.load(JSON.stringify(save)).units[0].inflicts, [], 'a game saved before there were any');
+});
+
+test('a weapon with effect scrolls can leave its target under each of them, and other abilities never do', () => {
+  const ids = Object.keys(SCROLLS).filter((id) => SCROLLS[id].inflict);
+  for (const id of ids) {
+    const { type, turns, chance } = SCROLLS[id].inflict;
+    const [b, monkey, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+    wolf.hp = wolf.maxHp = 9999;
+    monkey.inflicts.push(id);
+    monkey.crit = 0;
+    b.random = () => chance;
+    b.act('staff', wolf.pos);
+    assert.ok(!wolf.status[type], `${id} fails`);
+    b.acted = false;
+    b.random = () => chance - 0.01;
+    b.act('sweep', monkey.pos);
+    assert.ok(!wolf.status[type], 'only the weapon itself');
+    b.acted = false;
+    assert.deepEqual(b.preview(monkey, 'staff', wolf.pos)[0].chances, [SCROLLS[id].inflict]);
+    assert.ok(b.act('staff', wolf.pos).some((e) => e.t === 'status' && e.uid === wolf.uid && e.type === type), `${id} works`);
+    assert.equal(wolf.status[type].turns, turns);
+    b.acted = false;
+    assert.ok(!b.act('staff', wolf.pos).some((e) => e.t === 'status'), 'not twice at once');
+  }
+});
+
+test('a stunned demon misses one turn, and a weakened one hits less hard', () => {
+  const [b, monkey, wolf] = arena(['monkey_king', 7, 9], ['wolf_demon', 8, 9]);
+  const hit = b.baseDamage(wolf, 'bite', monkey);
+  wolf.status.weak = { turns: 2 };
+  assert.equal(b.baseDamage(wolf, 'bite', monkey), hit - 6);
+  wolf.status.stun = { turns: 1 };
+  let missed = 0;
+  for (let i = 0; i < 6 && b.active !== wolf; i++) missed += b.endTurn().filter((e) => e.t === 'asleep' && e.type === 'stun').length;
+  assert.equal(missed, 1);
+  assert.equal(b.active, wolf);
+  assert.ok(!wolf.status.stun);
 });
 
 test('the Hungry Ghost curse takes health each turn in a fight, but never the last point', () => {

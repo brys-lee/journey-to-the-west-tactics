@@ -451,7 +451,7 @@ export class Board extends Phaser.Scene {
     g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
     if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
     // One coloured pip for each status.
-    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, twice: 0xffe08a, undying: 0x7ee0a8 };
+    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, stun: 0xfff0a0, weak: 0xb58a5a, twice: 0xffe08a, undying: 0x7ee0a8 };
     Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 

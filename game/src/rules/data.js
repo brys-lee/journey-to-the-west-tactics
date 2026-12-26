@@ -7,6 +7,7 @@ export const SURROUND_MULTIPLIER = 1.5;
 export const SURROUND = 3; // how many of one side must stand next to the target
 export const HIGH_GROUND_MULTIPLIER = 1.15;
 export const GUARD = 8; // Defence and Spirit while guarded
+export const WEAKNESS = 6; // Strength and Magic lost while weakened
 export const REVIVE_FRACTION = 0.5;
 export const REGROUP_FRACTION = 0.4;
 
@@ -18,6 +19,8 @@ export const STATUS = {
   frenzy: { name: 'Frenzied', desc: '+6 Strength and Magic' },
   poison: { name: 'Poisoned', desc: 'Loses 6 health each turn' },
   sleep: { name: 'Asleep', desc: 'Misses its next turn' },
+  stun: { name: 'Stunned', desc: 'Misses its next turn' },
+  weak: { name: 'Weakened', desc: `-${WEAKNESS} Strength and Magic` },
   twice: { name: 'Quickened', desc: 'Acts twice each turn' },
   undying: { name: 'Undying', desc: "Can't fall below 1 health" },
 };
@@ -271,19 +274,23 @@ export const CHESTS = 9;
 export const DROP_CHANCE = 0.3;
 export const LOOT = {
   chest: { name: 'Chest', odds: {
-    treasure: 35, wonder: 5, red_elixir: 9, peach: 8, tea: 4, tiger_wine: 4, turtle_soup: 4, incense: 2, viper_jar: 2, mud_jar: 2,
-    common_scroll: 5, uncommon_scroll: 4, rare_scroll: 3, epic_scroll: 2, heavenly_scroll: 1,
-    blood_scroll: 3, gate_scroll: 3, mountain_scroll: 2, ghost_scroll: 1.5, bone_scroll: 0.5 } },
+    treasure: 35, wonder: 5, red_elixir: 7, peach: 6, tea: 3, tiger_wine: 4, turtle_soup: 4, incense: 2, viper_jar: 2, mud_jar: 2,
+    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2.5, epic_scroll: 1.5, heavenly_scroll: 1,
+    blood_scroll: 2.5, gate_scroll: 2.2, mountain_scroll: 1.6, ghost_scroll: 1.2, bone_scroll: 0.5,
+    sting_scroll: 3, sands_scroll: 2.7, silk_scroll: 2, wind_scroll: 1.5, hoop_scroll: 0.8 } },
   pouch: { name: 'Pouch', odds: {
-    treasure: 20, wonder: 2, red_elixir: 20, peach: 8, tea: 8, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
-    common_scroll: 4, uncommon_scroll: 3, rare_scroll: 2, epic_scroll: 1.3, heavenly_scroll: 0.7,
-    blood_scroll: 2.2, gate_scroll: 2, mountain_scroll: 1.5, ghost_scroll: 0.9, bone_scroll: 0.4 } },
+    treasure: 20, wonder: 2, red_elixir: 17, peach: 8, tea: 7, tiger_wine: 6, turtle_soup: 6, incense: 4, viper_jar: 4, mud_jar: 4,
+    common_scroll: 3.2, uncommon_scroll: 2.5, rare_scroll: 1.7, epic_scroll: 1, heavenly_scroll: 0.6,
+    blood_scroll: 1.8, gate_scroll: 1.5, mountain_scroll: 1.1, ghost_scroll: 0.7, bone_scroll: 0.3,
+    sting_scroll: 2.4, sands_scroll: 2, silk_scroll: 1.6, wind_scroll: 1, hoop_scroll: 0.6 } },
 };
 
 // Scrolls strengthen a hero's weapon for good, if they work. A rarer one is likelier to work, and adds more.
 // One that fails is used up, and the weapon is unharmed.
 // A cursed scroll adds more, but its curse stays with the weapon too. Each curse can be on a weapon only once.
 // stats: what the curse takes away. drain: health lost at the start of each turn. healing: the share of healing that still works.
+// An effect scroll adds no stats. inflict: what each blow with the weapon may do to a demon from then on, and how often.
+// A weapon can hold several different effects, but each only once.
 export const SCROLL_CHANCE = { common: 0.1, uncommon: 0.25, rare: 0.4, epic: 0.6, heavenly: 0.75 };
 export const SCROLLS = {
   common_scroll: { name: 'Common Weapon Scroll', rarity: 'common', amount: 2, desc: 'Careful, ordinary handwriting.' },
@@ -301,6 +308,17 @@ export const SCROLLS = {
     curse: { words: 'lose 5 health at the start of each turn in a fight, though never the last point', drain: 5 } },
   bone_scroll: { name: 'White Bone Scroll', rarity: 'heavenly', amount: 13, desc: 'She wrote it herself, with a finger. Not her own.',
     curse: { words: 'healing works only half as well on this hero', healing: 0.5 } },
+  sting_scroll: { name: 'Scorpion Sting Scroll', rarity: 'common', inflict: { type: 'poison', turns: 2, chance: 0.25 }, desc: 'Even the Buddha said ouch.' },
+  sands_scroll: { name: 'Flowing Sands Scroll', rarity: 'uncommon', inflict: { type: 'slow', turns: 1, chance: 0.25 }, desc: 'Sandy used to live in it. Nobody left in a hurry.' },
+  silk_scroll: { name: 'Spider Silk Scroll', rarity: 'rare', inflict: { type: 'bind', turns: 1, chance: 0.25 }, desc: 'Seven sisters spun it, and they would like it back.' },
+  wind_scroll: { name: 'Yellow Wind Scroll', rarity: 'epic', inflict: { type: 'weak', turns: 2, chance: 0.25 }, desc: 'The wind that had Monkey King weeping for days.' },
+  hoop_scroll: { name: 'Tightening Hoop Scroll', rarity: 'heavenly', inflict: { type: 'stun', turns: 1, chance: 0.15 }, desc: 'Monkey King would rather not talk about it.' },
+};
+// What a weapon with an effect scroll in it does, and what a scroll of either sort may do.
+export const inflictWords = ({ type, turns, chance }) => `${Math.round(chance * 100)}% chance on each hit to leave the target ${STATUS[type].name} for ${turns === 1 ? '1 turn' : `${turns} turns`} (${STATUS[type].desc.toLowerCase().replace('strength and magic', 'Strength and Magic')})`;
+export const scrollWords = (s, weapon = 'a weapon', stat = 'Strength or Magic') => {
+  const odds = `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance`;
+  return s.inflict ? `${odds} to work on ${weapon}. If it does: ${inflictWords(s.inflict)}` : `${odds} of +${s.amount} ${stat} on ${weapon}`;
 };
 
 // Each hero has their own merit, and spends it on skills, which are in skills.js.

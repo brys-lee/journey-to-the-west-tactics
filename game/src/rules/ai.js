@@ -18,7 +18,7 @@ const MINDS = {
 };
 const plain = () => 1;
 
-const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4, sleep: 12, twice: 45, undying: 8 };
+const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4, sleep: 12, stun: 12, weak: 9, twice: 45, undying: 8 };
 
 function worth(battle, u, id, hex, from) {
   const a = battle.ability(u, id);
@@ -32,6 +32,7 @@ function worth(battle, u, id, hex, from) {
     if (hit.heal) v += hit.heal > 12 || t.hp < t.maxHp / 2 ? hit.heal : 0;
     if (hit.shield) v += t.hp < t.maxHp * 0.7 && !t.shield ? 16 : 0;
     for (const e of hit.effects) if (!t.status[e.type]) v += STATUS_VALUE[e.type] ?? 0;
+    for (const e of hit.chances ?? []) if (!t.status[e.type]) v += e.chance * STATUS_VALUE[e.type];
     if (u.status.taunt && t.side !== u.side && t.uid !== u.status.taunt.by) v *= 0.05;
     total += v;
   }
@@ -112,7 +113,7 @@ export function spend(battle) {
   }
   const fighter = heroes.find((u) => u.id === 'monkey_king');
   for (const id of Object.keys(SCROLLS)) {
-    // Monkey King reads everything, and a curse already on their staff goes to the next hero.
+    // Monkey King reads everything, and a curse or effect already on their staff goes to the next hero.
     for (let reader; (reader = [fighter, ...heroes].find((u) => !battle.cantRead(u, id)));) battle.read(reader, id);
   }
   for (const id of [...battle.bag]) {

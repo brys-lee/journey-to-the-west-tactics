@@ -1,7 +1,7 @@
 // The encyclopedia: everything the party can collect, with a tab for each kind of thing.
 // What something does is a secret until the party has found it: before that there is a name, a rarity and a shadow.
 // Styles are in game/encyclopedia.css.
-import { ABILITIES, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, UNITS, WONDERS, suits } from '../rules/data.js';
+import { ABILITIES, HEROES, POTIONS, SCROLLS, UNITS, WONDERS, scrollWords, suits } from '../rules/data.js';
 import { ITEMS as GEAR, RARITY, SLOTS } from '../rules/gear.js';
 import { drawing, picture, priceTag } from './gear.js';
 import { $, el } from './hud.js';
@@ -11,8 +11,8 @@ import { tabRow } from './tabs.js';
 const isPotion = (id) => ABILITIES[id].target === 'ally';
 const consumable = (id) => [id, { rarity: ABILITIES[id].rarity, group: ABILITIES[id].wonder ? 'wonder' : isPotion(id) ? 'potion' : 'thrown', name: ABILITIES[id].name, does: `${ABILITIES[id].desc} Takes the place of an attack.`, use: ABILITIES[id].use }];
 // Which scrolls are cursed only shows once they are found, so they aren't listed apart.
-const scroll = ([id, s]) => [id, { ...s, group: 'scroll',
-  does: `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} to a weapon's Strength or Magic, for good. If it fails, only the scroll is lost.` }];
+const scroll = ([id, s]) => [id, { ...s, group: s.inflict ? 'effect' : 'scroll',
+  does: `${scrollWords(s)}. It lasts for good. If it fails, only the scroll is lost.` }];
 
 // groups: the headings inside a tab, in order. filters: what can narrow it down, besides the search and found or not.
 const TABS = {
@@ -23,8 +23,8 @@ const TABS = {
     groups: { potion: 'Potions' }, filters: ['rarity'], entries: Object.fromEntries(POTIONS.filter(isPotion).map(consumable)) },
   consumables: { name: 'Consumables', about: 'Used on demons to poison them, slow them or hold them still. Each is used once.',
     groups: { thrown: 'Consumables' }, filters: ['rarity'], entries: Object.fromEntries(POTIONS.filter((id) => !isPotion(id)).map(consumable)) },
-  scrolls: { name: 'Scrolls', about: 'Read over a weapon between fights to make it stronger, if they work.',
-    groups: { scroll: 'Weapon scrolls' }, filters: ['rarity'], entries: Object.fromEntries(Object.entries(SCROLLS).map(scroll)) },
+  scrolls: { name: 'Scrolls', about: 'Read over a weapon between fights to make it stronger or give its hits an effect, if they work.',
+    groups: { scroll: 'Weapon scrolls', effect: 'Effect scrolls' }, filters: ['rarity'], entries: Object.fromEntries(Object.entries(SCROLLS).map(scroll)) },
   treasures: { name: 'Treasures', about: 'Wonders that can turn a battle. There is one of each, and it is gone once used.',
     groups: { wonder: 'Treasures' }, filters: ['rarity'], entries: Object.fromEntries(WONDERS.map(consumable)) },
 };

@@ -1,5 +1,5 @@
 // The gear on the party page: a hero's slots laid out like a body, what fits the one that is picked, and the shared bag.
-import { SCROLLS, heroFor, suits } from '../rules/data.js';
+import { SCROLLS, heroFor, inflictWords, suits } from '../rules/data.js';
 import { ITEMS, RARITY, SLOTS } from '../rules/gear.js';
 import { price } from '../rules/prices.js';
 import { shape } from './web.js';
@@ -50,6 +50,7 @@ const TINTS = {
   red_elixir: '#d8433b', golden_elixir: '#f0c040', jade_seal: '#4e9a76', ginseng_fruit: '#f0a08a', purple_gourd: '#8a4fb0', purple_bells: '#a860c8', sleep_insects: '#b9a6e8', peach: '#f0a08a', tea: '#8fc27a', tiger_wine: '#e39a35', turtle_soup: '#4f8f86', incense: '#a58bd6', viper_jar: '#8bbf3f', mud_jar: '#8a6a48',
   common_scroll: '#b9b4c4', uncommon_scroll: '#7cc88a', rare_scroll: '#6fa8ee', epic_scroll: '#bd8cf5', heavenly_scroll: '#f3c654',
   blood_scroll: '#a82f3a', gate_scroll: '#a82f3a', mountain_scroll: '#a82f3a', ghost_scroll: '#a82f3a', bone_scroll: '#a82f3a',
+  sting_scroll: '#90b058', sands_scroll: '#d8bc74', silk_scroll: '#e8e4f0', wind_scroll: '#f0b48c', hoop_scroll: '#f3c654',
 };
 const GOURD = ['M21 6h6v7c0 3 6 4 6 10 0 3-2 4-2 6 5 3 7 7 5 11-2 3-6 4-12 4s-10-1-12-4c-2-4 0-8 5-11 0-2-2-3-2-6 0-6 6-7 6-10z', 'M20 4h8v4h-8zM17 28h14v2H17z'];
 const SCROLL = ['M10 10h28v28H10z', 'M7 7h34v5H7zM7 36h34v5H7zM16 18h16v2H16zM16 23h16v2H16zM16 28h10v2H16z'];
@@ -87,6 +88,7 @@ function words(battle, u, id) {
   const forged = id === u.gear.weapon && u.forged ? ` From scrolls: ${Object.entries(battle.weaponStats(u)).map(([k, v]) => `+${v - i.base.stats[k]} ${k === 'str' ? 'Strength' : 'Magic'}`)}.` : '';
   return [
     el('span', { className: 'does', textContent: i.does + forged }),
+    ...(id === u.gear.weapon ? battle.inflicts(u) : []).map((e) => el('span', { className: 'does', textContent: `${inflictWords(e)}.` })),
     ...(id === u.gear.weapon ? battle.curses(u) : []).map((c) => el('span', { className: 'curse', textContent: `Curse: ${c.words}` })),
     i.bonus && bonus(i, u),
   ];
@@ -133,7 +135,7 @@ export function drawPick(battle, u, { editable, slot, found, changes, wear }) {
   return [
     el('h3', { textContent: name }),
     worn ? row(battle, u, worn, { action: fixed ? null : button('Take off', 'take-off', !editable, () => wear(slot, null)) }) : el('p', { className: 'quiet', textContent: 'Nothing worn here.' }),
-    fixed ? el('p', { className: 'quiet', textContent: 'Every hero keeps their own weapon. Scrolls make it stronger.' }) : null,
+    fixed ? el('p', { className: 'quiet', textContent: 'Every hero keeps their own weapon. Scrolls make it stronger or give its hits an effect.' }) : null,
     bag.length ? el('h4', { textContent: 'In the bag' }) : null,
     ...bag.map((id) => row(battle, u, id, { found, changes: changes(id), action: button(worn ? 'Swap' : 'Wear', `wear-${id}`, !editable, () => wear(slot, id)) })),
     !bag.length && !fixed ? el('p', { className: 'quiet', textContent: 'Nothing in the bag fits here. Open chests and beat demon camps to find more.' }) : null,

@@ -246,6 +246,7 @@ export class Hud {
     const a = battle.ability(u, id);
     const effects = [...(a.effects ?? (a.effect ? [a.effect] : [])), ...(a.selfEffect ? [a.selfEffect] : [])];
     this.explain(a, [
+      ...(id === u.abilities[0] ? battle.inflicts(u) : []).map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${Math.round(e.chance * 100)}% chance on each hit, from a scroll. ${STATUS[e.type].desc}, for ${turns(e.turns)}.`)),
       ...effects.map((e) => el('p', {}, el('strong', { textContent: `${STATUS[e.type].name}: ` }), `${STATUS[e.type].desc}, for ${turns(e.turns)}${e === a.selfEffect ? `, on ${u.name}` : ''}.`)),
       [
         `${whom(a)}, ${reach(a)}`,
@@ -292,6 +293,7 @@ export class Hud {
       }
       if (hit.heal !== undefined) lines.push(el('div', { className: 'big', textContent: `Heals ${hit.heal}` }));
       if (hit.shield) lines.push(el('div', { className: 'big', textContent: `Shield of ${hit.shield}` }));
+      for (const e of hit.chances ?? []) if (!u.status[e.type]) lines.push(el('div', { textContent: `${Math.round(e.chance * 100)}% chance: ${STATUS[e.type].name}` }));
       for (const e of hit.effects) lines.push(el('div', { textContent: `${STATUS[e.type].name}: ${STATUS[e.type].desc.toLowerCase()}` }));
       out = el('div', { className: 'out' }, ...lines);
     } else if (reason) {

@@ -2,7 +2,7 @@
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
   ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, WONDERS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
-  CRIT_MULTIPLIER, FLANK_MULTIPLIER, SURROUND_MULTIPLIER, SURROUND, HIGH_GROUND_MULTIPLIER, GUARD, REVIVE_FRACTION, REGROUP_FRACTION,
+  CRIT_MULTIPLIER, FLANK_MULTIPLIER, SURROUND_MULTIPLIER, SURROUND, HIGH_GROUND_MULTIPLIER, GUARD, WEAKNESS, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
 import { SKILLS } from './skills.js';
@@ -95,8 +95,8 @@ export class Battle {
     Object.assign(battle, rest);
     battle.active = battle.unit(active) ?? null;
     const units = [...battle.units, ...battle.waiting];
-    // Games saved before there were levels start at the first one, and those from before cursed scrolls have none.
-    for (const u of units) Object.assign(u, { level: u.level ?? 1, xp: u.xp ?? 0, helped: u.helped ?? {}, curses: u.curses ?? [] });
+    // Games saved before there were levels start at the first one, and those from before cursed or effect scrolls have none.
+    for (const u of units) Object.assign(u, { level: u.level ?? 1, xp: u.xp ?? 0, helped: u.helped ?? {}, curses: u.curses ?? [], inflicts: u.inflicts ?? [] });
     const known = units.every((u) => UNITS[u.id]
       && u.abilities.every((id) => ABILITIES[id])
       && Object.values(u.gear).every((id) => !id || ITEMS[id])
@@ -171,6 +171,7 @@ export class Battle {
   stat(u, name) {
     let v = u[name];
     if ((name === 'str' || name === 'mag') && u.status.frenzy) v += 6;
+    if ((name === 'str' || name === 'mag') && u.status.weak) v -= WEAKNESS;
     if ((name === 'def' || name === 'spi') && u.status.guard) v += GUARD;
     if (name === 'def' || name === 'spi') v += Math.max(0, ...this.alive(u.side).filter((a) => a !== u && distance(a.pos, u.pos) === 1).map((a) => this.perk(a, 'aura')));
     if (name === 'spd' && u.status.slow) v /= 2;
@@ -408,6 +409,7 @@ export class Battle {
         out.critChance = u.crit;
         out.kills = !target.status.undying && out.damage >= target.hp + target.shield;
       }
+      if (id === u.abilities[0] && target.side !== u.side) out.chances = this.inflicts(u);
       if (a.heal || a.share) out.heal = Math.min(target.maxHp - target.hp, this.healed(target, this.healing(u, id, target)));
       if (a.shield) out.shield = a.shield;
       return out;
@@ -499,6 +501,11 @@ export class Battle {
   // The curses that scrolls have left on a hero's weapon.
   curses(u) {
     return u.curses.map((id) => SCROLLS[id].curse);
+  }
+
+  // The effects that scrolls have given a hero's weapon: { type, turns, chance }.
+  inflicts(u) {
+    return u.inflicts.map((id) => SCROLLS[id].inflict);
   }
 
   // What everything the hero wears adds to one stat.
@@ -621,6 +628,7 @@ export class Battle {
   cantRead(u, id) {
     if (!this.canSwap) return "Scrolls can't be read during a fight";
     if (!(this.pack[id] > 0)) return 'None left';
+    if (u.inflicts.includes(id)) return `${u.name}'s weapon already has this effect`;
     return u.curses.includes(id) ? `${u.name}'s weapon already has this curse` : null;
   }
 
@@ -631,7 +639,8 @@ export class Battle {
     this.pack[id]--;
     const worked = this.random() < SCROLL_CHANCE[SCROLLS[id].rarity];
     if (worked) {
-      u.forged += SCROLLS[id].amount;
+      if (SCROLLS[id].inflict) u.inflicts.push(id);
+      else u.forged += SCROLLS[id].amount;
       if (SCROLLS[id].curse) u.curses.push(id);
       this.refit(u);
     }
@@ -889,8 +898,9 @@ export class Battle {
       } else if (u.hp > 0 && u.side === 'hero' && turn && u.hp < u.maxHp) {
         events.push(this.mend(u, turn));
       }
-      if (u.hp > 0 && u.status.sleep && !this.result) {
-        events.push({ t: 'asleep', uid: u.uid });
+      const missed = ['sleep', 'stun'].find((type) => u.status[type]);
+      if (u.hp > 0 && missed && !this.result) {
+        events.push({ t: 'asleep', uid: u.uid, type: missed });
         this.finish(u);
         continue;
       }
@@ -1021,8 +1031,10 @@ export class Battle {
         h.target.shield = Math.max(h.target.shield, h.shield);
         events.push({ t: 'shield', uid: h.target.uid, shield: h.target.shield });
       }
-      for (const e of h.effects) events.push(this.afflict(h.target, e, u));
-      if (h.effects.length) helped.add('status');
+      // One that is already under an effect can't catch it again, so nothing is stunned while stunned.
+      const caught = (h.chances ?? []).filter((e) => !h.target.status[e.type] && this.random() < e.chance);
+      for (const e of [...h.effects, ...caught]) events.push(this.afflict(h.target, e, u));
+      if (h.effects.length + caught.length) helped.add('status');
       for (const how of helped) events.push(...this.support(u, h.target, how));
     }
     if (a.throw && hits[0].target.hp > 0) {
@@ -1078,7 +1090,7 @@ export class Battle {
     const d = UNITS[id];
     const u = {
       ...d, id, uid: ++this.count, art: d.art ?? id, maxHp: d.hp, pos: { ...pos },
-      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, level: 1, xp: 0, helped: {}, favour: 0, gear: {}, forged: 0, curses: [],
+      shield: 0, status: {}, cooldowns: {}, skills: new Set(), undoable: [], merit: STARTING_MERIT, level: 1, xp: 0, helped: {}, favour: 0, gear: {}, forged: 0, curses: [], inflicts: [],
     };
     if (STARTING_ITEMS[id]) {
       // Each starting item goes in the first slot it fits, and no other.
