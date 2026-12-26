@@ -4,7 +4,7 @@ name: Pack pictures and list sounds
 
 on:
   push:
-    branches: [main, claude/project-thread-j1xhri]
+    branches: [main]
     paths: ['art/**', 'sound/**']
   workflow_dispatch:
 
@@ -48,7 +48,7 @@ jobs:
             git commit --quiet --message 'Pack the changed pictures and list the sounds'
             if git push origin "HEAD:$GITHUB_REF_NAME"; then
               # A commit made here doesn't update the public game by itself.
-              if true; then gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
+              if [ "$GITHUB_REF_NAME" = main ]; then gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
               exit 0
             fi
           done
