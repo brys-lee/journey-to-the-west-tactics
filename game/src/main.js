@@ -1,7 +1,7 @@
 // Joins the rules to the screen: takes the player's clicks, runs the demons' turns, plays events back.
 import { Battle } from './rules/battle.js';
 import { chooseTurn } from './rules/ai.js';
-import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS, suits } from './rules/data.js';
+import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, STATUS, scrollWords, suits } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
 import { Board, Phaser } from './view/board.js';
@@ -578,7 +578,7 @@ class Game {
       return [i.name, `${i.does}${i.bonus ? ` Bonus for ${suits(i.role)}: ${i.bonus}` : ''} Open Party to put it on a hero.`];
     }
     const scroll = SCROLLS[e.find];
-    if (scroll) return [scroll.name, `${Math.round(SCROLL_CHANCE[scroll.rarity] * 100)}% chance of +${scroll.amount} to a hero's weapon.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];
+    if (scroll) return [scroll.name, `${scrollWords(scroll)}.${scroll.curse ? ` It is cursed: ${scroll.curse.words}.` : ''} Open Party to read it when no fight is on.`];
     return [ABILITIES[e.find].name, `${ABILITIES[e.find].desc} Press ${keyName('pack')} on your turn to use it.`];
   }
 
@@ -646,7 +646,7 @@ class Game {
         await board.wait(250);
       } else if (e.t === 'asleep') {
         board.drawBar(p);
-        board.float(p, 'Sleeps on', '#b9a6e8');
+        board.float(p, e.type === 'stun' ? 'Stunned' : 'Sleeps on', '#b9a6e8');
         await board.wait(500);
       } else if (e.t === 'swallow') {
         await board.swallow(p, piece(e.by));
