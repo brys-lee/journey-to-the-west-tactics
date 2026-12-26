@@ -308,11 +308,11 @@ export const SCROLLS = {
     curse: { words: 'lose 5 health at the start of each turn in a fight, though never the last point', drain: 5 } },
   bone_scroll: { name: 'White Bone Scroll', rarity: 'heavenly', amount: 13, desc: 'She wrote it herself, with a finger. Not her own.',
     curse: { words: 'healing works only half as well on this hero', healing: 0.5 } },
-  sting_scroll: { name: 'Scorpion Sting Scroll', rarity: 'common', inflict: { type: 'poison', turns: 2, chance: 0.25 }, desc: 'Even the Buddha said ouch.' },
-  sands_scroll: { name: 'Flowing Sands Scroll', rarity: 'uncommon', inflict: { type: 'slow', turns: 1, chance: 0.25 }, desc: 'Sandy used to live in it. Nobody left in a hurry.' },
-  silk_scroll: { name: 'Spider Silk Scroll', rarity: 'rare', inflict: { type: 'bind', turns: 1, chance: 0.25 }, desc: 'Seven sisters spun it, and they would like it back.' },
-  wind_scroll: { name: 'Yellow Wind Scroll', rarity: 'epic', inflict: { type: 'weak', turns: 2, chance: 0.25 }, desc: 'The wind that had Monkey King weeping for days.' },
-  hoop_scroll: { name: 'Tightening Hoop Scroll', rarity: 'heavenly', inflict: { type: 'stun', turns: 1, chance: 0.15 }, desc: 'Monkey King would rather not talk about it.' },
+  sting_scroll: { name: 'Scorpion Sting Scroll', rarity: 'common', inflict: { type: 'poison', turns: 2, chance: 0.1 }, desc: 'Even the Buddha said ouch.' },
+  sands_scroll: { name: 'Flowing Sands Scroll', rarity: 'uncommon', inflict: { type: 'slow', turns: 1, chance: 0.1 }, desc: 'Sandy used to live in it. Nobody left in a hurry.' },
+  silk_scroll: { name: 'Spider Silk Scroll', rarity: 'rare', inflict: { type: 'bind', turns: 1, chance: 0.1 }, desc: 'Seven sisters spun it, and they would like it back.' },
+  wind_scroll: { name: 'Yellow Wind Scroll', rarity: 'epic', inflict: { type: 'weak', turns: 2, chance: 0.1 }, desc: 'The wind that had Monkey King weeping for days.' },
+  hoop_scroll: { name: 'Tightening Hoop Scroll', rarity: 'heavenly', inflict: { type: 'stun', turns: 1, chance: 0.05 }, desc: 'Monkey King would rather not talk about it.' },
 };
 // What a weapon with an effect scroll in it does, and what a scroll of either sort may do.
 export const inflictWords = ({ type, turns, chance }) => `${Math.round(chance * 100)}% chance on each hit to leave the target ${STATUS[type].name} for ${turns === 1 ? '1 turn' : `${turns} turns`} (${STATUS[type].desc.toLowerCase().replace('strength and magic', 'Strength and Magic')})`;
