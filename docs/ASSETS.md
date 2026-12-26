@@ -1,6 +1,6 @@
 # Art, story and sound: what the game loads
 
-Add a file in the right place and the game uses it the next time the page loads. No code needs changing, but two kinds of file need a command run after them: see [Art](#art) and [Sound](#sound). Until a file exists, the game uses a simple stand-in picture or sound, so files can arrive in any order.
+Add a file in the right place and the game uses it the next time the page loads. No code needs changing. Until a file exists, the game uses a simple stand-in picture or sound, so files can arrive in any order.
 
 The first battle is **Black Wind Mountain**. The boss is the **Black Wind Demon**, a huge black bear who stole Tripitaka's cassock.
 
@@ -8,7 +8,9 @@ The first battle is **Black Wind Mountain**. The boss is the **Black Wind Demon*
 
 Josh's format in `art/README.md` and `art/manifest.json` is the one the game follows. The game finds every picture through the manifest, so sizes, anchors and style can change there.
 
-**After changing a character, effect, tile, prop, portrait or backdrop, run `python art/source/pack.py`** and commit what it changes in `art/packed/` and `art/packed.json`. The game downloads those few big sheets in place of hundreds of small pictures, and a smaller WebP copy of each portrait and backdrop. `python art/source/export.py` does it by itself. A new picture shows up without it, only slower. A changed one keeps its old look until you run it, and `npm test` fails to remind you. If `art/packed/` clashes in a merge, run it again.
+The game downloads a few big sheets from `art/packed/` in place of hundreds of small pictures, and a smaller WebP copy of each portrait and backdrop. **You don't need to make those.** When a changed picture reaches `main`, GitHub packs it and commits the result a minute or two later (`.github/workflows/pack.yml`). Pull before you carry on.
+
+To see a changed character, effect, tile, prop, portrait or backdrop on your own computer before that, run `python art/source/pack.py`. Until then it keeps its old look there, and `npm test` says so. If `art/packed/` clashes in a merge, take either side: GitHub packs it again.
 
 ### Characters
 
@@ -191,7 +193,7 @@ The player can beat the two seal keepers in either order, so neither one's scene
 
 ## Sound
 
-**After adding or removing music, an effect or an ability sound, run `npm run sounds`** and commit `sound/list.json`. The game only asks for the sounds on that list, so the stand-in keeps playing until you run it, and `npm test` fails to remind you. Voices don't need it.
+The game only asks for the sounds in `sound/list.json`. **You don't need to edit it.** GitHub brings it up to date when a sound reaches `main`. To hear a new sound on your own computer before that, run `npm run sounds`. Voices don't need it.
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 

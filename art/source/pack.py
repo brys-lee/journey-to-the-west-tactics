@@ -4,7 +4,7 @@ Portraits and backdrops are saved again as WebP, which is much smaller.
     python art/source/pack.py
 
 Run it after any picture of a character, an effect, a tile, a prop, a portrait or a backdrop changes. export.py runs it
-by itself.
+by itself, and so does GitHub when a changed picture reaches main (.github/workflows/pack.yml).
 The single pictures stay as they are, and are still the ones to edit. The sheets lose nothing: each frame is cut to the
 part that is drawn, and art/packed.json says where it lies on its sheet and where it belongs in its frame.
 """

@@ -1,5 +1,5 @@
 // Writes sound/list.json, the sounds that have been made, so that the game asks for those and no others.
-// Run it after adding or removing one: npm run sounds
+// GitHub runs it when a sound reaches main (.github/workflows/pack.yml). To run it yourself: npm run sounds
 import { readdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
