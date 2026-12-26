@@ -30,7 +30,7 @@ function want(scene, key, file, size, frame) {
   if (e && e.size.join() === size?.join()) {
     scene.wanted.set(key, { ...e, strip: !!frame });
     const name = `packed-${e.sheet}`;
-    if (!scene.sheets.has(name)) scene.load.image(name, `art/packed/${e.sheet}.png?v=${scene.packed.sheets[e.sheet]}`);
+    if (!scene.sheets.has(name)) scene.load.image(name, `art/packed/${e.sheet}.webp?v=${scene.packed.sheets[e.sheet]}`);
     scene.sheets.add(name);
   } else if (frame) {
     scene.wanted.set(key, { strip: true });
@@ -38,6 +38,12 @@ function want(scene, key, file, size, frame) {
   } else {
     scene.load.image(key, `art/${file}`);
   }
+}
+
+// Where to load a portrait or a backdrop from: the smaller copy that pack.py makes, or the picture itself without one.
+export function painting(scene, file) {
+  const small = scene.packed.paintings?.[file];
+  return small ? `art/${small.to}?v=${small.is}` : `art/${file}`;
 }
 
 function wantAll(scene, manifest) {
@@ -57,7 +63,7 @@ function wantAll(scene, manifest) {
     } else {
       for (const [view, file] of Object.entries(a.views ?? {})) scene.load.image(`art-${id}-${view}`, `art/${file}`);
     }
-    if (a.portrait) scene.load.image(`portrait-${id}`, `art/${a.portrait}`);
+    if (a.portrait) scene.load.image(`portrait-${id}`, painting(scene, a.portrait));
   }
   for (const [id, e] of Object.entries(manifest.effects ?? {})) strip(`effect-${id}`, e.file, e.size);
   for (const [id, e] of Object.entries(manifest.projectiles ?? {})) strip(`bolt-${id}`, e.file, e.size);
@@ -85,12 +91,15 @@ export function preload(scene) {
   scene.load.json('manifest', 'art/manifest.json');
 }
 
-// Sounds arrive while the story opens, so that the game doesn't wait for them.
-export function loadSounds(scene) {
-  for (const m of MUSIC) scene.load.audio(`music-${m}`, `sound/music/${m}.mp3`);
-  for (const s of SFX) scene.load.audio(`sfx-${s}`, `sound/sfx/${s}.mp3`);
+// Sounds arrive once the story has its pictures, so that the game doesn't wait for them. sound/list.json says which have
+// been made, so that the game doesn't ask for the rest.
+export async function loadSounds(scene) {
+  const made = await fetch('sound/list.json').then((r) => r.json()).then((l) => new Set(l), () => null);
+  const want = (key, file) => (!made || made.has(file)) && scene.load.audio(key, `sound/${file}`);
+  for (const m of MUSIC) want(`music-${m}`, `music/${m}.mp3`);
+  for (const s of SFX) want(`sfx-${s}`, `sfx/${s}.mp3`);
   // Abilities can have a sound of their own, used in place of the shared one. Potions borrow an ability's.
-  for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) scene.load.audio(`sfx-ability-${id}`, `sound/sfx/abilities/${id}.mp3`);
+  for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) want(`sfx-ability-${id}`, `sfx/abilities/${id}.mp3`);
   scene.load.start();
 }
 

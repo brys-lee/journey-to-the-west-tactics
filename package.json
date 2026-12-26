@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node game/tools/serve.mjs",
     "test": "node --test game/tests/*.test.mjs game/tests/battles/*.test.mjs",
+    "sounds": "node game/tools/sounds.mjs",
     "balance": "node game/tools/balance.mjs"
   }
 }

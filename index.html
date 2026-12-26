@@ -6,6 +6,7 @@
   <title>Journey to the West Tactics</title>
   <meta name="claude:search" content="A single-player turn-based tactics game played on an isometric hex map in a demon cave. Lead the Monkey King, Tripitaka, Pigsy, the White Dragon Horse and Sandy through a cave of hidden demon camps to its boss. Dark fantasy pixel art, similar to Final Fantasy Tactics or XCOM.">
   <link rel="icon" href="data:,">
+  <link rel="modulepreload" href="game/lib/phaser.esm.min.js">
   <style>html { background: #0b0a10; }</style>
 </head>
 <body>
@@ -61,7 +62,7 @@
       return [...page.querySelectorAll('[id]')].every(({ id }) => document.getElementById(id));
     };
     // Without a connection, what the browser has kept will do.
-    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json', 'art/packed.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
+    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json', 'art/packed.json', 'sound/list.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
     if (!same && performance.getEntriesByType('navigation')[0]?.type !== 'reload') location.reload();
     else {
       await Promise.all(styles.map((href) => new Promise((done) => {

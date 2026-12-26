@@ -3,7 +3,7 @@ import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
-import { preload, prepare, loadSounds, firstFrame, hexArt, picture } from './assets.js';
+import { preload, prepare, firstFrame, hexArt, picture } from './assets.js';
 import { HEXES, CORNERS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
@@ -107,7 +107,6 @@ export class Board extends Phaser.Scene {
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
-    loadSounds(this);
   }
 
   // ---- the dark ----

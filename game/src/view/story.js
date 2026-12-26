@@ -2,7 +2,7 @@
 // What is said and when comes from story/black-wind-mountain.json, and until that is written,
 // from the sample in game/src/story/. See docs/ASSETS.md.
 import { combine, pages, scenesAt } from '../story/script.js';
-import { drawFace } from './assets.js';
+import { drawFace, painting } from './assets.js';
 import { cutOut } from './cutout.js';
 import { el } from './hud.js';
 
@@ -12,12 +12,12 @@ const OWN = 'story/black-wind-mountain.json';
 // cut from Josh's art/previews/burning_temple.png, between the characters.
 const picture = (file) => `game/src/story/${file}`;
 const BACKDROPS = {
-  monastery_fire: picture('monastery_fire.jpg'),
-  mountain: picture('mountain.jpg'),
-  dawn: picture('dawn.jpg'),
-  burning_temple: picture('burning_temple.png'),
+  monastery_fire: picture('monastery_fire.webp'),
+  mountain: picture('mountain.webp'),
+  dawn: picture('dawn.webp'),
+  burning_temple: picture('burning_temple.webp'),
 };
-const PORTRAITS = { guanyin: picture('guanyin.png') };
+const PORTRAITS = { guanyin: picture('guanyin.webp') };
 const LETTER = 18; // milliseconds between letters
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +63,7 @@ export class Story {
     const cast = new Set(Object.values(this.story.scenes).flatMap((s) => s.lines.map((l) => l.who)));
     await Promise.allSettled([...cast].map(async (who) => {
       const { portrait } = this.manifest.units?.[who] ?? {};
-      const src = portrait ? `art/${portrait}` : PORTRAITS[who];
+      const src = portrait ? painting(this.board, portrait) : PORTRAITS[who];
       if (!src) return;
       const img = el('img', { src });
       await img.decode();
@@ -154,7 +154,14 @@ export class Story {
   // The manifest's picture of that name, or the one kept with the sample story.
   backdropFile(name) {
     const art = this.manifest.backdrops?.[name];
-    return art ? `art/${art.file}` : BACKDROPS[name];
+    return art ? painting(this.board, art.file) : BACKDROPS[name];
+  }
+
+  // Fetches the first backdrop at a moment before it is needed. Done when it is here, or can't be had.
+  async fetchBackdrop(moment) {
+    const [name] = scenesAt(this.story, moment);
+    const src = this.backdropFile(this.story.scenes[name]?.backdrop);
+    if (src) await el('img', { src }).decode().catch(() => {});
   }
 
   // Waits for the player: 1 to go on, -1 to go back, or 'skip'. The first press finishes a line still being typed.

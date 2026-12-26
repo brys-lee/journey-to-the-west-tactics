@@ -45,6 +45,7 @@ const NOWHERE = new Set();
 
 export class Battle {
   #beyond; // see beyond, below. Private, so it isn't saved
+  #memory = null; // see remembering()
 
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
@@ -177,8 +178,32 @@ export class Battle {
     return v;
   }
 
+  // Runs some work that only looks at the battle. Until it is done, each unit's abilities and perks are worked out once
+  // and then remembered, because the computer player asks for the same ones thousands of times a turn.
+  remembering(work) {
+    if (this.#memory) return work();
+    this.#memory = new Map();
+    try {
+      return work();
+    } finally {
+      this.#memory = null;
+    }
+  }
+
+  #once(u, name, find) {
+    if (!this.#memory) return find();
+    if (!this.#memory.has(u)) this.#memory.set(u, new Map());
+    const known = this.#memory.get(u);
+    if (!known.has(name)) known.set(name, Object.freeze(find()));
+    return known.get(name);
+  }
+
   // An ability with the hero's skills added to it.
   ability(u, id) {
+    return this.#once(u, `ability ${id}`, () => this.#ability(u, id));
+  }
+
+  #ability(u, id) {
     const a = { ...ABILITIES[id] };
     a.effects ??= a.effect ? [a.effect] : [];
     for (const s of [...this.learned(u), ...this.worn(u)]) {
@@ -192,7 +217,7 @@ export class Battle {
 
   // How much of a perk from skills.js a unit has.
   perk(u, name) {
-    return [...this.learned(u), ...this.worn(u)].reduce((t, s) => t + (s.perks[name] ?? 0), 0);
+    return this.#once(u, `perk ${name}`, () => [...this.learned(u), ...this.worn(u)].reduce((t, s) => t + (s.perks[name] ?? 0), 0));
   }
 
   // Next units to act, soonest first. Faster units come round more often.

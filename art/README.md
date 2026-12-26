@@ -12,7 +12,7 @@ Dark fantasy pixel art for the Black Wind Mountain cave battle. `previews/cave_s
 | `props/` | Taller things that stand on a tile: walls, ledge, pillar, brazier and so on |
 | `items/` | A picture for each item a hero can wear or carry |
 | `finds/` | Potions and scrolls, and two finds the game no longer uses (star iron and merit) |
-| `packed/` | The characters, effects, tiles and props again, joined into a few big sheets for the game to download. Made by `source/pack.py`, never edited by hand |
+| `packed/` | The characters, effects, tiles and props again, joined into a few big sheets for the game to download, and smaller copies of the portraits. Made by `source/pack.py`, never edited by hand |
 | `source/` | The Python code that draws everything |
 
 ## Names and sizes

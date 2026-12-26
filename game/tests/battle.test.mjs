@@ -684,6 +684,23 @@ test('a taunted demon goes for Pigsy instead of an easier target', () => {
   assert.deepEqual(chooseTurn(b).hex, pigsy.pos);
 });
 
+test('what the computer remembers while choosing a turn is forgotten afterwards', () => {
+  const [b, wolf, king] = arena(['wolf_demon', 5, 6], ['monkey_king', 4, 6]);
+  chooseTurn(b);
+  const before = b.perk(king, 'splash');
+  const { range } = b.ability(king, 'staff');
+  king.skills.add(SKILLS.monkey_king.find((s) => s.perks.splash).id);
+  assert.ok(b.perk(king, 'splash') > before);
+  b.remembering(() => {
+    assert.equal(b.ability(king, 'staff'), b.ability(king, 'staff'));
+    assert.throws(() => { b.ability(king, 'staff').range = 9; });
+  });
+  assert.throws(() => b.remembering(() => { throw new Error('stop'); }), /stop/);
+  assert.notEqual(b.ability(king, 'staff'), b.ability(king, 'staff'));
+  assert.equal(b.ability(king, 'staff').range, range);
+  assert.ok(wolf);
+});
+
 test('every item fits a slot, and has something for one class', () => {
   const kinds = new Set(Object.values(SLOTS).map((x) => x.takes));
   const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned).map((u) => u.role));
