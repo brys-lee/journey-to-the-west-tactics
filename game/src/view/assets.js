@@ -22,40 +22,103 @@ const PROPS = {
 };
 const WATER = ['cave_water_1', 'cave_water_2'];
 
-export function preload(scene) {
-  scene.load.json('manifest', 'art/manifest.json');
-  scene.load.image('marker', 'game/src/view/pictures/marker.png');
-  scene.load.once('filecomplete-json-manifest', (_key, _type, manifest) => {
-    for (const [id, a] of Object.entries({ ...manifest.tiles, ...manifest.props })) scene.load.image(`art-${id}`, `art/${a.file}`);
-    for (const id of UNIT_ART) {
-      const a = manifest.units?.[id];
-      if (!a) continue;
-      scene.load.image(`art-${id}`, `art/${a.file}`);
-      for (const [view, file] of Object.entries(a.views ?? {})) scene.load.image(`art-${id}-${view}`, `art/${file}`);
-      if (a.sheet) scene.load.spritesheet(`sheet-${id}`, `art/${a.sheet}`, { frameWidth: a.size[0], frameHeight: a.size[1] });
-      const s = a.sheets;
-      if (s) {
-        const frame = { frameWidth: s.size[0], frameHeight: s.size[1] };
-        for (const [view, file] of Object.entries(s.views)) scene.load.spritesheet(`sheet-${id}-${view}`, `art/${file}`, frame);
-        for (const [move, views] of Object.entries(s.moves)) {
-          for (const [view, file] of Object.entries(views)) scene.load.spritesheet(`sheet-${id}-${move}-${view}`, `art/${file}`, frame);
-        }
+// Pictures come from the big sheets in art/packed/, which art/source/pack.py makes, and art/packed.json says what lies
+// where. One that isn't packed is loaded from its own file. key: the name for the game to use. frame: the size of each
+// frame in a strip, or null for a single picture.
+function want(scene, key, file, size, frame) {
+  const e = scene.packed.files?.[file];
+  if (e && e.size.join() === size?.join()) {
+    scene.wanted.set(key, { ...e, strip: !!frame });
+    const name = `packed-${e.sheet}`;
+    if (!scene.sheets.has(name)) scene.load.image(name, `art/packed/${e.sheet}.png?v=${scene.packed.sheets[e.sheet]}`);
+    scene.sheets.add(name);
+  } else if (frame) {
+    scene.wanted.set(key, { strip: true });
+    scene.load.spritesheet(key, `art/${file}`, { frameWidth: frame[0], frameHeight: frame[1] });
+  } else {
+    scene.load.image(key, `art/${file}`);
+  }
+}
+
+function wantAll(scene, manifest) {
+  const strip = (key, file, size) => want(scene, key, file, size, size);
+  for (const [id, a] of Object.entries({ ...manifest.tiles, ...manifest.props })) want(scene, `art-${id}`, a.file, a.size);
+  for (const id of UNIT_ART) {
+    const a = manifest.units?.[id];
+    if (!a) continue;
+    want(scene, `art-${id}`, a.file, a.size);
+    if (a.sheet) scene.load.spritesheet(`sheet-${id}`, `art/${a.sheet}`, { frameWidth: a.size[0], frameHeight: a.size[1] });
+    const s = a.sheets;
+    if (s) {
+      for (const [view, file] of Object.entries(s.views)) strip(`sheet-${id}-${view}`, file, s.size);
+      for (const [move, views] of Object.entries(s.moves)) {
+        for (const [view, file] of Object.entries(views)) strip(`sheet-${id}-${move}-${view}`, file, s.size);
       }
-      if (a.portrait) scene.load.image(`portrait-${id}`, `art/${a.portrait}`);
+    } else {
+      for (const [view, file] of Object.entries(a.views ?? {})) scene.load.image(`art-${id}-${view}`, `art/${file}`);
     }
-    const strip = (key, e) => scene.load.spritesheet(key, `art/${e.file}`, { frameWidth: e.size[0], frameHeight: e.size[1] });
-    for (const [id, e] of Object.entries(manifest.effects ?? {})) strip(`effect-${id}`, e);
-    for (const [id, e] of Object.entries(manifest.projectiles ?? {})) strip(`bolt-${id}`, e);
-    for (const [id, e] of Object.entries(manifest.statuses ?? {})) {
-      strip(`status-${id}`, e.normal);
-      strip(`status-${id}-boss`, e.boss);
-    }
-  });
+    if (a.portrait) scene.load.image(`portrait-${id}`, `art/${a.portrait}`);
+  }
+  for (const [id, e] of Object.entries(manifest.effects ?? {})) strip(`effect-${id}`, e.file, e.size);
+  for (const [id, e] of Object.entries(manifest.projectiles ?? {})) strip(`bolt-${id}`, e.file, e.size);
+  for (const [id, e] of Object.entries(manifest.statuses ?? {})) {
+    strip(`status-${id}`, e.normal.file, e.normal.size);
+    strip(`status-${id}-boss`, e.boss.file, e.boss.size);
+  }
+}
+
+export function preload(scene) {
+  scene.wanted = new Map();
+  scene.sheets = new Set();
+  scene.packed = {};
+  scene.load.image('marker', 'game/src/view/pictures/marker.png');
+  // The list of what is packed has to be there before the manifest can be worked through.
+  let lists = 2;
+  const ready = () => {
+    if (--lists) return;
+    scene.packed = scene.cache.json.get('packed') ?? {};
+    wantAll(scene, scene.cache.json.get('manifest') ?? {});
+  };
+  for (const name of ['packed', 'manifest']) scene.load.once(`filecomplete-json-${name}`, ready);
+  scene.load.on('loaderror', ({ key }) => { if (key === 'packed') ready(); });
+  scene.load.json('packed', 'art/packed.json');
+  scene.load.json('manifest', 'art/manifest.json');
+}
+
+// Sounds arrive while the story opens, so that the game doesn't wait for them.
+export function loadSounds(scene) {
   for (const m of MUSIC) scene.load.audio(`music-${m}`, `sound/music/${m}.mp3`);
   for (const s of SFX) scene.load.audio(`sfx-${s}`, `sound/sfx/${s}.mp3`);
   // Abilities can have a sound of their own, used in place of the shared one. Potions borrow an ability's.
   for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) scene.load.audio(`sfx-ability-${id}`, `sound/sfx/abilities/${id}.mp3`);
+  scene.load.start();
 }
+
+// Cuts up the big sheets. Single pictures become pictures of their own. Strips stay on their sheet, and scene.strips
+// says where: { texture, frame(n) } by key, whether they were packed or not.
+function unpack(scene) {
+  const { textures } = scene;
+  scene.strips = {};
+  for (const [key, { strip, sheet, size, frames }] of scene.wanted) {
+    const name = sheet ? `packed-${sheet}` : key;
+    if (!textures.exists(name)) continue;
+    const texture = textures.get(name);
+    if (!sheet) {
+      scene.strips[key] = { texture: name, frame: (n) => n };
+    } else if (strip) {
+      frames.forEach(([x, y, w, h, dx, dy], n) => texture.add(`${key}/${n}`, 0, x, y, w, h).setTrim(...size, dx, dy, w, h));
+      scene.strips[key] = { texture: name, frame: (n) => `${key}/${n}` };
+    } else {
+      const [[x, y, w, h, dx, dy]] = frames;
+      const c = Object.assign(document.createElement('canvas'), { width: size[0], height: size[1] });
+      c.getContext('2d').drawImage(texture.getSourceImage(), x, y, w, h, dx, dy, w, h);
+      textures.addCanvas(key, c);
+    }
+  }
+}
+
+// The texture and first frame of a strip, to make a sprite with.
+export const firstFrame = (scene, key) => [scene.strips[key]?.texture, scene.strips[key]?.frame(0)];
 
 // The drawn part of a picture's first frame: where the head starts, and its middle.
 function measure(image, w, h) {
@@ -87,6 +150,8 @@ const SMALLER = 0.88;
 // Also sets up the animations for abilities, things that fly, and statuses.
 export function prepare(scene) {
   const { textures, anims } = scene;
+  unpack(scene);
+  const cut = (key, from, count) => (scene.strips[key] ? Array.from({ length: count }, (_, f) => ({ key: scene.strips[key].texture, frame: scene.strips[key].frame(from + f) })) : []);
   const manifest = scene.cache.json.get('manifest') ?? {};
   scene.kit = {};
   for (const id of UNIT_ART) {
@@ -118,12 +183,12 @@ export function prepare(scene) {
       ...measure(textures.get(key).getSourceImage(), ...size),
     };
     const s = real && !sheet && a.sheets;
-    if (s && Object.keys(s.views).every((v) => textures.exists(`sheet-${id}-${v}`))) {
+    if (s && Object.keys(s.views).every((v) => scene.strips[`sheet-${id}-${v}`])) {
       Object.assign(scene.kit[id], { sheets: s, animated: true });
       const { rows, frames, rates, loops, lands } = manifest.animation;
       scene.kit[id].lands = (row) => ((lands - 1) * 1000) / rates[row];
       const add = (row, view, key, y) => anims.create({
-        key: `${id}-${row}-${view}`, frames: Array.from({ length: frames }, (_, f) => ({ key, frame: y * frames + f })),
+        key: `${id}-${row}-${view}`, frames: cut(key, y * frames, frames),
         frameRate: rates[row], repeat: loops.includes(row) ? -1 : 0,
       });
       for (const view of Object.keys(s.views)) rows.forEach((row, y) => add(row, view, `sheet-${id}-${view}`, y));
@@ -141,7 +206,7 @@ export function prepare(scene) {
   scene.effects = manifest.effects ?? {};
   scene.bolts = manifest.projectiles ?? {};
   scene.statuses = manifest.statuses ?? {};
-  const six = (key, from, rate, repeat, name = key) => anims.create({ key: name, frames: [0, 1, 2, 3, 4, 5].map((f) => ({ key, frame: from + f })), frameRate: rate, repeat });
+  const six = (key, from, rate, repeat, name = key) => anims.create({ key: name, frames: cut(key, from, 6), frameRate: rate, repeat });
   for (const [id, e] of Object.entries(scene.effects)) six(`effect-${id}`, 0, e.rate, 0);
   for (const [id, e] of Object.entries(scene.bolts)) six(`bolt-${id}`, 0, e.rate, -1);
   for (const [id, e] of Object.entries(scene.statuses)) {

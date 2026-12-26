@@ -52,40 +52,51 @@ export function trace(g, h, x, y) {
   g.closePath();
 }
 
+// Where the rock of one hex is put together. Made on first use, because the tests have no page to draw on.
+let rock;
+
 // Paints one hex column on a canvas, with the centre of its top at (x, y).
 export function paint(g, h, art, x, y) {
   const wet = MAP[h.r][h.c] === '~';
   const wall = MAP[h.r][h.c] === '#';
   // A chasm is the dark, with the rock of the hexes behind falling away into it.
   if (gone(h)) return;
-  {
-    const drops = faces(h);
-    for (let dx = -32; dx < 32; dx++) {
-      const depth = drops[dx < -16 ? 0 : dx < 16 ? 1 : 2];
-      // Light from the upper left: the left face is brightest and the right face darkest.
-      const face = dx < -16 ? [52, 48, 72] : dx < 16 ? [40, 37, 57] : [27, 25, 40];
-      const top = Math.round(y + edge(dx + 0.5));
-      if (wet) {
-        // Where the stream drops a level or more, it falls.
-        const streak = (dx * 11 + h.c * 7) % 13;
-        for (let d = 5; d < depth; d++) {
-          const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
-          const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
-          g.fillStyle = `rgb(${(foam ? [255, 196, 84] : [196, 66 + (streak & 3) * 12, 22]).map((v) => Math.round(Math.max(5, v * fade))).join()})`;
-          g.fillRect(x + dx, top + d, 1, 1);
-        }
-        continue;
-      }
-      for (let d = 0; d < depth; d++) {
-        const seam = d % LEVEL === 0 ? -12 : 0;
-        const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
-        const chip = grain >= 0 && grain < 2 ? -9 : (dx * 3 + d * 5 + h.c) % 31 === 0 ? 7 : 0;
+  rock ??= Object.assign(document.createElement('canvas'), { width: 64 }).getContext('2d', { willReadFrequently: true });
+  const drops = faces(h);
+  const tall = DOWN + Math.max(1, ...drops);
+  const pixels = rock.createImageData(64, tall);
+  const dot = (dx, dy, colour) => {
+    const i = (dy * 64 + dx + 32) * 4;
+    colour.forEach((v, n) => { pixels.data[i + n] = v; });
+    pixels.data[i + 3] = 255;
+  };
+  for (let dx = -32; dx < 32; dx++) {
+    const depth = drops[dx < -16 ? 0 : dx < 16 ? 1 : 2];
+    // Light from the upper left: the left face is brightest and the right face darkest.
+    const face = dx < -16 ? [52, 48, 72] : dx < 16 ? [40, 37, 57] : [27, 25, 40];
+    const top = Math.round(edge(dx + 0.5));
+    if (wet) {
+      // Where the stream drops a level or more, it falls.
+      const streak = (dx * 11 + h.c * 7) % 13;
+      for (let d = 5; d < depth; d++) {
         const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
-        g.fillStyle = `rgb(${face.map((v) => Math.round(Math.max(5, (v + seam + chip) * fade))).join()})`;
-        g.fillRect(x + dx, top + d, 1, 1);
+        const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
+        dot(dx, top + d, (foam ? [255, 196, 84] : [196, 66 + (streak & 3) * 12, 22]).map((v) => Math.round(Math.max(5, v * fade))));
       }
+      continue;
+    }
+    for (let d = 0; d < depth; d++) {
+      const seam = d % LEVEL === 0 ? -12 : 0;
+      const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
+      const chip = grain >= 0 && grain < 2 ? -9 : (dx * 3 + d * 5 + h.c) % 31 === 0 ? 7 : 0;
+      const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
+      dot(dx, top + d, face.map((v) => Math.round(Math.max(5, (v + seam + chip) * fade))));
     }
   }
+  // Drawn in one go, because setting the pixels one at a time held up the start of the game.
+  rock.canvas.height = tall;
+  rock.putImageData(pixels, 0, 0);
+  g.drawImage(rock.canvas, x - 32, y);
   // The floor art is 64 x 32 on top, so it is stretched to 40 tall, one row of pixels at a time.
   const [ax, ay] = art.anchor;
   const sunk = wet ? 5 : 0;

@@ -8,6 +8,8 @@ The first battle is **Black Wind Mountain**. The boss is the **Black Wind Demon*
 
 Josh's format in `art/README.md` and `art/manifest.json` is the one the game follows. The game finds every picture through the manifest, so sizes, anchors and style can change there.
 
+**After changing a character, effect, tile or prop, run `python art/source/pack.py`** and commit what it changes in `art/packed/` and `art/packed.json`. The game downloads those few big sheets in place of hundreds of small pictures. `python art/source/export.py` does it by itself. A new picture shows up without it, only slower. A changed one keeps its old look until you run it, and `npm test` fails to remind you. If `art/packed/` clashes in a merge, run it again.
+
 ### Characters
 
 Add each one under `units` in the manifest, with these names. The game uses the four pictures under `views` (`down_left`, `down_right`, `up_left`, `up_right`), and turns each character the way they walk or strike.

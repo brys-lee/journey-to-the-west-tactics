@@ -41,7 +41,11 @@ function tally(events) {
 // What the party has gained in the fight so far, for the panel at its end. heroes: experience, by uid, and where each started.
 const noSpoils = () => ({ gold: 0, finds: [], heroes: {} });
 
+const NOWHERE = new Set();
+
 export class Battle {
+  #beyond; // see beyond, below. Private, so it isn't saved
+
   constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
     this.place = place;
     this.dice = seed >>> 0;
@@ -114,6 +118,16 @@ export class Battle {
   }
   walkable(h) {
     return !!this.ground(h).walk && !this.barrier.has(key(h));
+  }
+  // Every hex shut in with the boss while the wall of black wind stands.
+  get beyond() {
+    if (!this.barrier.size) return NOWHERE;
+    this.#beyond ??= new Set(this.stepsTo(this.place.camps.filter((c) => c.boss).flatMap((c) => c.units.map(([, pos]) => pos))).keys());
+    return this.#beyond;
+  }
+  // Whether the wall stands between two hexes. Nothing gets past it, not even by leaping.
+  walled(a, b) {
+    return this.beyond.has(key(a)) !== this.beyond.has(key(b));
   }
   // What stopping on this hex costs anyone, such as in lava.
   burn(h) {
@@ -318,6 +332,7 @@ export class Battle {
     if (at === u) at = same(from, hex) ? u : undefined;
     if (!at && same(from, hex)) at = u;
     if (a.target === 'hex') {
+      if (this.walkable(hex) && this.walled(from, hex)) return 'The black wind is in the way';
       return !at && !this.waitingAt(hex) && this.walkable(hex) ? null : 'Needs an empty hex';
     }
     if (!at) return 'Nobody there';
@@ -739,7 +754,7 @@ export class Battle {
     for (const u of party.filter((x) => x !== lead)) {
       const { hex } = near.find((x) => !taken.has(key(x.hex)));
       taken.add(key(hex));
-      walks.push({ u, path: [u.pos, ...(this.route(u.pos, hex) ?? [])] });
+      walks.push({ u, path: [u.pos, ...(this.route(u.pos, hex) ?? [hex])] });
       u.pos = { ...hex };
     }
     const events = [
@@ -880,6 +895,8 @@ export class Battle {
         continue;
       }
       if (u.hp > 0) break;
+      // Its death ended the fight, so there is no next turn to take.
+      if (this.exploring) return [...events, ...this.nextTurn()];
     }
     return events;
   }
@@ -918,7 +935,7 @@ export class Battle {
     const out = [];
     this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
       const h = { c, r };
-      if (distance(h, target.pos) <= reach && this.walkable(h) && !this.unitAt(h) && !this.waitingAt(h)) out.push(h);
+      if (distance(h, target.pos) <= reach && this.walkable(h) && !this.walled(target.pos, h) && !this.unitAt(h) && !this.waitingAt(h)) out.push(h);
     }));
     return out;
   }
@@ -1082,7 +1099,7 @@ export class Battle {
     const seen = new Set([key(pos)]);
     while (queue.length) {
       const h = queue.shift();
-      if (this.walkable(h) && !this.unitAt(h) && !this.burn(h)) return h;
+      if (this.walkable(h) && !this.walled(pos, h) && !this.unitAt(h) && !this.burn(h)) return h;
       for (const n of neighbours(h)) {
         if (this.place.map[n.r]?.[n.c] && !seen.has(key(n))) {
           seen.add(key(n));

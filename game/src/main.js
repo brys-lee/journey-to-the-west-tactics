@@ -143,6 +143,7 @@ class Game {
         await this.play(this.battle.start());
       }
       await this.loop();
+      await this.unpaused();
       forget();
       this.sound.music(this.battle.result);
       await this.story.at(this.battle.result);
@@ -591,12 +592,19 @@ class Game {
 
   // ---- playing events back ----
 
+  // Waits while the player has a page open, so that nothing happens behind it.
+  async unpaused() {
+    for (let page; (page = document.querySelector('#panel[open], #party[open], #encyclopedia[open], #settings[open]'));) {
+      await new Promise((done) => page.addEventListener('close', done, { once: true }));
+    }
+  }
+
   async play(events) {
     const { board, battle, sound, hud } = this;
     const piece = (uid) => board.pieces.get(uid);
     const risen = []; // heroes who have reached a new level
     for (const e of events) {
-      await this.settings.closed;
+      await this.unpaused();
       const p = piece(e.uid);
       const u = e.uid && battle.unit(e.uid);
       if (e.t === 'turn') {

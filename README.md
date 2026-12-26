@@ -22,7 +22,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. There is nothing else to ins
 
 Add `?seed=3` to the address to get the same critical hits every time, which helps when checking a change.
 
-`npm test` checks the battle rules. `npm run balance` plays 300 battles by computer and prints how often the heroes win.
+`npm test` checks the battle rules, and that the packed pictures in `art/packed/` are up to date. `npm run balance` plays 300 battles by computer and prints how often the heroes win.
 
 ## Where the code is
 

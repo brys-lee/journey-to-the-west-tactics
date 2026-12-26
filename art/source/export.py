@@ -17,6 +17,7 @@ import animate
 import cast
 import effects
 import items
+import pack
 from tiles import PROPS, TILES
 
 ART = Path(__file__).resolve().parent.parent
@@ -187,6 +188,7 @@ def main():
     all_effects(manifest)
     item_pictures(manifest)
     write_manifest(manifest)
+    pack.main()
     save(sample_scene(**pictures), "previews/cave_scene.png")
 
 

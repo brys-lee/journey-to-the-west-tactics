@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node game/tools/serve.mjs",
-    "test": "node --test game/tests/*.test.mjs",
+    "test": "node --test game/tests/*.test.mjs game/tests/battles/*.test.mjs",
     "balance": "node game/tools/balance.mjs"
   }
 }
