@@ -39,7 +39,12 @@ function worth(battle, u, id, hex, from) {
   return a.potion ? total * 0.7 : total;
 }
 
+// Nothing changes while it thinks, so the battle remembers what each unit's abilities come to.
 export function chooseTurn(battle) {
+  return battle.remembering(() => think(battle));
+}
+
+function think(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
