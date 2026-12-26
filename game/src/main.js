@@ -4,6 +4,7 @@ import { chooseTurn } from './rules/ai.js';
 import { ABILITIES, BARRIER, BASICS, CAMPS, CONSUMABLES, EVERYWHERE, FAVOUR, GROUND, LOOT, SCROLLS, SCROLL_CHANCE, STATUS, suits } from './rules/data.js';
 import { ITEMS } from './rules/gear.js';
 import { key, same, distance } from './rules/hex.js';
+import { loadSounds } from './view/assets.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
@@ -116,6 +117,8 @@ class Game {
   async run() {
     await this.story.load();
     const old = saved();
+    // The first scene's backdrop goes ahead of the sounds, which are many. A saved game doesn't open with a scene.
+    (old ? Promise.resolve() : this.story.fetchBackdrop('opening')).then(() => loadSounds(this.board));
     let back = old && await this.hud.showSaved(old) ? old.battle : null;
     if (!back) {
       await this.story.at('opening');

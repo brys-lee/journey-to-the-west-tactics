@@ -1,10 +1,12 @@
 """Pack the moving pictures into a few big sheets, so that the game downloads a handful of files and not hundreds.
+Portraits and backdrops are saved again as WebP, which is much smaller.
 
     python art/source/pack.py
 
-Run it after any picture of a character, an effect, a tile or a prop changes. export.py runs it by itself.
-The single pictures stay as they are, and are still the ones to edit. Nothing is lost: each frame is cut to the part
-that is drawn, and art/packed.json says where it lies on its sheet and where it belongs in its frame.
+Run it after any picture of a character, an effect, a tile, a prop, a portrait or a backdrop changes. export.py runs it
+by itself.
+The single pictures stay as they are, and are still the ones to edit. The sheets lose nothing: each frame is cut to the
+part that is drawn, and art/packed.json says where it lies on its sheet and where it belongs in its frame.
 """
 import hashlib
 import json
@@ -16,6 +18,7 @@ from PIL import Image
 ART = Path(__file__).resolve().parent.parent
 WIDTH = 2048  # every phone can draw sheets this size
 GAP = 1  # clear pixels between frames, so that none shows the edge of the next
+BACKDROP = 90  # the WebP quality of backdrops, which are big paintings
 
 
 def digest(path):
@@ -53,16 +56,30 @@ def frames(file, size):
 
 
 def save_small(im, path):
-    """With a palette when that loses nothing, which is much smaller."""
+    """Exactly as drawn, except that clear pixels lose the colour nobody sees."""
     pixels = np.asarray(im).copy()
     pixels[pixels[..., 3] == 0] = 0
-    colours, which = np.unique(pixels.reshape(-1, 4), axis=0, return_inverse=True)
-    im = Image.fromarray(pixels, "RGBA")
-    if len(colours) <= 256:
-        im = Image.fromarray(which.reshape(pixels.shape[:2]).astype(np.uint8), "P")
-        im.putpalette(colours[:, :3].tobytes())
-        im.info["transparency"] = colours[:, 3].tobytes()
-    im.save(path, optimize=True)
+    Image.fromarray(pixels, "RGBA").save(path, lossless=True, quality=100, method=4, exact=True)
+
+
+def paintings(manifest):
+    """Portraits and backdrops, each saved again on its own: { file: where the smaller copy is }.
+
+    Portraits lose nothing. The game finds their plain background by its exact colour (see game/src/view/cutout.js), and
+    the noise that stronger compression adds would leave specks of it around the hair.
+    """
+    portraits = [a["portrait"] for a in manifest.get("units", {}).values() if a.get("portrait")]
+    files = portraits + [b["file"] for b in manifest.get("backdrops", {}).values()]
+    out = {}
+    for file in dict.fromkeys(files):
+        to = f"packed/{Path(file).with_suffix('').as_posix().replace('/', '-')}.webp"
+        im = Image.open(ART / file)
+        clear = "A" in im.getbands() or "transparency" in im.info
+        how = {"lossless": True, "quality": 100, "method": 4} if file in portraits else {"quality": BACKDROP, "method": 6}
+        im.convert("RGBA" if clear else "RGB").save(ART / to, **how)
+        out[file] = {"from": digest(ART / file), "to": to, "is": digest(ART / to)}
+    print(f"paintings: {len(out)} files, {sum((ART / e['to']).stat().st_size for e in out.values()) // 1024} KB")
+    return out
 
 
 def pack(name, files):
@@ -85,7 +102,7 @@ def pack(name, files):
     sheet = Image.new("RGBA", (WIDTH, y + tall))
     for look, spot in at.items():
         sheet.paste(places[look], spot)
-    path = ART / "packed" / f"{name}.png"
+    path = ART / "packed" / f"{name}.webp"
     save_small(sheet, path)
     print(f"{name}: {len(files)} files, {sheet.width} x {sheet.height}, {path.stat().st_size // 1024} KB")
     return {file: {"from": digest(ART / file), "sheet": name, "size": list(files[file]),
@@ -96,14 +113,15 @@ def main():
     manifest = json.loads((ART / "manifest.json").read_text())
     folder = ART / "packed"
     folder.mkdir(exist_ok=True)
-    for old in folder.glob("*.png"):
+    for old in folder.iterdir():
         old.unlink()
     files = {}
     for name, some in wanted(manifest).items():
         files.update(pack(name, some))
-    sheets = {p.stem: digest(p) for p in sorted(folder.glob("*.png"))}
-    lines = ",\n".join(f"  {json.dumps(f)}: {json.dumps(e, separators=(',', ':'))}" for f, e in files.items())
-    (ART / "packed.json").write_text(f'{{"sheets": {json.dumps(sheets)},\n"files": {{\n{lines}\n}}}}\n')
+    sheets = {p.stem: digest(p) for p in sorted(folder.glob("*.webp"))}
+    lines = lambda some: ",\n".join(f"  {json.dumps(f)}: {json.dumps(e, separators=(',', ':'))}" for f, e in some.items())
+    (ART / "packed.json").write_text(
+        f'{{"sheets": {json.dumps(sheets)},\n"paintings": {{\n{lines(paintings(manifest))}\n}},\n"files": {{\n{lines(files)}\n}}}}\n')
 
 
 if __name__ == "__main__":

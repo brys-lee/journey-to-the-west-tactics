@@ -1,4 +1,16 @@
-{"sheets": {"black_wind_demon": "5536a8d30042", "effects": "d917d0ee96ec", "grey_wolf_taoist": "8ede1b2ca341", "monkey_king": "19c2e43536e9", "pigsy": "e5e232183abc", "sandy": "104bcc06c030", "scene": "5a429f67bec3", "snake_demon": "dc1c2d599047", "tripitaka": "463056fc3917", "white_dragon_horse": "f06f69e6653a", "white_snake_scholar": "9af78cd88405", "wolf_demon": "5644403a3bc1"},
+{"sheets": {"black_wind_demon": "4ecb19b4b50c", "effects": "ee99904b8162", "grey_wolf_taoist": "5fcef09fdef4", "monkey_king": "bf4e00f00fda", "pigsy": "bcffdf8877d5", "sandy": "dc2ecba593f9", "scene": "1e28a0fdcff0", "snake_demon": "99bb650f4d6d", "tripitaka": "7d559af67a84", "white_dragon_horse": "78a386ecc120", "white_snake_scholar": "680331d0e3b8", "wolf_demon": "07c1fbe101ed"},
+"paintings": {
+  "portraits/monkey_king.png": {"from":"baef4fc5d395","to":"packed/portraits-monkey_king.webp","is":"80e3c4cb61a1"},
+  "portraits/tripitaka.png": {"from":"511a712c7fb1","to":"packed/portraits-tripitaka.webp","is":"98ea39cc66ca"},
+  "portraits/pigsy.png": {"from":"80c4b493cb44","to":"packed/portraits-pigsy.webp","is":"4f0368a5ceb4"},
+  "portraits/white_dragon_horse.png": {"from":"3bafdd300a38","to":"packed/portraits-white_dragon_horse.webp","is":"5b61d140fd89"},
+  "portraits/sandy.png": {"from":"f43e560ee633","to":"packed/portraits-sandy.webp","is":"9857a9d0d579"},
+  "portraits/wolf_demon.png": {"from":"6b06329bf9a5","to":"packed/portraits-wolf_demon.webp","is":"e40c3b6c044f"},
+  "portraits/snake_demon.png": {"from":"039a17b49dae","to":"packed/portraits-snake_demon.webp","is":"119ec1f6bb95"},
+  "portraits/grey_wolf_taoist.png": {"from":"bae27eb38894","to":"packed/portraits-grey_wolf_taoist.webp","is":"014ba6958594"},
+  "portraits/white_snake_scholar.png": {"from":"b3cdcdc500b1","to":"packed/portraits-white_snake_scholar.webp","is":"e40a9fd78a0d"},
+  "portraits/black_wind_demon.png": {"from":"ef32d511ff9c","to":"packed/portraits-black_wind_demon.webp","is":"7d0ddfef564c"}
+},
 "files": {
   "tiles/cave_floor_1.png": {"from":"1121d7def5fd","sheet":"scene","size":[64,96],"frames":[[1047,0,64,48,0,48]]},
   "tiles/cave_floor_2.png": {"from":"85cd0bde8c9f","sheet":"scene","size":[64,96],"frames":[[1112,0,64,48,0,48]]},
