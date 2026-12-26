@@ -61,7 +61,7 @@
       return [...page.querySelectorAll('[id]')].every(({ id }) => document.getElementById(id));
     };
     // Without a connection, what the browser has kept will do.
-    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
+    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json', 'art/packed.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
     if (!same && performance.getEntriesByType('navigation')[0]?.type !== 'reload') location.reload();
     else {
       await Promise.all(styles.map((href) => new Promise((done) => {

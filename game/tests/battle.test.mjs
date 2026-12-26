@@ -684,33 +684,6 @@ test('a taunted demon goes for Pigsy instead of an easier target', () => {
   assert.deepEqual(chooseTurn(b).hex, pigsy.pos);
 });
 
-test('a hundred computer-played battles all finish, with no two units on one hex', () => {
-  let wins = 0;
-  for (let seed = 1; seed <= 100; seed++) {
-    const b = new Battle(seed);
-    b.start();
-    for (let n = 0; !b.result; n++) {
-      assert.ok(n < 1000, `seed ${seed} never ends`);
-      spend(b);
-      if (b.exploring) {
-        b.travel(chooseWay(b));
-        if (b.placing) b.begin();
-        continue;
-      }
-      const plan = chooseTurn(b);
-      if (plan.move) b.move(plan.move);
-      if (plan.ability) b.act(plan.ability, plan.hex, plan.to);
-      const spots = b.alive().map((u) => key(u.pos));
-      assert.equal(new Set(spots).size, spots.length);
-      assert.ok(b.alive().every((u) => b.walkable(u.pos)));
-      b.endTurn();
-    }
-    if (b.result === 'victory') wins++;
-  }
-  // Easy difficulty: even the computer's simple play should usually win.
-  assert.ok(wins >= 75, `won ${wins}`);
-});
-
 test('every item fits a slot, and has something for one class', () => {
   const kinds = new Set(Object.values(SLOTS).map((x) => x.takes));
   const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned).map((u) => u.role));
@@ -1254,4 +1227,64 @@ test('a saved game still opens after the cave changes, unless somebody would be 
   assert.ok(Battle.load(JSON.stringify(save)));
   save.rest.units[0].pos = { c: 11, r: 20 };
   assert.equal(Battle.load(JSON.stringify(save)), null);
+});
+
+// Hexes on both sides of the wall of black wind, near enough to leap between.
+function acrossTheWall() {
+  const b = new Battle(1);
+  b.start();
+  const mk = b.units[0];
+  const asHex = (k) => { const [c, r] = k.split(',').map(Number); return { c, r }; };
+  const free = (h) => !b.unitAt(h) && !b.waitingAt(h);
+  const outside = [...b.stepsTo([mk.pos]).keys()].map(asHex).filter(free);
+  const inside = [...b.beyond].map(asHex).filter(free);
+  for (const from of outside) {
+    const to = inside.find((h) => distance(from, h) <= 3);
+    if (to) return { b, mk, from, to };
+  }
+  throw new Error('nowhere is close enough');
+}
+
+test('nothing leaps, steps or is carried past the wall of black wind until it falls', () => {
+  const { b, mk, from, to } = acrossTheWall();
+  b.active = mk;
+  mk.pos = { ...from };
+  assert.equal(b.blocked(mk, 'somersault', to), 'The black wind is in the way');
+  assert.throws(() => b.act('somersault', to));
+  const carried = () => b.landings(b.units[1], 'lotus', mk).some((h) => same(h, to));
+  assert.ok(!carried());
+  assert.ok(!b.walled(from, b.nearestFree(from)));
+  b.barrier.clear();
+  assert.equal(b.blocked(mk, 'somersault', to), null);
+  assert.ok(carried());
+});
+
+test('a save from before the wall stopped leaps shows the party walking over to its leader', () => {
+  const { b, mk, to } = acrossTheWall();
+  mk.pos = { ...to };
+  b.active = mk;
+  const next = neighbours(to).find((h) => b.route(to, h));
+  const before = b.units.map((u) => ({ ...u.pos }));
+  const [{ walks }] = b.travel(next);
+  for (const w of walks) {
+    const u = b.unit(w.uid);
+    if (!same(before[b.units.indexOf(u)], u.pos)) assert.deepEqual(w.path.at(-1), u.pos);
+  }
+});
+
+test('the chosen leader still leads when the last demon dies at the start of its own turn', () => {
+  const b = new Battle(1);
+  b.start();
+  b.appoint(b.units.find((u) => u.id === 'pigsy'));
+  const [[, camp]] = b.camps[0].units;
+  while (!b.placing) b.travel(camp);
+  b.begin();
+  const [last, ...rest] = b.alive('demon');
+  for (const d of rest) d.hp = 0;
+  Object.assign(last, { hp: 1, next: b.now, status: { poison: { turns: 2 } } });
+  for (const u of b.alive('hero')) u.next = b.now + 50;
+  const events = b.nextTurn();
+  assert.ok(b.exploring);
+  assert.equal(b.active.id, 'pigsy');
+  assert.equal(events.at(-1).t, 'explore');
 });

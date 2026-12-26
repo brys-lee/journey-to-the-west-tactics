@@ -3,8 +3,8 @@ import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
 import { BARRIER, CAMPS, SEE } from '../rules/data.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
-import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES } from './terrain.js';
+import { preload, prepare, loadSounds, firstFrame, hexArt, picture } from './assets.js';
+import { HEXES, CORNERS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
 
@@ -14,6 +14,13 @@ const LEFT = Math.min(...SPOTS.map((p) => p.x)) - 32;
 const RIGHT = Math.max(...SPOTS.map((p) => p.x)) + 32;
 const TOP = Math.min(...SPOTS.map((p) => p.y)) - DOWN;
 const BOTTOM = Math.max(...HEXES.map((h) => DOWN * rows(h))) + DOWN + SKIRT;
+const EVERY = new Set(HEXES.map(key));
+
+// The box that a whole hex column can be drawn in, on the picture of the ground: left, top, right and bottom.
+const span = (h) => {
+  const { x, y } = centre(h);
+  return [x - LEFT - 34, y - TOP - DOWN - 2, x - LEFT + 34, y - TOP + DOWN + LEVEL * heightOf(h) + SKIRT + 8];
+};
 
 // How much of the cave is on screen at once, in art pixels. The camera moves to show the rest.
 const VIEW = { width: 1150, height: 600 };
@@ -100,6 +107,7 @@ export class Board extends Phaser.Scene {
     this.fit();
     this.scale.on('resize', () => this.fit());
     this.onReady(this);
+    loadSounds(this);
   }
 
   // ---- the dark ----
@@ -109,19 +117,32 @@ export class Board extends Phaser.Scene {
     const fresh = HEXES.filter((h) => !this.known.has(key(h)) && distance(h, hex) <= SEE);
     if (!fresh.length) return;
     for (const h of fresh) this.known.add(key(h));
-    this.shade();
+    this.shade(fresh);
   }
 
-  // Draws only what has been explored, dimmer along the edge of the dark.
-  shade() {
+  // Draws only what has been explored, dimmer along the edge of the dark. fresh: the hexes that have just been lit, when
+  // nothing else has changed, so that only the part of the cave around them is drawn again.
+  shade(fresh) {
     const { known } = this;
-    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && HEXES.some((x) => x.c === n.c && x.r === n.r));
+    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && EVERY.has(key(n)));
     const rim = new Set(HEXES.filter((h) => known.has(key(h)) && edge(h)).map(key));
     const m = this.mask.getContext('2d');
-    m.clearRect(0, 0, this.mask.width, this.mask.height);
+    const g = this.lit.getContext('2d');
+    // A hex next to a new one can stop being the edge, so those change as well.
+    const spans = (fresh ? fresh.flatMap((h) => [h, ...neighbours(h).filter((n) => EVERY.has(key(n)))]) : HEXES).map(span);
+    const [left, top, right, bottom] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...spans.map((s) => s[i])));
+    for (const c of [m, g]) {
+      c.save();
+      c.beginPath();
+      c.rect(left, top, right - left, bottom - top);
+      c.clip();
+    }
+    m.clearRect(left, top, right - left, bottom - top);
     m.lineWidth = 1.5;
     // Back to front, so that near hexes cover far ones just as the ground does.
     for (const h of HEXES) {
+      const s = span(h);
+      if (s[0] >= right || s[2] <= left || s[1] >= bottom || s[3] <= top) continue;
       const { x, y } = centre(h);
       trace(m, h, x - LEFT, y - TOP);
       const seen = known.has(key(h));
@@ -136,11 +157,13 @@ export class Board extends Phaser.Scene {
       m.fill();
       if (!rim.has(key(h))) m.stroke();
     }
-    const g = this.lit.getContext('2d');
     g.globalCompositeOperation = 'copy';
-    g.drawImage(this.ground, 0, 0);
+    const box = [left, top, right - left, bottom - top];
+    g.drawImage(this.ground, ...box, ...box);
     g.globalCompositeOperation = 'destination-in';
-    g.drawImage(this.mask, 0, 0);
+    g.drawImage(this.mask, ...box, ...box);
+    m.restore();
+    g.restore();
     this.lit.refresh();
     for (const { hex, at, solid } of this.standing) {
       at.setVisible(known.has(key(hex)));
@@ -475,7 +498,7 @@ export class Board extends Phaser.Scene {
       if (p.auras.has(s)) continue;
       const e = this.statuses[s][p.u.boss ? 'boss' : 'normal'];
       const name = `status-${s}${p.u.boss ? '-boss' : ''}`;
-      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, name).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
+      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, ...firstFrame(this, name)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
       p.box.addAt(pair[0], 1);
       p.box.addAt(pair[1], p.box.getIndex(p.sprite) + 1);
       p.auras.set(s, pair);
@@ -617,7 +640,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     const e = this.effects[id];
     if (e) {
-      const s = this.add.sprite(x, y, `effect-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
+      const s = this.add.sprite(x, y, ...firstFrame(this, `effect-${id}`)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
       s.anims.timeScale = pace;
       s.play(`effect-${id}`).once('animationcomplete', () => s.destroy());
       return;
@@ -695,7 +718,7 @@ export class Board extends Phaser.Scene {
     const a = centre(from);
     const b = centre(to);
     const e = this.bolts[id];
-    const m = e ? this.add.sprite(a.x, a.y - 30, `bolt-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
+    const m = e ? this.add.sprite(a.x, a.y - 30, ...firstFrame(this, `bolt-${id}`)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
       .setRotation(Math.atan2(b.y + 4 - a.y, b.x - a.x)).setDepth(4500).play(`bolt-${id}`) : this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
     await this.tween(m, { x: b.x, y: b.y - 26, duration: 80 + distance(from, to) * 45 });
     m.destroy();
