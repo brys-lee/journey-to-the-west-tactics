@@ -2684,6 +2684,41 @@
         48
       ]
     },
+    "sting_scroll": {
+      "file": "finds/sting_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "sands_scroll": {
+      "file": "finds/sands_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "silk_scroll": {
+      "file": "finds/silk_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "wind_scroll": {
+      "file": "finds/wind_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "hoop_scroll": {
+      "file": "finds/hoop_scroll.png",
+      "size": [
+        48,
+        48
+      ]
+    },
     "golden_elixir": {
       "file": "finds/golden_elixir.png",
       "size": [

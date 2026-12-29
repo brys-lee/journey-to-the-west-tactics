@@ -1698,6 +1698,66 @@ def bone_scroll(s):
     cursed(s, GO, 5, PALE)
 
 
+def effect_scroll(s, paper, cord, rod, grade):
+    """A pale scroll like the plain ones, but with room for a sign of what it does."""
+    s.blob([(12, 10), (36, 10), (36, 38), (12, 38)], paper, 3, smooth=False, bias=1)
+    m = s.last
+    for x in (14, 33):
+        s.stroke([(x, 10), (x, 38)], cord, 3, clip=m)
+    for y in (9, 39):
+        s.bar(9, y, 39, y, 3.6, cord)
+        for x in (6, 42):
+            s.bar(x, y, x + (1 if x < 24 else -1), y, 2.4 + .2 * grade, rod, bias=1)
+
+
+@find
+def sting_scroll(s):
+    effect_scroll(s, CRM, LEAF, WOOD, 1)
+    s.limb([(19, 33, 2.6), (26, 32, 2.4), (30, 27, 2.1), (28, 21, 1.8), (22, 19, 1.5)], LEAF, bias=1)  # a scorpion's tail
+    s.limb([(22, 19, 1.6), (18, 23, .6)], BLOOD, bias=1)
+    s.px([(17, 27), (17, 28)], LEAF, 4, glow=True)
+
+
+@find
+def sands_scroll(s):
+    effect_scroll(s, CRM, STRAW, COPPER, 2)
+    s.blob([(18, 15), (30, 15), (25, 24), (30, 33), (18, 33), (23, 24)], SKY, 4, smooth=False)  # an hourglass
+    s.blob([(20, 32), (28, 32), (24, 27)], STRAW, 3, smooth=False, bias=1)
+    for y in (15, 33):
+        s.bar(17, y, 31, y, 1.4, WOOD, bias=1)
+
+
+@find
+def silk_scroll(s):
+    effect_scroll(s, NIGHT, PALE, AR, 3)
+    for a in range(0, 180, 45):  # a web
+        c, d = 8 * math.cos(math.radians(a)), 10 * math.sin(math.radians(a))
+        s.stroke([(24 - c, 24 - d), (24 + c, 24 + d)], PALE, 4)
+    for k in (.45, .9):
+        ring = [(24 + 8 * k * math.cos(math.radians(a)), 24 + 10 * k * math.sin(math.radians(a))) for a in range(0, 361, 45)]
+        s.stroke(ring, PALE, 3)
+    s.ell(24, 24, 2.2, 2.2, BLOOD, bias=1)
+
+
+@find
+def wind_scroll(s):
+    effect_scroll(s, PALE, SAF, PLUM, 4)
+    for y, x in ((20, 28), (27, 30), (34, 26)):  # three gusts, each with a curl at the end
+        s.stroke([(17, y), (x, y)], SAF, 1)
+        s.stroke([(x, y), (x + 1, y - 2)], SAF, 1)
+        s.stroke([(x + 1, y - 3), (x - 1, y - 4)], SAF, 1)
+        s.stroke([(x - 3, y - 3), (x - 3, y - 2)], SAF, 1)
+
+
+@find
+def hoop_scroll(s):
+    effect_scroll(s, STRAW, RD, GO, 5)
+    s.hoop(24, 25, 7, 5, 1.6, GO, bias=1)  # the hoop on Monkey King's head
+    for x, y in ((17, 17), (24, 14), (31, 17)):
+        s.px([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], RD, 3, glow=True)
+        s.px([(x, y)], GOLD_GLOW, 2, glow=True)
+
+
 # ---- one-use treasures ------------------------------------------------------------------------------
 @find
 def golden_elixir(s):

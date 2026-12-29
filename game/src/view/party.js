@@ -1,6 +1,6 @@
 // The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
 // Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, HEROES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, HEROES, SCROLLS, STATUS, scrollWords, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
@@ -253,9 +253,9 @@ export class Party {
     const weapon = ITEMS[u.gear.weapon];
     const stat = weapon.base.stats.str ? 'Strength' : 'Magic';
     const scrolls = Object.entries(SCROLLS).filter(([id]) => battle.pack[id] > 0).map(([id, s]) => row(id, s.name,
-      `${Math.round(SCROLL_CHANCE[s.rarity] * 100)}% chance of +${s.amount} ${stat} on ${u.name}'s ${weapon.name}, for good. If it fails, only the scroll is lost.`,
+      `${scrollWords(s, `${u.name}'s ${weapon.name}`, stat)}. It lasts for good. If it fails, only the scroll is lost.`,
       'Read', battle.cantRead(u, id), () => this.change(() => {
-        this.said = battle.read(u, id) ? `It worked. ${weapon.name}: +${s.amount} ${stat}.${s.curse ? ` The curse takes hold: ${s.curse.words}.` : ''}` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
+        this.said = battle.read(u, id) ? `It worked. ${weapon.name}: ${s.inflict ? `can leave a demon ${STATUS[s.inflict.type].name}` : `+${s.amount} ${stat}`}.${s.curse ? ` The curse takes hold: ${s.curse.words}.` : ''}` : `The scroll crumbles to ash. ${weapon.name} is unharmed.`;
       }), s.curse));
     const { said } = this;
     this.said = null;
