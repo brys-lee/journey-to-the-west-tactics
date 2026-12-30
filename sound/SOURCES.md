@@ -10,6 +10,10 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/roar.mp3` | Roar | A deep chest growl |
 | `music/battle.mp3` | Ordinary fights | The game's own battle tune, faster, with more drums. Loops |
 | `music/boss.mp3` | The last fight | The game's own boss tune, faster, with drums throughout, gongs and a low horn. Loops |
+| `music/gao_village.mp3` | Gao Village, the first town | Guzheng and a soft bamboo flute over a waddling bass, with a pipa that answers. Loops |
+| `music/yellow_wind_explore.mp3` | Exploring Yellow Wind Ridge | A lonely flute, low guqin, slow footstep drums and far-off camel bells. Faint wind of four kinds passes behind, and the zither circles like wind. Loops |
+| `music/yellow_wind_battle.mp3` | Ordinary fights on the ridge | A galloping hand drum and a fast pipa, with zither runs between the parts and horns in the last one. Loops |
+| `music/yellow_wind_boss.mp3` | The Yellow Wind Demon | War drums, gongs and a low horn. Two thirds in, the beat halves under horns and a choir, climbs, and ends with everything playing. Loops |
 | `sfx/abilities/clone.mp3` | Hair Clone | A pipa string for the hair, a trill on a bamboo flute, and the small opera gong for the puff. Then one pipa plays a phrase and its double plays it back. |
 | `sfx/abilities/somersault.mp3` | Cloud Somersault | Whistles up through the clouds and lands with a thud. |
 | `sfx/abilities/sixarms.mp3` | Three Heads, Six Arms | Three voices shout together, then six quick swings land. |
