@@ -16,9 +16,10 @@ from scipy import ndimage
 
 import animate
 import cast
+from people import PEOPLE
 
 HERE = Path(__file__).parent
-PICTURED = {"monkey_king", "pigsy"}  # characters made from a picture instead of drawn in cast.py
+PICTURED = {"monkey_king", "pigsy", *PEOPLE}  # characters made from a picture instead of drawn in cast.py
 FINE = 4  # working pixels to each finished one
 SCALE = 1.33  # how large a finished pixel is on the map, next to the drawn characters' pixels
 COLOURS = 36
@@ -33,6 +34,8 @@ def room(half, height, foot):
 
 FRAME, ANCHOR = room(176, 288, 226)
 STILL, STILL_ANCHOR = room(100, 208, 192)
+BIG_FRAME, BIG_ANCHOR = room(267, 388, 303)
+BIG_STILL, BIG_STILL_ANCHOR = room(146, 268, 236)
 LINE = (12, 8, 18)
 FUR, FUR_DARK = (164, 84, 18), (92, 38, 20)
 STEEL = [(214, 220, 226), (196, 202, 210), (146, 152, 164), (92, 96, 112), (56, 60, 74)]
@@ -94,7 +97,16 @@ PIG = SimpleNamespace(
     back=dict(top=345, hem=664, centre=305, wide=132, spread=56, collar=(140, 30, 352)),
     cloth=[(62, 5, 24), (102, 8, 28), (142, 14, 34), (180, 24, 42), (212, 42, 54)],
 )
-WHO = {"monkey_king": MONKEY, "pigsy": PIG}
+WHO = {"monkey_king": MONKEY, "pigsy": PIG, **PEOPLE}
+
+
+def frame(name):
+    """(frame size, anchor) of a character's animation sheets."""
+    return (BIG_FRAME, BIG_ANCHOR) if hasattr(WHO[name], "big") else (FRAME, ANCHOR)
+
+
+def still_frame(name):
+    return (BIG_STILL, BIG_STILL_ANCHOR) if hasattr(WHO[name], "big") else (STILL, STILL_ANCHOR)
 
 
 def inside(shape, points):
@@ -125,6 +137,13 @@ def parts(name):
     solid = ~np.isin(label, [v for v in {*edge, *big} if v])
     solid &= ~((a.mean(2) > 120) & (np.ptp(a, axis=2) < 16) & ndimage.binary_dilation(~solid, iterations=2))
     out, me = {}, WHO[name]
+    if name in PEOPLE:
+        if hasattr(me, "before"):
+            im = Image.fromarray(a.astype(np.uint8))
+            me.before(ImageDraw.Draw(im))
+            a = np.array(im).astype(int)
+        out = people_parts(me, a, solid)
+        return {k: shrink(v, me) for k, v in out.items()}
 
     def piece(key, mask, colours=a):
         out[key] = np.dstack([colours, (mask & solid) * 255]).astype(np.uint8)
@@ -158,6 +177,84 @@ def parts(name):
     out["cape"] = cape
     out.update(back(name, out, shape))
     return {k: shrink(v, me) for k, v in out.items()}
+
+
+def people_parts(me, a, solid):
+    """The pieces of a picture from people.py."""
+    shape, y = a.shape[:2], np.mgrid[:a.shape[0], :a.shape[1]][0]
+    pale = (a.mean(2) > 175) & (np.ptp(a, axis=2) < 14)  # the last of the ground along the edges
+    solid = solid & ~(pale & ndimage.binary_dilation(~solid, iterations=4))
+    mask = {k: inside(shape, v) for k, v in me.cut.items()}
+    pole = inside(shape, me.pole) if hasattr(me, "pole") else np.zeros(shape, bool)
+    out = {}
+
+    def piece(m, *over):
+        """What the mask shows. Where something lies over it, the nearest colours go on."""
+        covered = m & np.any(over, axis=0) if over else np.zeros(shape, bool)
+        seen = m & solid & ~covered
+        near = ndimage.distance_transform_edt(~seen, return_distances=False, return_indices=True)
+        return np.dstack([a[near[0], near[1]], (seen | covered & solid) * 255]).astype(np.uint8)
+
+    wide = ndimage.binary_dilation(pole, iterations=3)
+    for key, m in mask.items():
+        over = {"arm1": [wide, ndimage.binary_dilation(mask.get("hand1", pole), iterations=2)], "arm2": [ndimage.binary_dilation(mask["hand2"], iterations=2)] if "hand2" in mask else []}.get(key, [])
+        out[key] = piece(m, *over)
+    if hasattr(me, "pole") or hasattr(me, "mend"):
+        im = Image.new("RGBA", shape[::-1])
+        if hasattr(me, "mend"):
+            me.mend(ImageDraw.Draw(im), me)
+        if hasattr(me, "pole"):
+            q = piece(pole, ndimage.binary_dilation(mask["hand1"], iterations=2) & pole) if not hasattr(me, "mend") else piece(pole & (y < me.grip[1] - 95 + 15))
+            if hasattr(me, "mend"):
+                foot = piece(pole & (y > 546)) if me is PEOPLE["sandy"] else None
+                im.alpha_composite(Image.fromarray(q))
+                if foot is not None:
+                    im.alpha_composite(Image.fromarray(foot))
+            else:
+                im = Image.fromarray(q)
+        out["staff"] = np.array(im)
+    out["torso"][mask["torso"] & mask["head"]] = (*me.under, 255)
+    for leg in ("leg1", "leg2"):
+        out[leg][mask[leg] & mask["skirt"] & (y < me.legs)] = (*me.under, 255)
+    if hasattr(me, "loose"):
+        out["cape"] = piece(inside(shape, me.loose), *[mask[k] for k in ("head", "arm1", "torso", "pad1")])
+    if hasattr(me, "tail"):
+        out["tail"] = piece(inside(shape, me.tail))
+    # From behind: no face, no buckle, and the robe or mane over the body.
+    x = np.mgrid[:shape[0], :shape[1]][1].astype(float)
+    head = out["head"].copy()
+    m = head[..., 3] > 0
+    kept = np.any([inside(shape, k) for k in me.keep], axis=0) if me.keep else np.zeros(shape, bool)
+    (y0, x0), (y1, x1) = np.argwhere(m & ~kept).min(0), np.argwhere(m & ~kept).max(0)
+    lit = 1.25 - np.hypot((x - x0 * .6 - x1 * .4) / (x1 - x0) * 1.35, (y - y0 * .7 - y1 * .3) / (y1 - y0) * 1.3) + .07 * np.sin(x * .33 + np.sin(y * .09) * 2)
+    for low, colour in zip((-9, .42, .68, 1.02), me.fur):
+        head[m & ~kept & (lit > low), :3] = colour
+    head[m & ~ndimage.binary_erosion(m, iterations=5), :3] = LINE
+    if hasattr(me, "touch"):
+        for key, part in (("head", out["head"]), ("head_back", head)):
+            im = Image.fromarray(part)
+            me.touch(ImageDraw.Draw(im))
+            out[key] = np.array(im)
+    else:
+        out["head_back"] = head
+    for key in ("torso", "skirt"):
+        p = out[key].copy()
+        hidden = np.zeros(shape, bool)
+        for h in getattr(me, "hide", []):
+            hidden |= inside(shape, h)
+        if key in mask and (hidden & mask[key]).any():
+            near = ndimage.distance_transform_edt(hidden | (p[..., 3] == 0), return_distances=False, return_indices=True)
+            p[hidden, :3] = p[near[0], near[1]][hidden, :3]
+        if hasattr(me, "plain"):
+            q = p[..., 3] > 0
+            f = np.sin(x * .1 + (x - 270) * (y - 350) * .0002)
+            for low, colour in zip((-9, -.8, -.2, .5), me.plain):
+                p[q & (f > low), :3] = colour
+            p[q & ~ndimage.binary_erosion(q, iterations=4), :3] = LINE
+        out[key + "_back"] = p
+    if hasattr(me, "back"):
+        out.update(cloak(me, shape))
+    return out
 
 
 def rake(shape):
@@ -241,6 +338,14 @@ def back(name, front, shape):
         head[m & hat & (y > 214), :3] = LINE
         head[m & ~ndimage.binary_erosion(m, iterations=5), :3] = LINE
     out["head_back"] = head
+    out.update(cloak(me, shape))
+    return out
+
+
+def cloak(me, shape):
+    """What covers the back: a cape, a robe or long hair, and its collar."""
+    y, x = np.mgrid[:shape[0], :shape[1]].astype(float)
+    out = {}
     # The cape hangs from the shoulders and spreads towards the hem, in folds.
     b = SimpleNamespace(**me.back)
     centre, t = b.centre, np.clip((y - b.top) / (b.hem - b.top), 0, 1)
@@ -257,6 +362,8 @@ def back(name, front, shape):
         cape[m & (abs(f - k - .03 * np.sin(y * .02)) < .012 + .012 * t) & (y > b.top + 68 + 90 * abs(k))] = (*(np.array(me.cloth[0]) * .65).astype(int), 255)
     cape[m & ~ndimage.binary_erosion(m, iterations=4)] = (*LINE, 255)
     out["cape_back"] = cape
+    if not hasattr(b, "collar"):
+        return out
     collar = np.zeros((*shape, 4), np.uint8)
     q = ((x - centre) / b.collar[0]) ** 2 + ((y - b.collar[2]) / b.collar[1]) ** 2
     m = q < 1
@@ -298,7 +405,9 @@ def canvas(size):
     return Image.new("RGBA", (size[0] * FINE, size[1] * FINE))
 
 
-def draw(name, view, pose, size=FRAME, anchor=ANCHOR):
+def draw(name, view, pose, size=None, anchor=None):
+    if size is None:
+        size, anchor = frame(name)
     view = pose.get("view", view)
     v = "f" if view.startswith("down") else "b"
     if view.endswith("left"):  # drawn facing right and then mirrored, so what is measured on the ground is mirrored first
@@ -314,7 +423,7 @@ def draw(name, view, pose, size=FRAME, anchor=ANCHOR):
 def compose(name, v, pose, size, anchor):
     """One frame facing right: from the front, or from behind with the staff on the far side of the picture."""
     P, me = parts(name), WHO[name]
-    UNIT, SHRINK, HIP, NECK, WAIST = me.unit, shrinking(me), me.hip, me.neck, me.waist
+    UNIT, SHRINK, HIP, NECK, WAIST = me.unit * getattr(me, "swing", 1), shrinking(me), me.hip, me.neck, me.waist
     bigger = shift(*NECK) @ np.diag([me.bigger, me.bigger, 1]) @ shift(-NECK[0], -NECK[1])  # a larger head reads better from far away
     flip = v == "b"  # seen from behind, the body's left and right change places
     F = np.array(me.foot, float)
@@ -326,6 +435,8 @@ def compose(name, v, pose, size, anchor):
 
     def put(key, m, facing=True, onto=None):
         """Lays a part down; facing: it is mirrored with the body when seen from behind."""
+        if key not in P:
+            return
         full = shift(anchor[0] * FINE, anchor[1] * FINE) @ np.diag([SHRINK, SHRINK, 1]) @ shift(-F[0], -F[1]) @ m @ (mirror if facing else np.eye(3)) @ np.diag([1 / SHRINK, 1 / SHRINK, 1])
         inv = np.linalg.inv(full)
         layer = P[key].transform(im.size, Image.AFFINE, tuple(inv[:2].ravel()), Image.NEAREST)
@@ -346,7 +457,10 @@ def compose(name, v, pose, size, anchor):
     hem = pose.get("hem", 0) * UNIT
     drag = pose.get("cape", 0) * UNIT
     skirt = whole @ between(WAIST[1], F[1] - 54, hip, (hip[0] * .3 + hem, hip[1] * .5))
-    cape = body @ between(me.back['top'] + 28, me.back['hem'], (0, 0), (-drag * 1.3, -abs(drag) * .5))
+    drag *= getattr(me, "sway", 1)
+    hang = getattr(me, "back", dict(top=me.neck[1], hem=me.foot[1]))
+    cape = body @ between(hang['top'] + 28, hang['hem'], (0, 0), (-drag * 1.3, -abs(drag) * .5))
+    tail = body @ turn(pose.get("tail", 0) * .8, *me.root) if hasattr(me, "root") else body
     hd = pose.get("head", (0, 0, 0))
     head = body @ shift(*U(*hd[:2])) @ turn(hd[2], *NECK) @ bigger
     hand, free = pose.get("hand", (0, 0)), pose.get("free", (0, 0))
@@ -354,6 +468,8 @@ def compose(name, v, pose, size, anchor):
         free = (free[1], free[1] * 1.3)
     grip, palm = np.array(at(me.grip)), np.array(at(me.palm))
     spin, slide = pose.get("arm", (0, 0))
+    if slide > 0:
+        slide *= getattr(me, "thrust", 1)
     target = grip + U(*hand)
     held = body @ shift(*U(*hand)) @ turn(spin, *grip) @ shift(0, -slide * UNIT)
     if "flat" in pose:
@@ -397,7 +513,9 @@ def compose(name, v, pose, size, anchor):
         sh = at(sh)
         m, deg = stretch(sh, at(end), tip)
         put(f"arm{which}", body @ m)
-        rest = at(me.grip if which == 1 else me.palm)
+        if which == 1 and hasattr(me, "sleeve"):
+            weapon()
+        rest = at(getattr(me, "held", me.grip) if which == 1 else me.palm)
         put(f"hand{which}", body @ shift(*(np.array(tip) - rest)) @ turn(deg if which == 2 else turned, *rest))
 
     def weapon():
@@ -433,6 +551,7 @@ def compose(name, v, pose, size, anchor):
             put(f"hand{which}", body @ carry @ shift(*(tip - root + at(sh) - at(end))) @ turn(d, *at(end)))
     if v == "f":
         put("cape", cape)
+        put("tail", tail)
         put("leg2", leg(st[:2]))
         put("leg1", leg(st[2:]))
         put("torso", body)
@@ -442,23 +561,26 @@ def compose(name, v, pose, size, anchor):
             put("pad2", body)
         if pose.get("smear"):
             smear(pose["smear"])
-        weapon()
+        if not hasattr(me, "sleeve"):
+            weapon()
         arm(1, target, spin * .25)
         put("pad1", body)
     else:
-        weapon()
+        if not hasattr(me, "sleeve"):
+            weapon()
         if pose.get("smear"):
             smear(pose["smear"])
         put("leg1", leg(st[:2]))
         put("leg2", leg(st[2:]))
-        put("skirt", skirt)
+        put("skirt_back" if name in PEOPLE else "skirt", skirt)
         arm(1, target, spin * .25)
         arm(2, palm + U(*free))
-        put("torso", body)
+        put("torso_back" if name in PEOPLE else "torso", body)
         put("pad1", body)
         put("pad2", body)
         put("cape_back", cape, False)
         put("collar_back", body, False)
+        put("tail", tail)
     key = "head" if v == "f" else "head_back"
     if many > .4:
         for s in (-1, 1):
@@ -519,6 +641,9 @@ def face(name, im, where, r):
                 if ch != " ":
                     a, b = (x0 + x) * FINE, (y0 + y) * FINE
                     d.rectangle((a, b, a + FINE - 1, b + FINE - 1), fill=(*PIG_TONES[ch], 255))
+    elif name in PEOPLE:
+        for spot in getattr(WHO[name], "face", []):
+            block(*spot)
     else:
         block(263, 188, n(16), n(14), GOLD[0])
         for x in (246, 276):
@@ -537,7 +662,7 @@ def palette(name):
     every = np.concatenate([np.array(p).reshape(-1, 4) for p in P.values()])
     every = every[every[:, 3] > 0][:, :3]
     q = Image.fromarray(every[:: max(1, len(every) // 160000)][None]).quantize(COLOURS, method=Image.MEDIANCUT, kmeans=3)
-    return np.vstack([np.array(q.getpalette()[:COLOURS * 3]).reshape(-1, 3), [LINE, (118, 104, 96), (236, 222, 186), *GOLD, *STEEL, *(FACE[name] if SCALE > 1.2 else [])]])
+    return np.vstack([np.array(q.getpalette()[:COLOURS * 3]).reshape(-1, 3), [LINE, (118, 104, 96), (236, 222, 186), *GOLD, *STEEL, *(FACE.get(name, [s[4] for s in getattr(WHO[name], "face", [])]) if SCALE > 1.2 else [])]])
 
 
 def pixels(im, colours):
@@ -570,15 +695,16 @@ def poses(name, view, row):
 
 def strip(name, view, rows):
     """A sheet with one row of six frames for each of rows, like animate.strip."""
-    sheet = Image.new("RGBA", (FRAME[0] * animate.FRAMES, FRAME[1] * len(rows)))
+    size, _ = frame(name)
+    sheet = Image.new("RGBA", (size[0] * animate.FRAMES, size[1] * len(rows)))
     for y, row in enumerate(rows):
         for x, pose in enumerate(poses(name, view, row)):
-            sheet.paste(draw(name, view, pose), (x * FRAME[0], y * FRAME[1]))
+            sheet.paste(draw(name, view, pose), (x * size[0], y * size[1]))
     return sheet
 
 
 def still(name, view):
-    return draw(name, view, {}, STILL, STILL_ANCHOR)
+    return draw(name, view, {}, *still_frame(name))
 
 
 if __name__ == "__main__":
