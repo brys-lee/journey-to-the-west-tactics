@@ -1,6 +1,7 @@
 // Loads art and sound, and falls back to stand-ins for anything not made yet.
 // Art is listed in art/manifest.json, which the art scripts write. See docs/ASSETS.md.
-import { UNITS, ABILITIES, MAP } from '../rules/data.js';
+import { UNITS, ABILITIES } from '../rules/data.js';
+import { LOOK, PLACE } from './place.js';
 import { ROWS, FRAMES, frameSize, feet, unitSheet, tile, loot } from './placeholders.js';
 
 const UNIT_ART = [...new Set(Object.entries(UNITS).map(([id, u]) => u.art ?? id))];
@@ -8,18 +9,6 @@ const MUSIC = ['explore', 'battle', 'boss', 'victory', 'defeat'];
 const SFX = [...new Set(Object.values(ABILITIES).map((a) => a.sfx)), 'crit', 'hurt', 'defeat', 'step', 'wave', 'click', 'chest'];
 const RATES = { idle: 6, move: 12, attack: 12, ability: 10, hurt: 14, defeat: 8 };
 
-// The ground, and what stands on it.
-const PLAIN = ['cave_floor_1', 'cave_floor_2', 'cave_floor_3', 'cave_floor_4'];
-const DECORATED = ['cave_floor_cracked', 'cave_bones'];
-const SPECIAL = { ',': ['cave_rubble', 'rubble'], m: ['cave_moss', 'moss'], v: ['cave_wind_vent', 'vent'], '=': ['cave_bridge', 'bridge'], l: ['cave_lava', 'lava'] };
-const PROPS = {
-  v: ['cave_wind'],
-  l: ['cave_lava_glow'],
-  '^': ['cave_stalagmite_1', 'cave_stalagmite_2'],
-  I: ['cave_pillar'],
-  b: ['cave_brazier'],
-  f: ['cave_furnace'],
-};
 const WATER = ['cave_water_1', 'cave_water_2'];
 
 // Pictures come from the big sheets in art/packed/, which art/source/pack.py makes, and art/packed.json says what lies
@@ -96,7 +85,11 @@ export function preload(scene) {
 export async function loadSounds(scene) {
   const made = await fetch('sound/list.json').then((r) => r.json()).then((l) => new Set(l), () => null);
   const want = (key, file) => (!made || made.has(file)) && scene.load.audio(key, `sound/${file}`);
-  for (const m of MUSIC) want(`music-${m}`, `music/${m}.mp3`);
+  for (const m of MUSIC) {
+    // A place can have tunes of its own.
+    const own = `music/${LOOK.music}_${m}.mp3`;
+    want(`music-${m}`, LOOK.music && made?.has(own) ? own : `music/${m}.mp3`);
+  }
   for (const s of SFX) want(`sfx-${s}`, `sfx/${s}.mp3`);
   // Abilities can have a sound of their own, used in place of the shared one. Potions borrow an ability's.
   for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) want(`sfx-ability-${id}`, `sfx/abilities/${id}.mp3`);
@@ -239,13 +232,14 @@ export function picture(scene, id, standin) {
 
 // The pictures for one hex: { ground, prop }, each { image, anchor }. Most hexes have no prop.
 export function hexArt(scene, { c, r }, throne) {
-  const ch = MAP[r][c];
+  const ch = PLACE.map[r][c];
+  const { plain: PLAIN, decorated: DECORATED, special: SPECIAL, props: PROPS } = LOOK;
   const roll = (c * 7 + r * 13 + ((c * r) % 5) * 3) % 24;
   const pick = (names, standin) => picture(scene, names[roll % names.length], standin);
   if (ch === '~') return { ground: pick(WATER, 'water') };
   if (ch === 'o') return {};
   if (SPECIAL[ch]) return { ground: picture(scene, ...SPECIAL[ch]), prop: PROPS[ch] && pick(PROPS[ch], ch === 'l' ? 'glow' : 'wind') };
-  const names = throne ? ['cave_dais'] : ch === '.' && roll >= 22 ? DECORATED : PLAIN;
+  const names = throne ? LOOK.boss : ch === '.' && roll >= 22 ? DECORATED : PLAIN;
   return { ground: pick(names, 'floor'), prop: PROPS[ch] && pick(PROPS[ch], 'rock') };
 }
 

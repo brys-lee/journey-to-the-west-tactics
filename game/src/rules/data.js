@@ -1,5 +1,7 @@
 // Everything about the battle that you might want to tune: heroes, demons, abilities, map, demon camps.
 
+import { layout } from './layout.js';
+
 // Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking or surrounding, high ground and critical hits.
 export const CRIT_MULTIPLIER = 1.5;
 export const FLANK_MULTIPLIER = 1.25;
@@ -20,7 +22,10 @@ export const STATUS = {
   sleep: { name: 'Asleep', desc: 'Misses its next turn' },
   twice: { name: 'Quickened', desc: 'Acts twice each turn' },
   undying: { name: 'Undying', desc: "Can't fall below 1 health" },
+  blind: { name: 'Blinded', desc: 'Only aims at demons within 2 hexes, or beside a friend' },
 };
+
+export const BLIND_SIGHT = 2;
 
 // A radius that takes in the whole cave.
 export const EVERYWHERE = 99;
@@ -212,6 +217,18 @@ export const ABILITIES = {
   venom: { name: 'White Snake Coil', target: 'enemy', range: 3, stat: 'mag', power: 4, effects: [{ type: 'bind', turns: 1 }, { type: 'poison', turns: 2 }], cooldown: 2, anim: 'ability', sfx: 'magic', desc: '' },
   spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
+
+  // Yellow Wind Ridge. gust: calls a great gust. calm: stops the wind.
+  javelin: { name: 'Bone Javelin', target: 'enemy', range: 3, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
+  cleaver: { name: 'Tiger Cleaver', target: 'enemy', range: 1, stat: 'str', power: 7, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  twinsabres: { name: 'Twin Sabres', target: 'enemy', range: 1, stat: 'str', power: 11, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  pounce: { name: 'Tiger Roar', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'str', power: 3, effect: { type: 'slow', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'roar', desc: '' },
+  trident: { name: 'Three-Pronged Trident', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  samadhi: { name: 'Samadhi Wind', target: 'self', range: 0, gust: true, cooldown: 4, anim: 'ability', sfx: 'wind', desc: '' },
+  dragonstaff: { name: 'Flying Dragon Staff', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', art: 'skythrow', desc: 'A staff that turns into a dragon and bites.', use: 'Nobody needs help.' },
+  dew: { name: 'Sumeru Dew', target: 'ally', range: 3, heal: 16, cooldown: 1, anim: 'ability', sfx: 'heal', art: 'heal', desc: 'Restores health to a hero.', use: 'A hero is below half health.' },
+  stillpearl: { name: 'Wind-Stopping Pearl', target: 'self', range: 0, calm: true, cooldown: 4, anim: 'ability', sfx: 'heaven', art: 'bell', desc: 'Stops the wind for a while.', use: 'A great gust is coming.' },
+  sumeru: { name: 'Sumeru Seal', target: 'ally', range: 3, shield: 18, cooldown: 2, anim: 'ability', sfx: 'heal', art: 'ward', desc: 'Shields a hero.', use: 'A hero stands close to the demons.' },
 };
 
 export const WONDERS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].wonder);
@@ -263,6 +280,19 @@ export const UNITS = {
     abilities: ['fan', 'venom'] },
   'black_wind_demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
     abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
+
+  // Yellow Wind Ridge. skin: the first time it would fall, it leaves an empty skin and gets away with this share of its health.
+  weasel_scout: { name: 'Weasel Scout', role: 'Minion', side: 'demon', hp: 40, str: 20, mag: 6, def: 8, spi: 9, spd: 12, move: 4, crit: 0.1, mind: 'sniper',
+    abilities: ['javelin'] },
+  tiger_soldier: { name: 'Tiger Soldier', role: 'Minion', side: 'demon', hp: 54, str: 23, mag: 5, def: 11, spi: 9, spd: 10, move: 4, crit: 0.1, mind: 'pack',
+    abilities: ['cleaver'] },
+  tiger_vanguard: { name: 'Tiger Vanguard', role: 'Lieutenant', side: 'demon', hp: 105, str: 25, mag: 10, def: 12, spi: 11, spd: 12, move: 5, crit: 0.15, mind: 'pack', skin: 0.5,
+    abilities: ['twinsabres', 'pounce'] },
+  yellow_wind_demon: { name: 'Yellow Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 26, def: 14, spi: 15, spd: 12, move: 4, crit: 0.15, mind: 'proud',
+    abilities: ['trident', 'samadhi'], enrage: { below: 0.5, summons: ['weasel_scout', 'weasel_scout'] } },
+  // guest: fights beside the heroes, but the game decides what it does. It has no gear, levels or items.
+  lingji: { name: 'Bodhisattva Lingji', role: 'Guest', side: 'hero', guest: true, hp: 90, str: 8, mag: 20, def: 12, spi: 16, spd: 10, move: 4, crit: 0.1,
+    abilities: ['dragonstaff', 'dew', 'stillpearl', 'sumeru'] },
 };
 
 // Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
@@ -337,14 +367,15 @@ export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse'
 
 // What each kind of ground does. walk: can be stood on, with cost the movement it takes to enter.
 // sight: false stops ranged attacks. turn: what happens to a hero who starts a turn there.
-// burn: what anyone loses by stopping there, and again for each turn started there.
+// burn: what anyone loses by stopping there, and again for each turn started there. inflict: the status that comes with it.
+// into: how the hint names it when a demon is about to be put there.
 export const GROUND = {
   '.': { walk: true },
   '=': { walk: true, name: 'Bridge', desc: 'The only way across, so a good place to hold.' },
   ',': { walk: true, cost: 2, name: 'Rubble', desc: 'Takes 2 movement to climb over.' },
   m: { walk: true, turn: 8, name: 'Healing lotus', desc: 'A hero who starts a turn here recovers 8 health.' },
   v: { walk: true, turn: -6, name: 'Black wind', desc: 'A hero who starts a turn here loses 6 health. Demons are used to it.' },
-  l: { walk: true, burn: 20, name: 'Burning coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
+  l: { walk: true, burn: 20, name: 'Burning coals', into: 'on the coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
   '~': { name: 'Lava stream', desc: "Can't be crossed on foot, but you can attack over it." },
   o: { name: 'Chasm', desc: "Can't be crossed on foot, but you can attack over it." },
   '#': { sight: false },
@@ -353,65 +384,60 @@ export const GROUND = {
   b: { sight: false },
   f: { sight: false },
   ' ': {},
+  // Yellow Wind Ridge.
+  L: { name: 'Far cliff', desc: "Nobody can climb up there, but you can attack over it." },
+  p: { sight: false },
+  T: { sight: false },
+  q: { walk: true, cost: 2, burn: 8, inflict: { type: 'slow', turns: 2 }, name: 'Quicksand', into: 'in the quicksand', desc: 'Whoever stops here or starts a turn here sinks: 8 damage, and half speed for 2 turns. Heroes and demons alike.' },
+  k: { walk: true, burn: 16, name: 'Cactus', into: 'on the cactus', desc: 'Pricks whoever stops here or starts a turn here for 16 damage, heroes and demons alike.' },
+  s: { walk: true, burn: 4, inflict: { type: 'poison', turns: 3 }, name: 'Scorpion nest', into: 'in the scorpion nest', desc: 'Whoever stops here or starts a turn here is stung: 4 damage, and poison for 3 turns. Heroes and demons alike.' },
 };
 
 // The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and
 // units can step up or down one height at a time. A hex touches the ones directly above and below it
 // (two lines away) and the four diagonal ones. Blank space is empty darkness.
 // # cave wall   ^ stalagmite   I pillar   b brazier   f furnace   and the ground listed above
+// Healing lotuses (m) lie where a fight happens, one for each camp. A test checks it.
 const CAVE = [
   '                                                        #7',
   '                                              #8  #7  #8  #8  #9',
   '                                            #7  #7  .6  .6  #9  #8  #8  #7',
   '                                          #8  .6  .6  .7  f7  .6  #8  #7  #8',
   '                                        #8  .6  ^6  b7  .7  .7  b6  .6  .6',
-  '                                      #7  .6  .6  .6  .7  .7  .6  .6  .6',
+  '                                      #7  .6  m6  .6  .7  .7  .6  .6  .6',
   '                                        .6  .6  .6  .7  l7  l7  v6  I6  .6',
   '                                          .6  I6  .6  .7  .7  .6  .6  .6',
   '                                #6  #7      .6  .6  .6  .6  .6  .6  .6',
   '                                  #7  .5      .6  .6  l6  l6  l6  .6',
-  '                            #6  .5  b5  m5  .5  .6                  .6',
+  '                            #6  .5  b5  .5  .5  .6                  .6',
   '                          #6  .5  .5  .5  .5  .6  .6          .3  .5      #6',
   '                    #5  #7  .5  .5  .5  l5  .5  .6          .3      .5  #5  #5',
   '          #7  #6  #6  #7  .5  .5  ^5  .5  .5  ,5  .5  .3  .3  .3  .3  .4  .3  #5',
   '        #6  #7  .4  .4      .5  .5  .5  l5  ^5  .5  b3  .3  .3  .3  ,3  ^3  .3',
-  '          .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  m3',
+  '          .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  .3',
   '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
   '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
-  '        m5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
-  '      .4  .4  ,4  .4  .4  .4              .4  .3  .3  ,3  o3  .3  o3  v3  .3  .3',
+  '        .5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
+  '      .4  .4  ,4  .4  .4  .4              .4  .3  m3  ,3  o3  .3  o3  v3  .3  .3',
   '            .4  .4  .4  .4  .4                  .3  .3  .3  l3  .3  ^3  .3',
   '          .4  .4  .4  .4          #3              .3  .3  .3  .3  .3  .3  .3',
-  '            .4                  #3  .1  .1  .1  .1  v2  .3  l3  .3      .2  .2      #3',
-  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2              .2  .2  m2  .2  #3',
+  '            .4                  #3  .1  .1  .1  m1  v2  .3  l3  .3      .2  .2      #3',
+  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2              .2  .2  .2  .2  #3',
   '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
   '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  l2  .2  .2',
-  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  .2  .2  ,2  l2  b3  .2  #5',
+  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  m2  .2  ,2  l2  b3  .2  #5',
   '      .1  .1  .1  .1  .1  .1  =1  .1  ,1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .3  .3  .2',
   '    .1  .1  .1  .1  .1  .1  .1  ~1  .1  .1  l2  .1  .1  .1  .1  .2  ^2  .2  ^2  .3  .2',
-  '      .1  .1  ^1  .1  .1  .1  .1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
+  '      .1  .1  ^1  .1  .1  .1  m1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
   '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
   '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
-  '                .1  .1  m1  #2  #2              .1',
+  '                .1  .1  .1  #2  #2              .1',
   '              .1      .1      #2',
 ];
 
-// A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
-const places = CAVE.flatMap((line, row) => (line.match(/../g) ?? []).flatMap((cell, col) => (cell.trim() ? [{ cell, col, row }] : [])));
-const firstC = Math.min(...places.map((p) => (p.row + p.col) / 2));
-const firstR = Math.min(...places.map((p) => (p.row - p.col) / 2));
-const spot = (col, row) => ({ c: (row + col) / 2 - firstC, r: (row - col) / 2 - firstR });
-
-// The same cave as rows of { c, r } hexes, which is how the rules see it. See hex.js.
-const across = Math.max(...places.map((p) => spot(p.col, p.row).c)) + 1;
-const down = Math.max(...places.map((p) => spot(p.col, p.row).r)) + 1;
-const layer = (blank, letter) => {
-  const out = Array.from({ length: down }, () => Array(across).fill(blank));
-  for (const p of places) out[spot(p.col, p.row).r][spot(p.col, p.row).c] = p.cell[letter];
-  return out.map((l) => l.join(''));
-};
-export const MAP = layer(' ', 0);
-export const HEIGHTS = layer('0', 1);
+const { map, heights, spot } = layout(CAVE);
+export const MAP = map;
+export const HEIGHTS = heights;
 
 export const HERO_START = {
   monkey_king: spot(7, 27),
@@ -450,3 +476,9 @@ export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), sp
 // The hero whose class an item suits, as in "Pigsy (Tank)".
 export const heroFor = (role) => HEROES.find((id) => UNITS[id].role === role);
 export const suits = (role) => `${UNITS[heroFor(role)].name} (${role})`;
+
+// The wind on Yellow Wind Ridge. every: how much time passes between gusts, where 100 is one turn at speed 10.
+// push and great: how many hexes an ordinary gust and a great one carry anyone without a rock behind them.
+// fall: what clinging to the edge costs whoever is too big to be blown off it. drop: damage for each level fallen.
+// back: what attacks along the wind gain.
+export const WIND = { every: 230, warning: 110, calm: 330, push: 2, great: 4, sting: 10, fall: 20, drop: 8, back: 0.15 };

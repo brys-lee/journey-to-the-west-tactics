@@ -1,4 +1,4 @@
-"""Every character in the Black Wind Mountain battle, from four directions.
+"""Every character in the game, from four directions.
 
 Shapes are written once for a front view (facing down right) and a back view
 (facing up right). Facing left turns the measurements before anything is lit,
@@ -22,6 +22,9 @@ CK=ramp("0e0d14 1c1b26 2e2d3a 454452 625f6c 868088");CL=ramp("16161e 2c2e38 484c
 SAF=ramp("2a1a10 5a3a1c 8c6428 b88e44 dcbc74");CRM=ramp("2a2424 584c44 8a7a68 b4a48a d8ccae");TEAL=ramp("0c1a20 183640 2c5660 4a7c80 7ca6a0")
 HAIR=ramp("1a0c0a 3c1812 662a1c 8e4428 b46a40");INK=ramp("0c0a10 16141c 24222c 383642 55525e");PLUM=ramp("140e1a 2a1c34 463050 684a70 906e94")
 EM=ramp("6a1a06 f07018 ffd880");CY=ramp("0c4058 46c0d8 d8fcff");VI=ramp("3a1460 a860f0 ecd0ff");GR=ramp("1c4010 a4d840 f4ffb0")
+
+TIG=ramp("2a0e08 64240e a2461a cc6e26 e6983e f4c878");CREAM=ramp("3a2a20 7a6048 b49a74 dcc8a0 f4e8cc");WEA=ramp("1c100a 3e2414 6a4020 94602e ba8644 d8b070")
+YEL=ramp("241604 543508 8c5c10 c08a1c e4b83a f8e27c");MUST=ramp("1e1408 443010 72541c 9c7a2c c4a24a e4cc80");JADE=ramp("0c2018 1a4434 2e6c50 4c9470 7cbc94 b8e0c0")
 
 
 class Fig(Sprite):
@@ -347,6 +350,61 @@ def h_scholar(s,v):
     else:
         for q in([(30,20,1.7),(20,17,1.8),(12,19,1.2)],[(53,18,1.8),(64,15,2),(71,17,1.3)]):s.limb(q,INK)
         s.blob([(29,26),(30,17),(35,13),(37,6),(47,6),(50,13),(55,17),(56,25),(43,28)],INK,5,smooth=False,bias=1);s.stroke([(29,25),(43,27),(56,24)],GO,3)
+def stripes(s,marks,m,r=INK):
+    for q in marks:s.stroke(q,r,1,2,clip=m)
+def h_tiger(s,v,F=TIG):
+    if v=='f':
+        s.ell(53,18,4.4,4.6,F,bias=-1);s.ell(53,18,2,2.4,INK)
+        m=s.blob([(40,49),(32,47),(26,50),(26,43),(20,40),(24,34),(22,27),(28,20),(38,15),(49,16),(56,22),(59,31),(57,40),(51,47)],F,10,smooth=False);s.fur(31,60,length=3,lean=(-.6,.6))
+        stripes(s,[[(43,16),(44,22)],[(48,16),(48,23)],[(38,16),(39,21)],[(23,30),(31,31)],[(22,36),(31,36)],[(25,42),(33,41)],[(58,28),(55,30)],[(59,35),(56,35)]],m)
+        s.ell(30,19,5,5,F);s.ell(30.5,19.5,2.4,2.6,INK)
+        s.blob([(42,43),(52,46),(60,42),(58,48),(49,50),(43,47)],CREAM,3,bias=-1);s.blob([(41,37),(48,34),(56,35),(62,38),(61,43),(53,45),(43,44)],CREAM,5,bias=1)
+        s.blob([(53,33),(60,33),(59,37),(56,38)],PINK,2,smooth=False);s.stroke([(45,44),(53,45),(60,42)],LE,0,2);s.px([(47,45),(47,46),(47,47),(57,44),(57,45),(57,46)],BO,4)
+        s.stroke([(39,28),(47,31)],INK,1,2);s.stroke([(53,30),(58,27)],INK,1,2);eyes(s,GR,33,(43,53))
+    else:
+        s.blob([(54,33),(62,35),(62,40),(57,43),(53,41)],CREAM,4);s.ell(29,19,4.8,5,F,bias=-1)
+        m=s.blob([(32,47),(25,49),(25,43),(20,38),(23,31),(23,24),(30,17),(41,14),(52,17),(58,26),(58,38),(53,46),(46,51),(38,51)],F,11,smooth=False);s.fur(32,90,length=4,lean=(-.2,.9))
+        stripes(s,[[(41,14),(41,24)],[(36,16),(37,23)],[(47,16),(46,23)],[(22,29),(32,32)],[(21,36),(33,38)],[(25,44),(34,44)],[(58,28),(50,31)],[(59,35),(50,37)],[(55,43),(48,43)]],m)
+        s.ell(53,19,5,5,F)
+def h_vanguard(s,v):
+    h_tiger(s,v)
+    if v=='f':s.blob([(29,25),(30,17),(37,11),(47,10),(55,15),(57,23),(48,21),(38,23)],AR,6,smooth=False);s.stroke([(29,25),(38,23),(48,21),(57,23)],GO,3)
+    else:s.blob([(25,26),(28,16),(37,11),(46,11),(54,16),(57,25),(48,28),(35,28)],AR,7,smooth=False);s.stroke([(25,26),(35,28),(48,28),(57,25)],GO,3)
+    s.limb([(43,12,1.6),(39,9,2.4),(32,9,2.4),(26,12,1.8),(22,17,.8)],RD,bias=1)
+def weasel(F,look):
+    def head(s,v):
+        if v=='f':
+            s.ell(51,20,3.4,3.6,F,bias=-1)
+            s.blob([(38,49),(32,46),(28,40),(27,31),(31,22),(39,17),(48,18),(55,24),(57,32),(54,40),(48,46)],F,9);s.fur(41,60,length=4,lean=(-.6,.7))
+            s.ell(32,21,4,4.2,F);s.ell(32.4,21.4,1.9,2.1,PINK)
+            s.blob([(41,45),(49,46),(59,41),(56,46),(47,49)],CREAM,2.5,bias=-1);s.blob([(41,35),(49,31),(58,33),(66,37),(65,40),(57,43),(46,43)],F,5,bias=1);s.blob([(42,41),(50,40),(60,40),(56,43),(46,45)],CREAM,2.5,line=False)
+            s.blob([(63,35),(67,36),(67,39),(63,39)],INK,2,smooth=False);s.stroke([(46,43),(55,43),(63,41)],LE,0);s.px([(50,44),(56,43),(56,44)],BO,4)
+            for q in([(58,39),(65,43)],[(57,40),(62,46)]):s.stroke(q,CREAM,3)
+            s.stroke([(38,31),(47,32),(57,31)],INK,1,4);eyes(s,look,32,(43,53))
+        else:
+            s.blob([(53,31),(62,34),(65,37),(60,41),(52,41)],F,4);s.px([(65,36),(65,37)],INK,0);s.ell(31,21,4,4.2,F,bias=-1)
+            s.blob([(33,48),(27,41),(25,32),(29,22),(38,16),(48,17),(55,24),(57,33),(54,42),(48,49),(40,51)],F,10);s.fur(42,90,length=5,lean=(-.2,.95));s.ell(52,21,4.2,4.4,F)
+    return head
+def hood(s,v,r=MUST):
+    if v=='f':s.blob([(29,29),(30,20),(37,14),(47,14),(54,19),(57,27),(47,25),(37,26)],r,6,smooth=False);s.stroke([(29,28),(37,25),(47,24),(57,26)],RD,3,2);s.limb([(29,27,1.6),(22,31,2),(17,28,1)],RD)
+    else:s.blob([(25,30),(28,20),(37,14),(47,14),(54,20),(57,29),(47,32),(34,32)],r,7,smooth=False);s.stroke([(25,29),(34,31),(47,31),(57,28)],RD,3,2);s.limb([(40,31,1.8),(37,38,2.2),(41,44,1)],RD)
+def h_scout(s,v):weasel(WEA,EM)(s,v);hood(s,v)
+def h_yellow(s,v):
+    weasel(YEL,EM)(s,v)
+    if v=='f':
+        s.blob([(29,28),(31,18),(38,12),(47,11),(55,16),(58,25),(52,24),(48,29),(43,25),(35,27)],GO,7,smooth=False);s.stroke([(29,27),(35,26),(43,24),(48,28),(52,23),(58,24)],RD,3);s.ell(48,19,2.6,3,RD,bias=1)
+    else:s.blob([(25,27),(28,17),(36,12),(46,11),(54,16),(58,25),(50,31),(41,29),(32,32)],GO,8,smooth=False);s.stroke([(25,27),(32,31),(41,28),(50,30),(58,24)],RD,3)
+    for q in([(39,13,1.6),(33,5,1.6),(23,2,1.4),(12,5,.7)],[(48,12,1.6),(52,4,1.6),(61,0,1.4),(71,3,.7)]):s.limb(q,RD,bias=1)
+def h_lingji(s,v):
+    """No head: a bare neck in a high collar, and his halo still hanging where the head used to be."""
+    s.limb([(42+11*np.cos(a),25+11*np.sin(a),1.2) for a in np.linspace(0,2*np.pi,25)],GO,bias=2)
+    if v=='b':s.limb([(41,46,4.6),(42,40,4.2)],HUM);s.ell(42,37.5,4.4,2,HUM,bias=-2)
+    s.blob([(31,46),(31,39),(35,37),(49,37),(53,39),(53,46),(42,51)],SAF,5,smooth=False)
+    if v=='f':
+        s.blob([(34,39),(42,37),(50,39),(46,46),(42,50),(37,46)],INK,3,smooth=False,line=False)
+        s.limb([(42,47,4.4),(42,40,4.2)],HUM);s.ell(42,37.5,4.4,2.1,HUM,bias=-2);s.ell(42,37.5,2.4,1,RD,flat=1,line=False)
+        s.stroke([(33,39),(38,47),(42,51)],GO,3,2);s.stroke([(51,39),(47,46),(42,51)],GO,3,2)
+    else:s.stroke([(32,39),(42,41),(52,39)],GO,3,2)
 def h_bear(s,v):
     if v=='f':
         s.ell(53,17,4.4,4.6,BEAR,bias=-1);s.blob([(40,48),(31,46),(25,48),(26,41),(21,37),(26,32),(25,24),(32,17),(43,14),(53,18),(58,27),(58,38),(52,46)],BEAR,10,smooth=False);s.fur(14,90,length=4,lean=(-.6,.7))
@@ -432,6 +490,34 @@ def low_bear(s,v):
     boots(s,v,BEAR,AR,AR);mail(s,AR,AR);kilt(s,v,PLUM,None)
     if v=='f':
         s.ell(42,49,3.8,3.8,GO);s.ell(42,49,2,2,VI,flat=1);s.blob([(38,58),(46,58),(47,69),(42,74),(38,69)],RD,3);s.stroke([(38,69),(42,73),(47,68)],GO,3)
+def low_tiger(s,v):
+    boots(s,v,TIG,LE);s.blob(PL,MUST,8);m=s.inside(PL)
+    s.stroke([(32,44),(50,57)] if v=='f' else [(50,44),(32,57)],LE,3,3,clip=m);kilt(s,v,RD,None)
+    if v=='b':belt(s,LE,None)
+def low_vanguard(s,v):
+    boots(s,v,TIG,LE,AR);mail(s,AR,AR);kilt(s,v,TIG,INK)
+    if v=='f':s.ell(42,50,3.4,3.4,GO)
+def low_scout(s,v):
+    boots(s,v,WEA,LE);s.blob(PL,LE,8);m=s.inside(PL);s.stroke([(32,44),(50,57)] if v=='f' else [(50,44),(32,57)],MUST,4,3,clip=m);kilt(s,v,MUST,None)
+    if v=='b':belt(s,LE,None)
+def low_yellow(s,v):
+    boots(s,v,YEL,AR,GO);mail(s,GO,GO);kilt(s,v,RD,None)
+    if v=='f':s.ell(42,49,3.8,3.8,AR);s.ell(42,49,2,2,EM,flat=1);s.blob([(38,58),(46,58),(47,69),(42,74),(38,69)],MUST,3)
+@in_part('skirt')
+def low_lingji(s,v):
+    robe(s,v,JADE,GO)
+    q=[(36,42),(52,43),(54,54),(56,66),(48,70),(40,68),(30,60),(28,54),(38,50)] if v=='f' else [(30,42),(51,42),(54,54),(56,66),(46,69),(34,69),(26,64),(27,52)]
+    s.blob(q,SAF,8,folds=[([(48,46),(38,56)],1.6,1.4),([(52,50),(46,66)],1.6,1.4)])
+    if v=='f':
+        for p in [(35,45),(35,49),(37,53),(41,55),(45,54),(48,51),(50,47)]:s.ell(*p,1.5,1.5,RD,bias=1)
+def w_javelin(s,x,a,b,h):
+    pole(s,x,a+10,b,LE,1.1);s.blob([(x,a-1),(x+2.4,a+7),(x+1,a+12),(x-1,a+12),(x-2.4,a+7)],BO,2,smooth=False,bias=1);s.limb([(x,a+13,1.7),(x,a+15,1.7)],RD)
+def w_trident(s,x,a,b,h):
+    pole(s,x,a+10,b,RD,1.4)
+    for d in(-6,0,6):s.blob([(x+d,a-(8 if d==0 else 3)),(x+d+1.8,a+2),(x+d+1,a+9),(x+d-1,a+9),(x+d-1.8,a+2)],AR,2,smooth=False,bias=1)
+    s.limb([(x-6,a+8,1.4),(x,a+11,2),(x+6,a+8,1.4)],AR);s.limb([(x,a+13,2.2),(x-1,a+18,2.6),(x-2,a+23,1)],MUST)
+def w_dragon(s,x,a,b,h):
+    pole(s,x,a+10,b,GO,1.5);s.limb([(x,a+12,1.8),(x-4,a+7,2),(x-2,a+1,2),(x+4,a-1,2.2),(x+8,a+2,1.6)],JADE,bias=1);s.limb([(x+2,a-2,1),(x-2,a-6,.7)],GO);s.px([(int(x+5),int(a-1))],EM,2,glow=True)
 
 CAST={
  'monkey_king':dict(side='heroes',behind=back_general,lower=low_general,sleeve=FUR,bracer=AR,hand=SK,shoulder=AR,weapon=w_staff,neck=scarf(RD),head=h_monkey),
@@ -443,6 +529,11 @@ CAST={
  'snake_demon':dict(side='enemies',lower=naga(SNK),sleeve=SNK,bracer=LE,hand=SNK,weapon=w_spear,shoulder=LE,trim=None,head=snake(SNK,EM),head_size=(.92,.92)),
  'grey_wolf_taoist':dict(side='enemies',bulk=(1.04,1.06),behind=lambda s,v:brushtail(s,v,GREY),lower=low_taoist,sleeve=PLUM,wide=True,hand=GREY,weapon=w_sword,neck=scarf(GREY),head=h_taoist),
  'white_snake_scholar':dict(side='enemies',bulk=(1,1.04),lower=low_scholar,sleeve=CRM,wide=True,hand=PALE,weapon=w_brush,neck=scarf(TEAL),head=h_scholar),
+ 'weasel_scout':dict(side='enemies',bulk=(.94,.96),behind=lambda s,v:brushtail(s,v,WEA),lower=low_scout,sleeve=WEA,bracer=LE,hand=WEA,weapon=w_javelin,neck=scarf(RD),head=h_scout,head_size=(.95,.95)),
+ 'tiger_soldier':dict(side='enemies',bulk=(1.08,1.0),behind=lambda s,v:tail(s,v,TIG),lower=low_tiger,sleeve=TIG,bracer=LE,hand=TIG,weapon=w_sabre,shoulder=LE,trim=None,head=h_tiger),
+ 'tiger_vanguard':dict(side='enemies',bulk=(1.2,1.1),behind=lambda s,v:(cape(s,v,RD),tail(s,v,TIG,1.2)),lower=low_vanguard,sleeve=TIG,bracer=AR,hand=TIG,weapon=w_sabre,shoulder=AR,neck=scarf(CREAM),head=h_vanguard,head_size=(1.08,1.06)),
+ 'yellow_wind_demon':dict(side='enemies',size=(192,176),anchor=(96,150),bulk=(1.7,1.55),behind=lambda s,v:(cape(s,v,MUST),brushtail(s,v,YEL)),lower=low_yellow,sleeve=YEL,bracer=GO,hand=YEL,weapon=w_trident,shoulder=GO,neck=scarf(CREAM),head=h_yellow,head_size=(1.5,1.45)),
+ 'lingji':dict(side='heroes',lower=low_lingji,sleeve=SAF,wide=True,hand=HUM,weapon=w_dragon,head=h_lingji),
  'black_wind_demon':dict(side='enemies',size=(192,176),anchor=(96,150),bulk=(1.85,1.55),behind=lambda s,v:cape(s,v,RD),lower=low_bear,sleeve=BEAR,bracer=AR,hand=BEAR,weapon=w_glaive,shoulder=AR,neck=scarf(BEAR),head=h_bear,head_size=(1.6,1.5)),
 }
 VIEWS={'down_left':('f',True),'down_right':('f',False),'up_left':('b',True),'up_right':('b',False)}

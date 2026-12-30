@@ -29,7 +29,7 @@
 :is(#top, #bottom) button:is(:disabled, [aria-disabled="true"]) kbd { color: #a9a3b4; background: rgb(0 0 0 / .35); box-shadow: none; }
 
 /* Framed boxes */
-:is(#hint, #detail, #tip, #found, #map) { border: 14px solid; border-image: var(--frame) 16 fill / 16px stretch; image-rendering: pixelated; background: none; }
+:is(#hint, #detail, #tip, #found, #map, #wind) { border: 14px solid; border-image: var(--frame) 16 fill / 16px stretch; image-rendering: pixelated; background: none; }
 
 /* Top */
 #goals::before { background: radial-gradient(ellipse at 25% 40%, rgb(7 6 13 / .94) 35%, transparent 70%); }
@@ -266,3 +266,19 @@
 #abilities.packed .wonder { box-shadow: 0 0 0 2px #dca94a; }
 /* Five across rather than a third row, which would hide more of the cave. */
 @media (min-width: 821px) { #abilities.packed.many { grid-template-columns: repeat(5, minmax(0, 220px)); } }
+
+/* The wind on Yellow Wind Ridge: an arrow that points the way it will blow, and how soon. */
+#wind { position: absolute; top: calc(100px + 100px * var(--text)); left: 18px; display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: calc(21px * var(--text)); color: var(--pale); text-shadow: 2px 2px 0 #07060d; }
+#wind[hidden] { display: none; }
+#wind b { font-weight: 400; }
+#wind span { color: #f4dfae; }
+#wind i { flex: none; width: 30px; height: 30px; background: #fff; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M1 5h7V3h1v1h1v1h1v2h-1v1h-1v1h-1V7H1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#wind.great :is(b, span) { color: #ff9a7a; }
+#wind.great i { background: #ff6a48; }
+#order li.gust { background: #0b0705 url("src/view/pictures/wind.webp") center / cover; image-rendering: auto; }
+#order li.gust.great { filter: hue-rotate(-28deg) saturate(1.6); }
+
+/* The ridge lies under a yellow sky. */
+#goals { isolation: isolate; }
+body[data-place="ridge"] #goals::before { background: radial-gradient(ellipse at 25% 40%, rgb(38 21 10 / .88) 30%, transparent 70%); }
+body[data-place="ridge"] { background: linear-gradient(#d9b165, #b98a45 45%, #7d5930); }

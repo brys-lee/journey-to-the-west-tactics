@@ -703,7 +703,7 @@ test('what the computer remembers while choosing a turn is forgotten afterwards'
 
 test('every item fits a slot, and has something for one class', () => {
   const kinds = new Set(Object.values(SLOTS).map((x) => x.takes));
-  const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned).map((u) => u.role));
+  const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned && !u.guest).map((u) => u.role));
   for (const [id, i] of Object.entries(ITEMS)) {
     assert.ok(kinds.has(i.slot), id);
     assert.ok(RARITY[i.rarity], id);

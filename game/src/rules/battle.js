@@ -1,11 +1,12 @@
 // The rules of a battle, with no drawing in it. Every action returns a list of events
 // ({ t: 'move' | 'damage' | ... }) that the view plays back as animation.
 import {
-  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, WONDERS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, MAP, HEIGHTS, HERO_START, CAMPS, CAMP_GROWTH, BARRIER, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
+  ABILITIES, ABILITY_SLOTS, FAVOUR, UNITS, STARTING_MERIT, CHESTS, DROP_CHANCE, LOOT, SCROLLS, SCROLL_CHANCE, STARTING_PACK, CAMP_REWARD, POTIONS, WONDERS, EXPERIENCE, GOLD, HELPS, toNextLevel, REST_FRACTION, HEROES, GROUND, CAMP_GROWTH, BLIND_SIGHT, WIND, SIGHT, SEE, CAMP_FINDS, PLACE_STEPS, PLACE_GAP,
   CRIT_MULTIPLIER, FLANK_MULTIPLIER, SURROUND_MULTIPLIER, SURROUND, HIGH_GROUND_MULTIPLIER, GUARD, REVIVE_FRACTION, REGROUP_FRACTION,
 } from './data.js';
 import { ITEMS, FINDABLE, STARTING_ITEMS, SLOTS, RARITY, partsFor } from './gear.js';
 import { SKILLS } from './skills.js';
+import { CAVE_PLACE } from './places.js';
 import { key, same, neighbours, distance, direction, between } from './hex.js';
 
 // The next random number. Where the dice have got to is kept on the battle, so a saved game rolls on from the same place.
@@ -47,7 +48,7 @@ export class Battle {
   #beyond; // see beyond, below. Private, so it isn't saved
   #memory = null; // see remembering()
 
-  constructor(seed = 1, place = { map: MAP, heights: HEIGHTS, start: HERO_START, camps: CAMPS, barrier: BARRIER }) {
+  constructor(seed = 1, place = CAVE_PLACE) {
     this.place = place;
     this.dice = seed >>> 0;
     this.random = () => roll(this);
@@ -67,15 +68,20 @@ export class Battle {
     this.tried = []; // gear that somebody has worn, so that only the rest is counted as new
     this.pack = { ...STARTING_PACK }; // how many of each potion and scroll the party has
     this.gold = 0;
-    [this.leader] = HEROES; // who walks in front while the party explores
+    const heroes = place.heroes ?? HEROES;
+    [this.leader] = heroes; // who walks in front while the party explores
     this.loot = [];
     this.unfound = [...FINDABLE];
     this.wonders = [...WONDERS]; // one-use treasures nobody has found yet
     this.spoils = noSpoils();
-    for (const id of HEROES) this.add(id, place.start[id]);
+    for (const id of heroes) this.add(id, place.start[id]);
     // Demons stand in their camps from the start, but take no part until they notice the heroes.
     this.waiting = this.camps.flatMap((c) => c.units.map(([id, pos]) => ({ ...this.make(id, pos), camp: c.id })));
-    this.known = new Set(); // hexes that a hero has seen
+    this.known = new Set((place.known ?? []).map(key)); // hexes that a hero has seen
+    for (const c of this.camps) if (c.far) c.spotted = true;
+    for (const u of this.party) if (place.blinded?.includes(u.id)) u.status.blind = { turns: Infinity };
+    // way: which of the six directions the next gust blows. at: when, once a fight has started.
+    if (place.windy) this.wind = { way: 1, at: Infinity, great: false };
   }
 
   // ---- saving ----
@@ -102,11 +108,50 @@ export class Battle {
       && u.abilities.every((id) => ABILITIES[id])
       && Object.values(u.gear).every((id) => !id || ITEMS[id])
       && [...u.skills].every((id) => SKILLS[u.id].some((s) => s.id === id)));
-    const standing = [...units.filter((u) => u.hp > 0).map((u) => u.pos), ...battle.loot.map((l) => l.pos ?? l)].every((h) => battle.walkable(h));
+    const standing = [...units.filter((u) => u.hp > 0 && !battle.place.camps.find((c) => c.id === u.camp)?.far).map((u) => u.pos), ...battle.loot.map((l) => l.pos ?? l)].every((h) => battle.walkable(h));
     return known && standing && battle.active && [...battle.bag, ...battle.unfound].every((id) => ITEMS[id]) ? battle : null;
   }
 
+  // What the party takes along to the next battle.
+  carry() {
+    const heroes = Object.fromEntries(this.units.filter((u) => HEROES.includes(u.id)).map((u) => [u.id,
+      Object.fromEntries(['level', 'xp', 'merit', 'skills', 'gear', 'forged', 'curses', 'abilities', 'favour'].map((k) => [k, u[k]]))]));
+    const { away = {}, bag, tried, pack: items, gold, unfound, wonders } = this;
+    return JSON.stringify({ heroes: { ...away, ...heroes }, bag, tried, pack: items, gold, unfound, wonders }, pack);
+  }
+
+  // Starts with what the party brought from the last battle, as text from carry().
+  bring(text) {
+    const { heroes, ...rest } = JSON.parse(text, unpack);
+    Object.assign(this, rest);
+    this.away = {}; // heroes who aren't in this battle, kept for the next one
+    for (const [id, had] of Object.entries(heroes)) {
+      const u = this.units.find((x) => x.id === id);
+      if (!u) {
+        this.away[id] = had;
+        continue;
+      }
+      Object.assign(u, had);
+      this.refit(u);
+      u.hp = u.maxHp;
+    }
+  }
+
+  // Brings a party that skipped the earlier battles up to the level this one expects.
+  prepareParty() {
+    const { level } = this.place;
+    if (!level) return;
+    for (const u of this.party) Object.assign(u, { level, merit: STARTING_MERIT + level - 1 });
+    this.gold += GOLD.camp * level;
+    for (let i = 0; i < level * 2; i++) this.draw();
+  }
+
   // ---- looking things up ----
+
+  // The heroes the player leads, standing or fallen: neither hair clones nor guests.
+  get party() {
+    return this.units.filter((u) => u.side === 'hero' && !u.summoned && !u.guest);
+  }
 
   tile(h) {
     return this.place.map[h.r]?.[h.c] ?? ' ';
@@ -159,12 +204,16 @@ export class Battle {
 
   // Lights up the cave around these places. Camps in view are spotted from then on.
   see(places) {
-    this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
-      if (places.some((h) => distance(h, { c, r }) <= SEE)) this.known.add(key({ c, r }));
+    const light = (around) => this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
+      if (around.some((h) => distance(h, { c, r }) <= SEE)) this.known.add(key({ c, r }));
     }));
+    light(places);
     const events = [];
     for (const camp of this.camps.filter((c) => !c.spotted && this.waiting.some((u) => u.camp === c.id && this.known.has(key(u.pos))))) {
       camp.spotted = true;
+      // Whoever sees the guards sees the temple they stand in front of.
+      const { guest } = this.place;
+      if (guest?.prison && guest.camp === camp.id) light([guest.prison]);
       events.push({ t: 'spotted', id: camp.id });
     }
     return events;
@@ -320,7 +369,7 @@ export class Battle {
   // ---- abilities ----
 
   ready(u, id) {
-    if (ABILITIES[id].potion) return u.side === 'hero' && !u.summoned && this.pack[id] > 0;
+    if (ABILITIES[id].potion) return u.side === 'hero' && !u.summoned && !u.guest && this.pack[id] > 0;
     return id === u.blessing ? u.favour >= FAVOUR.full : !u.cooldowns[id];
   }
 
@@ -353,6 +402,7 @@ export class Battle {
     if (!this.ready(u, id)) return a.potion ? 'None left' : id === u.blessing ? 'The favour bar is not full yet' : 'Still recovering';
     if (a.target === 'self') return same(hex, from) ? null : 'Use it on yourself';
     if (distance(from, hex) > a.range) return 'Out of range';
+    if (a.target === 'enemy' && !this.makesOut(u, hex, from)) return "Blinded, and nobody is beside it to call out";
     let at = this.unitAt(hex);
     if (at === u) at = same(from, hex) ? u : undefined;
     if (!at && same(from, hex)) at = u;
@@ -421,6 +471,7 @@ export class Battle {
         };
         const surrounded = out.flank === 'surrounded';
         const mult = bonus(out.flank !== 'none', surrounded ? SURROUND_MULTIPLIER : FLANK_MULTIPLIER, 'flanks', surrounded ? 'Surrounded' : 'Flanked')
+          * bonus(this.downwind(from, target.pos), 1 + WIND.back, 'none', 'Wind behind it')
           * bonus(out.high, HIGH_GROUND_MULTIPLIER, 'height', 'High ground')
           * bonus(target.hp <= target.maxHp / 2, 1, 'execute', 'Half health or less')
           * bonus(target.hp === target.maxHp, 1, 'opener', 'Full health');
@@ -597,7 +648,7 @@ export class Battle {
 
   // Heroes pick up whatever they walk over. Hair clones have no pockets.
   collect(u, hexes) {
-    if (u.side !== 'hero' || u.summoned) return [];
+    if (u.side !== 'hero' || u.summoned || u.guest) return [];
     return hexes.map((h) => this.lootAt(h)).filter(Boolean).map((l) => {
       this.loot.splice(this.loot.indexOf(l), 1);
       const { gold, ...find } = this.open(l.kind);
@@ -856,6 +907,7 @@ export class Battle {
         this.spoils = noSpoils();
       }
       const first = this.exploring;
+      if (first && this.wind) this.setWind();
       camp.state = 'awake';
       events.push({ t: 'camp', id: camp.id });
       for (const u of heroes) {
@@ -876,7 +928,7 @@ export class Battle {
   nextTurn() {
     const events = [];
     if (this.exploring) {
-      const heroes = this.alive('hero').filter((u) => !u.summoned);
+      const heroes = this.party.filter((u) => u.hp > 0);
       this.active = heroes.find((u) => u.id === this.leader) ?? heroes[0];
       this.moved = false;
       this.walked = 0;
@@ -887,6 +939,12 @@ export class Battle {
     while (!this.result) {
       this.active = null;
       const u = this.order(1)[0];
+      if (this.wind && this.wind.at <= u.next) {
+        this.now = Math.max(this.now, this.wind.at);
+        events.push(...this.gust());
+        if (!this.result && this.exploring) return [...events, ...this.nextTurn()];
+        continue;
+      }
       this.active = u;
       this.now = u.next;
       this.moved = false;
@@ -948,10 +1006,13 @@ export class Battle {
     return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 
-  // Hurts a unit that has just stopped somewhere hot, or is starting its turn there.
+  // Hurts a unit that has just stopped somewhere harmful, such as burning coals or quicksand, or is starting its turn there.
   scorch(u) {
-    const burn = this.burn(u.pos);
-    return burn && u.hp > 0 ? [...this.hurt(u, burn, { burn: true }), ...this.settle()] : [];
+    const { burn, inflict } = this.ground(u.pos);
+    if (!burn || u.hp <= 0) return [];
+    const events = this.hurt(u, burn, { burn: true, on: this.tile(u.pos) });
+    if (inflict && u.hp > 0) events.push(this.afflict(u, inflict));
+    return [...events, ...this.settle()];
   }
 
   // Where a unit held by an ability could be set down.
@@ -1020,6 +1081,8 @@ export class Battle {
     }
     if (a.summon) events.push(this.appear(this.add(a.summon, hex)));
     if (a.selfEffect) events.push(this.afflict(u, a.selfEffect));
+    if (a.gust) events.push(this.summonGust());
+    if (a.calm) events.push(this.stillWind());
     for (const h of hits) {
       if (h.damage !== undefined) {
         const crit = this.random() < h.critChance;
@@ -1178,13 +1241,14 @@ export class Battle {
     u.shield -= soaked;
     const left = u.hp - (amount - soaked);
     // Some heroes get one second chance in each fight.
+    if (left <= 0 && u.skin && !u.shed) return this.shed(u, amount, soaked, how);
     const safe = left <= 0 && !!u.status.undying;
     const stands = safe || (left <= 0 && !u.stood && this.perk(u, 'laststand') > 0);
     if (stands && !safe) u.stood = true;
     u.hp = stands ? 1 : Math.max(0, left);
     const events = [{ t: 'damage', uid: u.uid, amount, soaked, hp: u.hp, shield: u.shield, ...how }];
     if (u.hp <= 0) {
-      u.status = {};
+      u.status = u.status.blind?.turns === Infinity ? { blind: u.status.blind } : {};
       u.shield = 0;
       events.push({ t: 'defeat', uid: u.uid });
       if (u.side === 'demon') events.push(...this.lesson(u, by));
@@ -1202,12 +1266,147 @@ export class Battle {
     return events;
   }
 
+  // What looks like the last blow lands on an empty skin, and the demon is already somewhere else.
+  shed(u, amount, soaked, how) {
+    const from = { ...u.pos };
+    const heroes = this.alive('hero');
+    const room = [...this.stepsTo([u.pos])].filter(([, n]) => n > 1 && n <= 5).map(([k]) => asHex(k))
+      .filter((h) => !this.unitAt(h) && !this.waitingAt(h) && !this.burn(h) && !this.lootAt(h));
+    const safety = (h) => Math.min(...heroes.map((x) => distance(x.pos, h)));
+    u.shed = true;
+    u.status = {};
+    u.hp = Math.round(u.maxHp * u.skin);
+    if (room.length) u.pos = { ...room.reduce((a, b) => (safety(b) > safety(a) ? b : a)) };
+    return [{ t: 'damage', uid: u.uid, amount, soaked, hp: 0, shield: 0, ...how }, { t: 'shed', uid: u.uid, from, to: { ...u.pos }, hp: u.hp }];
+  }
+
+  // ---- the wind ----
+
+  // Whether hitting one hex from another is hitting along the wind.
+  downwind(from, to) {
+    return !!this.wind && this.wind.at < Infinity && !same(from, to) && direction(from, to) === this.wind.way;
+  }
+
+  // Picks where the next gust will blow, and when.
+  setWind(after = WIND.every) {
+    this.wind = { way: Math.floor(this.random() * 6), at: this.now + after, great: false };
+  }
+
+  summonGust() {
+    this.wind = { ...this.wind, at: this.now + WIND.warning, great: true };
+    return { t: 'warning', ...this.wind };
+  }
+
+  stillWind() {
+    this.setWind(WIND.calm);
+    return { t: 'calm' };
+  }
+
+  // Turns still to be taken before the wind blows.
+  get turnsToGust() {
+    if (!this.wind || this.wind.at === Infinity || this.exploring || this.placing) return Infinity;
+    const speeds = this.alive().map((u) => ({ at: u === this.active ? this.now : u.next, step: 1000 / this.stat(u, 'spd') }));
+    return speeds.reduce((t, s) => t + (s.at < this.wind.at ? Math.ceil((this.wind.at - s.at) / s.step) : 0), 0);
+  }
+
+  // Whether a rock, or ground two levels higher, keeps the wind off a hex. The rock can be one or two hexes away.
+  sheltered(h, way = this.wind.way) {
+    let at = h;
+    for (let i = 0; i < 2; i++) {
+      at = neighbours(at)[(way + 3) % 6];
+      if (!this.place.map[at.r]?.[at.c]) return false;
+      if (this.solid(at) || this.height(at) >= this.height(h) + 2) return true;
+    }
+    return false;
+  }
+
+  // Whether a unit can aim at this hex. A blinded one needs it close by, or a teammate beside it to call out.
+  makesOut(u, hex, from = u.pos) {
+    return !u.status.blind || distance(from, hex) <= BLIND_SIGHT || this.alive(u.side).some((x) => x !== u && distance(x.pos, hex) === 1);
+  }
+
+  // Where the next gust would carry a unit standing on this hex: { path, edge, drop }, or null when it is out of the wind.
+  // edge: it is blown over the side of the ridge. drop: how many levels it falls onto lower ground.
+  blown(u, from = u.pos) {
+    if (!this.wind || this.wind.at === Infinity || u.status.bind || this.sheltered(from)) return null;
+    const path = [];
+    let at = from;
+    for (let i = 0; i < (this.wind.great ? WIND.great : WIND.push); i++) {
+      const next = neighbours(at)[this.wind.way];
+      if (this.solid(next)) break;
+      if (!this.walkable(next)) return { path, edge: true, drop: 0 };
+      const down = this.height(at) - this.height(next);
+      const other = this.unitAt(next);
+      if (down < -1 || (other && other !== u) || this.waitingAt(next)) break;
+      path.push(next);
+      at = next;
+      if (down > 1) return { path, edge: false, drop: down };
+    }
+    return { path, edge: false, drop: 0 };
+  }
+
+  // The wind blows across the whole ridge. Those furthest along it go first, so that they are out of the way.
+  gust() {
+    const { way, great } = this.wind;
+    const step = neighbours({ c: 0, r: 0 })[way];
+    const along = (h) => h.c * step.c + h.r * step.r - (h.c * step.r + h.r * step.c) / 2;
+    const events = [{ t: 'gust', way, great }];
+    for (const u of this.alive().sort((a, b) => along(b.pos) - along(a.pos))) {
+      if (u.hp <= 0 || this.result) continue;
+      const go = this.blown(u);
+      if (!go) continue;
+      if (go.path.length) {
+        u.pos = { ...go.path.at(-1) };
+        events.push({ t: 'blown', uid: u.uid, path: go.path });
+        if (u.side === 'hero') events.push(...this.uncover([u.pos]), ...this.collect(u, go.path));
+      }
+      // Small demons are carried off. Anyone bigger, and every hero, holds on to the edge.
+      const gone = go.edge && u.side === 'demon' && u.role === 'Minion';
+      const harm = gone ? u.hp + u.shield : (go.edge ? WIND.fall : go.drop * WIND.drop) + (great && u.side === 'hero' ? WIND.sting : 0);
+      if (go.edge) events.push({ t: 'edge', uid: u.uid, gone });
+      if (harm) events.push(...this.hurt(u, harm, { gale: true }));
+      if (great && u.side === 'hero' && u.hp > 0 && !u.status.blind) events.push(this.afflict(u, { type: 'blind', turns: 1 }));
+      if (u.hp > 0) events.push(...this.scorch(u));
+    }
+    this.setWind();
+    return [...events, { t: 'wind', ...this.wind }, ...this.settle()];
+  }
+
+  // ---- the guest ----
+
+  // A camp is beaten, and whoever it was holding comes out to help. Far away, a horn calls more demons to the boss.
+  welcome(camp) {
+    const { guest, muster } = this.place;
+    if (guest?.camp !== camp.id) return [];
+    const u = this.add(guest.id, guest.pos);
+    const events = [{ t: 'guest', uid: u.uid, pos: { ...u.pos } }];
+    if (!muster || this.camps.find((c) => c.id === muster.to).state !== 'hidden') return events;
+    const movers = this.waiting.filter((x) => x.camp === muster.from);
+    movers.forEach((x, i) => Object.assign(x, { camp: muster.to, pos: { ...muster.at[i] } }));
+    this.camps.find((c) => c.id === muster.from).state = 'gone';
+    return [...events, { t: 'muster', uids: movers.map((x) => x.uid) }];
+  }
+
+  // Sand washed out of the heroes' eyes for good.
+  clearEyes(camp) {
+    if (!camp.eyes) return [];
+    return this.party.filter((u) => u.status.blind?.turns === Infinity).map((u) => {
+      delete u.status.blind;
+      return { t: 'eyes', uid: u.uid };
+    });
+  }
+
   // Win, lose, or finish off a camp.
   settle() {
     if (this.result) return [];
     if (this.units.some((u) => u.boss && u.hp <= 0)) this.result = 'victory';
-    else if (!this.alive('hero').some((u) => !u.summoned)) this.result = 'defeat';
-    if (this.result === 'victory') return [...this.reward(EXPERIENCE.stage, GOLD.stage), { t: 'end', result: this.result }];
+    else if (!this.party.some((u) => u.hp > 0)) this.result = 'defeat';
+    if (this.result === 'victory') {
+      const { solo, guest } = this.place;
+      const alone = solo && !this.units.some((u) => u.id === guest.id);
+      const treasure = alone && this.wonders.length ? this.drawWonder() : null;
+      return [...this.reward(EXPERIENCE.stage, GOLD.stage + (alone ? solo.gold : 0)), { t: 'end', result: this.result, ...(treasure && { treasure }) }];
+    }
     if (this.result) return [{ t: 'end', result: this.result }];
     return this.camps
       .filter((c) => c.state === 'awake' && !this.alive('demon').some((u) => u.camp === c.id))
@@ -1221,7 +1420,8 @@ export class Battle {
   beat(camp) {
     camp.state = 'beaten';
     // The demons still waiting grow tougher, to keep up with what the heroes learn.
-    const beaten = this.camps.filter((c) => c.state === 'beaten').length;
+    // The guest's camp doesn't count, or going to fetch help would make the rest harder.
+    const beaten = this.camps.filter((c) => c.state === 'beaten' && c.id !== this.place.guest?.camp).length;
     for (const u of this.waiting) {
       const d = UNITS[u.id];
       u.maxHp = u.hp = Math.round(d.hp * (1 + CAMP_GROWTH.hp * beaten));
@@ -1237,7 +1437,7 @@ export class Battle {
     if (prize.item) items.push(prize.item);
     const events = [];
     if (this.exploring) events.push(...this.regroup());
-    events.push(...this.reward(EXPERIENCE.camp, GOLD.camp));
+    events.push(...this.clearEyes(camp), ...this.reward(EXPERIENCE.camp, GOLD.camp));
     // The whole fight is added up: what the demons, the helping and any pouches brought, as well as the camp itself.
     const { gold, heroes, finds: picked } = this.spoils;
     events.push({ t: 'reward', camp: camp.id, items, gold: gold + GOLD.camp, total: this.gold, finds: [...finds, ...picked],
@@ -1247,7 +1447,7 @@ export class Battle {
       this.barrier.clear();
       events.push({ t: 'open' });
     }
-    return events;
+    return [...events, ...this.welcome(camp)];
   }
 
   // ---- experience and gold ----
@@ -1334,12 +1534,12 @@ export class Battle {
       u.hp = 0;
       events.push({ t: 'defeat', uid: u.uid });
     }
-    const standing = party.find((u) => u.hp > 0).pos;
+    const standing = this.party.find((u) => u.hp > 0).pos;
     for (const u of party) {
       u.cooldowns = {};
       u.helped = {};
       u.stood = false;
-      u.status = {};
+      u.status = u.status.blind?.turns === Infinity ? { blind: u.status.blind } : {};
       u.shield = 0;
       if (u.hp <= 0) {
         u.hp = Math.round(u.maxHp * REVIVE_FRACTION);

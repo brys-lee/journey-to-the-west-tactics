@@ -1,13 +1,14 @@
 // The story screens: portraits talking over a painted backdrop, or over the darkened map.
-// What is said and when comes from story/black-wind-mountain.json, and until that is written,
+// What is said and when comes from the battle's file in story/, and until that is written,
 // from the sample in game/src/story/. See docs/ASSETS.md.
 import { combine, pages, scenesAt } from '../story/script.js';
 import { drawFace, painting } from './assets.js';
 import { cutOut } from './cutout.js';
 import { el } from './hud.js';
+import { PLACE } from './place.js';
 
-const SAMPLE = 'game/src/story/black-wind-mountain.sample.json';
-const OWN = 'story/black-wind-mountain.json';
+const SAMPLE = `game/src/story/${PLACE.id}.sample.json`;
+const OWN = `story/${PLACE.id}.json`;
 // Used until art/manifest.json has its own. All but the temple were made in Leonardo.ai; the temple is
 // cut from Josh's art/previews/burning_temple.png, between the characters.
 const picture = (file) => `game/src/story/${file}`;

@@ -31,7 +31,7 @@ RATES = {"idle": 6, "move": 10, "attack": 12, "ability": 10, "hurt": 12, "defeat
 LANDS = 4  # the frame, counting from 1, on which blows and spells land
 FRAME, ANCHOR = (192, 144), (96, 108)
 BIG_FRAME, BIG_ANCHOR = (352, 256), (176, 200)
-HEAVY = {"pigsy", "black_wind_demon", "sandy"}  # slower, weightier walk
+HEAVY = {"pigsy", "black_wind_demon", "sandy", "tiger_vanguard", "yellow_wind_demon"}  # slower, weightier walk
 
 
 def frame(name):
@@ -584,6 +584,11 @@ MOTION = {
     "grey_wolf_taoist": dict(attack=throw, ability=raise_up),
     "white_snake_scholar": dict(attack=slash, ability=coil),
     "black_wind_demon": dict(attack=thrust, ability=roar),
+    "weasel_scout": dict(attack=throw, ability=raise_up),
+    "tiger_soldier": dict(attack=slash, ability=raise_up),
+    "tiger_vanguard": dict(attack=slash, ability=boast),
+    "yellow_wind_demon": dict(attack=thrust, ability=roar),
+    "lingji": dict(attack=point, ability=raise_up),
 }
 
 
