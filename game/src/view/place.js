@@ -2,7 +2,11 @@
 // another battle opens the page again: ?battle=yellow-wind-ridge, or whichever was played last, or the first one.
 import { PLACES, CAVE_PLACE } from '../rules/places.js';
 
-const STORE = 'jttw-save'; // the first battle's save. The others add their own id
+const query = new URLSearchParams(globalThis.location?.search ?? '');
+// Developer mode, from ?dev in the address. See dev.js.
+export const DEV = query.has('dev');
+
+const STORE = DEV ? 'jttw-dev-save' : 'jttw-save'; // the first battle's save. The others add their own id
 export const storeOf = (id) => (id === CAVE_PLACE.id ? STORE : `${STORE}-${id}`);
 
 const savedAt = (id) => {
@@ -12,10 +16,10 @@ const savedAt = (id) => {
     return 0;
   }
 };
-const asked = PLACES[new URLSearchParams(globalThis.location?.search ?? '').get('battle')];
+export const ASKED = PLACES[query.get('battle')];
 const latest = () => Object.values(PLACES).reduce((a, b) => (savedAt(b.id) > savedAt(a.id) ? b : a));
 
-export const PLACE = asked ?? latest();
+export const PLACE = ASKED ?? latest();
 
 const all = Object.values(PLACES);
 export const NEXT = all[all.indexOf(PLACE) + 1] ?? null;
