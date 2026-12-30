@@ -402,7 +402,7 @@ export class Battle {
     if (!this.ready(u, id)) return a.potion ? 'None left' : id === u.blessing ? 'The favour bar is not full yet' : 'Still recovering';
     if (a.target === 'self') return same(hex, from) ? null : 'Use it on yourself';
     if (distance(from, hex) > a.range) return 'Out of range';
-    if (u.status.blind && a.target === 'enemy' && distance(from, hex) > BLIND_SIGHT && !this.alive(u.side).some((x) => x !== u && distance(x.pos, hex) === 1)) return "Blinded, and nobody is beside it to call out";
+    if (a.target === 'enemy' && !this.makesOut(u, hex, from)) return "Blinded, and nobody is beside it to call out";
     let at = this.unitAt(hex);
     if (at === u) at = same(from, hex) ? u : undefined;
     if (!at && same(from, hex)) at = u;
@@ -1318,6 +1318,11 @@ export class Battle {
       if (this.solid(at) || this.height(at) >= this.height(h) + 2) return true;
     }
     return false;
+  }
+
+  // Whether a unit can aim at this hex. A blinded one needs it close by, or a teammate beside it to call out.
+  makesOut(u, hex, from = u.pos) {
+    return !u.status.blind || distance(from, hex) <= BLIND_SIGHT || this.alive(u.side).some((x) => x !== u && distance(x.pos, hex) === 1);
   }
 
   // Where the next gust would carry a unit standing on this hex: { path, edge, drop }, or null when it is out of the wind.

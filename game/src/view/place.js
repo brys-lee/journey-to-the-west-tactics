@@ -40,6 +40,7 @@ const LOOKS = {
     map: (v) => `rgb(${v}, ${v - 4}, ${v + 20})`,
   },
   ridge: {
+    range: 0x8a4dff, // gold would be lost on yellow rock
     music: 'yellow_wind', // sound/music/yellow_wind_explore.mp3 and so on
     face: [[142, 104, 58], [112, 79, 44], [78, 54, 33]], deep: [176, 131, 66],
     low: [52, 28, 14, 0.07], high: [255, 238, 186, 0.03], top: [255, 244, 206, 0.03], edge: '255, 246, 214', rim: 'rgba(255, 236, 180, 0.3)',

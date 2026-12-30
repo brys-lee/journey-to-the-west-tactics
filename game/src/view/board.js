@@ -2,10 +2,10 @@
 import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
 import { SEE } from '../rules/data.js';
-import { PLACE } from './place.js';
+import { LOOK, PLACE } from './place.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, firstFrame, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES, windOnScreen } from './terrain.js';
+import { HEXES, CORNERS, ACROSS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES, windOnScreen } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
 
@@ -22,6 +22,23 @@ const span = (h) => {
   const { x, y } = centre(h);
   return [x - LEFT - 34, y - TOP - DOWN - 2, x - LEFT + 34, y - TOP + DOWN + LEVEL * heightOf(h) + SKIRT + 8];
 };
+
+// The fog over one hex: thick in the middle, and thinning to nothing just past the middle of the hexes around it.
+const PUFF = { x: 74, y: 54 };
+function puff() {
+  const c = Object.assign(document.createElement('canvas'), { width: PUFF.x * 2, height: PUFF.y * 2 });
+  const g = c.getContext('2d');
+  const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (let i = 0; i <= 10; i++) {
+    const t = Math.max(0, (i / 10 - 0.3) / 0.7);
+    fade.addColorStop(i / 10, `rgba(0, 0, 0, ${1 - t * t * (3 - 2 * t)})`);
+  }
+  g.translate(PUFF.x, PUFF.y);
+  g.scale(PUFF.x, PUFF.y);
+  g.fillStyle = fade;
+  g.fillRect(-1, -1, 2, 2);
+  return c;
+}
 
 // How much of the cave is on screen at once, in art pixels. The camera moves to show the rest.
 const VIEW = { width: 1150, height: 600 };
@@ -83,8 +100,8 @@ export class Board extends Phaser.Scene {
           rock.fill();
         }
         const name = `ground-${key(h)}`;
-        this.textures.addCanvas(name, c);
-        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
+        const shown = this.textures.addCanvas(name, Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }));
+        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), rock: { whole: c, shown } });
         this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
         this.raisedBorders.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1.5));
       }
@@ -93,12 +110,15 @@ export class Board extends Phaser.Scene {
         const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
         this.standing.push({ hex: h, at: prop });
         // The black wind comes and goes.
-        if (/(wind|glow)$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        prop.drifts = /(wind|glow)$/.test(art.prop.key);
+        if (prop.drifts) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     }
     // What shows is the ground with the unexplored parts cut out of it.
     this.ground = ground;
     this.mask = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    this.veil = Object.assign(document.createElement('canvas'), { width: 80, height: 260 }); // one hex, on its way into the fog
+    this.puff = puff();
     const shown = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
     this.lit = this.textures.addCanvas('ground', shown);
     this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
@@ -125,16 +145,16 @@ export class Board extends Phaser.Scene {
     this.shade(fresh);
   }
 
-  // Draws only what has been explored, dimmer along the edge of the dark. fresh: the hexes that have just been lit, when
-  // nothing else has changed, so that only the part of the cave around them is drawn again.
+  // Draws only what has been explored, fading softly into the fog. fresh: the hexes that have just been lit, when nothing
+  // else has changed, so that only the part of the cave around them is drawn again.
   shade(fresh) {
     const { known } = this;
-    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && EVERY.has(key(n)));
-    const rim = new Set(HEXES.filter((h) => known.has(key(h)) && edge(h)).map(key));
+    const hidden = (h) => EVERY.has(key(h)) && !known.has(key(h));
     const m = this.mask.getContext('2d');
     const g = this.lit.getContext('2d');
-    // A hex next to a new one can stop being the edge, so those change as well.
-    const spans = (fresh ? fresh.flatMap((h) => [h, ...neighbours(h).filter((n) => EVERY.has(key(n)))]) : HEXES).map(span);
+    // What a hex looks like depends on the ones next to it, so those change as well.
+    const changed = fresh && new Set(fresh.flatMap((h) => [h, ...neighbours(h)]).flatMap((h) => [h, ...neighbours(h)]).map(key));
+    const spans = (fresh ? HEXES.filter((h) => changed.has(key(h))) : HEXES).map(span);
     const [left, top, right, bottom] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...spans.map((s) => s[i])));
     for (const c of [m, g]) {
       c.save();
@@ -144,23 +164,47 @@ export class Board extends Phaser.Scene {
     }
     m.clearRect(left, top, right - left, bottom - top);
     m.lineWidth = 1.5;
+    const rim = new Set();
     // Back to front, so that near hexes cover far ones just as the ground does.
     for (const h of HEXES) {
       const s = span(h);
       if (s[0] >= right || s[2] <= left || s[1] >= bottom || s[3] <= top) continue;
       const { x, y } = centre(h);
-      trace(m, h, x - LEFT, y - TOP);
+      const at = [x - LEFT, y - TOP];
+      const around = neighbours(h);
       const seen = known.has(key(h));
-      if (!seen || rim.has(key(h))) {
-        m.globalCompositeOperation = 'destination-out';
-        m.fillStyle = '#000';
+      const fog = around.filter(hidden);
+      if (seen && fog.length) rim.add(key(h));
+      m.fillStyle = m.strokeStyle = '#000';
+      trace(m, h, ...at);
+      if (seen && !fog.length) {
         m.fill();
-        m.globalCompositeOperation = 'source-over';
+        m.stroke();
+        continue;
       }
-      if (!seen) continue;
-      m.fillStyle = m.strokeStyle = rim.has(key(h)) ? 'rgba(0, 0, 0, .45)' : '#000';
+      m.globalCompositeOperation = 'destination-out';
       m.fill();
-      if (!rim.has(key(h))) m.stroke();
+      m.globalCompositeOperation = 'source-over';
+      if (!seen && !around.some((n) => known.has(key(n)))) continue;
+      // The fog rolls in from every unexplored hex beside this one, at the height of this one.
+      const v = this.veil.getContext('2d');
+      const [mx, my] = [40, 30];
+      v.globalCompositeOperation = 'copy';
+      v.fillStyle = v.strokeStyle = '#000';
+      v.lineWidth = 1.5;
+      trace(v, h, mx, my);
+      v.fill();
+      v.globalCompositeOperation = 'source-over';
+      v.stroke();
+      v.globalCompositeOperation = 'destination-out';
+      for (const n of seen ? fog : [h, ...fog]) {
+        const dx = ACROSS * (n.c - n.r - h.c + h.r);
+        const dy = DOWN * (rows(n) - rows(h));
+        v.drawImage(this.puff, mx + dx - PUFF.x, my + dy - PUFF.y);
+        // Beside and in front of the hex it covers the rock face too.
+        if (dy >= 0) v.drawImage(this.puff, 0, PUFF.y, PUFF.x * 2, 1, mx + dx - PUFF.x, my + dy, PUFF.x * 2, this.veil.height);
+      }
+      m.drawImage(this.veil, at[0] - mx, at[1] - my);
     }
     g.globalCompositeOperation = 'copy';
     const box = [left, top, right - left, bottom - top];
@@ -170,9 +214,18 @@ export class Board extends Phaser.Scene {
     m.restore();
     g.restore();
     this.lit.refresh();
-    for (const { hex, at, solid } of this.standing) {
-      at.setVisible(known.has(key(hex)));
-      if (solid) at.setAlpha(rim.has(key(hex)) ? 0.45 : 1);
+    for (const { hex, at, rock } of this.standing) {
+      const seen = known.has(key(hex));
+      at.setVisible(rock ? seen || neighbours(hex).some((n) => known.has(key(n))) : seen);
+      if (rock && at.visible && (!changed || changed.has(key(hex)))) {
+        // Raised rock fades exactly as the ground around it does.
+        const r = rock.shown.getContext('2d');
+        r.globalCompositeOperation = 'copy';
+        r.drawImage(rock.whole, 0, 0);
+        r.globalCompositeOperation = 'destination-in';
+        r.drawImage(this.mask, LEFT - at.x, TOP - at.y);
+        rock.shown.refresh();
+      } else if (!rock && !at.drifts && (!changed || changed.has(key(hex)))) at.setAlpha(rim.has(key(hex)) ? 0.6 : 1);
     }
     for (const w of this.wall) w.setVisible(known.has(key(w.hex)));
     for (const p of this.pieces.values()) p.box.setVisible(known.has(key(p.at)));
@@ -282,12 +335,29 @@ export class Board extends Phaser.Scene {
     for (const h of strikes) this.outline(h, LINE.hit, 0.2, 1);
     for (const h of walks) this.outline(h, LINE.walk, 0.34, 1);
     for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
-    for (const h of range) this.outline(h, LINE.range, 0.16, 1);
+    this.area(range, LOOK.range ?? LINE.range);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
     for (const h of gains) this.outline(h, LINE.gain, 0.5, 2);
     for (const h of allies) this.outline(h, LINE.ally, 0.4, 2.5);
     if (active) this.outline(active, LINE.active, 0, 2);
     if (point) this.outline(point, 0xffffff, 0.45, 4);
+  }
+
+  // Tints a whole area, with one strong line round the outside, so that how far an attack reaches reads on any ground.
+  area(hexes, colour) {
+    const inside = new Set(hexes.map(key));
+    for (const h of hexes) {
+      this.outline(h, colour, 0.3, 0.5);
+      const g = this.raised.get(key(h)) ?? this.marks;
+      const { x, y } = centre(h);
+      SIDES.forEach(([c, r], i) => {
+        if (inside.has(key({ c: h.c + c, r: h.r + r }))) return;
+        const [[ax, ay], [bx, by]] = [CORNERS[i], CORNERS[(i + 1) % 6]];
+        const line = [x + ax * 0.95, y + ay * 0.95, x + bx * 0.95, y + by * 0.95];
+        g.lineStyle(5, 0x140a1c, 0.55).lineBetween(...line);
+        g.lineStyle(2.5, colour, 1).lineBetween(...line);
+      });
+    }
   }
 
   // Draws a line on the ground around the hexes where a fight would start, wherever

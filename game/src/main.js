@@ -496,7 +496,8 @@ class Game {
         const a = battle.ability(u, armed);
         marks.range = a.target === 'self'
           ? (a.radius === EVERYWHERE ? [] : HEXES.filter((h) => distance(h, u.pos) <= a.radius && !battle.solid(h)))
-          : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)));
+          : HEXES.filter((h) => !battle.solid(h) && distance(h, u.pos) <= a.range && (a.target !== 'hex' || !battle.blocked(u, armed, h)) && (a.target !== 'enemy' || battle.makesOut(u, h)));
+        marks.range = marks.range.filter((h) => battle.known.has(key(h)));
       } else {
         const reach = armed ? u.move : battle.left(u);
         const moves = new Map([...battle.moves(u, reach), ...battle.swaps(u, reach)]);

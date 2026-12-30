@@ -144,7 +144,7 @@ export class Hud {
     });
     // The wind takes its place among the turns.
     const gust = battle.turnsToGust;
-    if (gust <= 9) faces.splice(gust, 0, el('li', { className: `gust${battle.wind.great ? ' great' : ''}`, title: battle.wind.great ? 'A great gust' : 'The wind blows' }, el('i')));
+    if (gust <= 9) faces.splice(gust, 0, el('li', { className: `gust${battle.wind.great ? ' great' : ''}`, title: battle.wind.great ? 'A great gust' : 'The wind blows' }));
     $('#order').replaceChildren(...faces);
   }
 

@@ -272,11 +272,11 @@
 #wind[hidden] { display: none; }
 #wind b { font-weight: 400; }
 #wind span { color: #f4dfae; }
-:is(#wind, #order .gust) i { flex: none; width: 30px; height: 30px; background: #fff; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M1 5h7V3h1v1h1v1h1v2h-1v1h-1v1h-1V7H1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#wind i { flex: none; width: 30px; height: 30px; background: #fff; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M1 5h7V3h1v1h1v1h1v2h-1v1h-1v1h-1V7H1z'/%3E%3C/svg%3E") center / contain no-repeat; }
 #wind.great :is(b, span) { color: #ff9a7a; }
-:is(#wind, #order .gust).great i { background: #ff6a48; }
-#order li.gust { display: grid; place-items: center; background: #6d4c22; }
-#order .gust i { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M1 3h6V2H6V1h3v3H1zM1 5h9V4h1v3H1zM1 8h5v3H4v-1h1V9H1z'/%3E%3C/svg%3E"); }
+#wind.great i { background: #ff6a48; }
+#order li.gust { background: #0b0705 url("src/view/pictures/wind.webp") center / cover; image-rendering: auto; }
+#order li.gust.great { filter: hue-rotate(-28deg) saturate(1.6); }
 
 /* The ridge lies under a yellow sky. */
 #goals { isolation: isolate; }
