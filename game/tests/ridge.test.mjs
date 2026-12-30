@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/rules/battle.js';
 import { chooseTurn } from '../src/rules/ai.js';
 import { ABILITIES, GROUND, UNITS, WIND } from '../src/rules/data.js';
+import { PLACES } from '../src/rules/places.js';
 import { RIDGE_PLACE as RIDGE } from '../src/rules/ridge.js';
 import { key, neighbours } from '../src/rules/hex.js';
 
@@ -154,4 +155,21 @@ test('the party carries what it has into the next battle', () => {
   assert.equal(next.gold, 77);
   const after = JSON.parse(next.carry());
   assert.equal(after.heroes.tripitaka.level, 3, 'whoever sits a battle out is not forgotten');
+});
+
+test('every map: each fight has one healing lotus where it happens, and there are none anywhere else', () => {
+  for (const place of Object.values(PLACES)) {
+    const b = new Battle(1, place);
+    const lotuses = place.map.flatMap((line, r) => [...line].flatMap((ch, c) => (ch === 'm' ? [{ c, r }] : [])));
+    const camps = place.camps.filter((c) => !c.far);
+    assert.equal(lotuses.length, camps.length, place.id);
+    const away = (steps, camp) => Math.min(...camp.units.map(([, pos]) => steps.get(key(pos)) ?? Infinity));
+    const from = lotuses.map((h) => b.stepsTo([h]));
+    from.forEach((steps, i) => {
+      const first = Math.min(...camps.map((c) => away(steps, c)));
+      assert.ok(first >= 2 && first <= 5, `${place.id} ${key(lotuses[i])}: ${first} steps from a demon`);
+      for (const pos of Object.values(place.start)) assert.ok((steps.get(key(pos)) ?? Infinity) > 6, `${place.id} ${key(lotuses[i])} is at the start`);
+    });
+    for (const c of camps) assert.ok(from.some((steps) => away(steps, c) <= 5), `${place.id}: ${c.id} has none`);
+  }
 });

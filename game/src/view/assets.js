@@ -85,7 +85,11 @@ export function preload(scene) {
 export async function loadSounds(scene) {
   const made = await fetch('sound/list.json').then((r) => r.json()).then((l) => new Set(l), () => null);
   const want = (key, file) => (!made || made.has(file)) && scene.load.audio(key, `sound/${file}`);
-  for (const m of MUSIC) want(`music-${m}`, `music/${m}.mp3`);
+  for (const m of MUSIC) {
+    // A place can have tunes of its own.
+    const own = `music/${LOOK.music}_${m}.mp3`;
+    want(`music-${m}`, LOOK.music && made?.has(own) ? own : `music/${m}.mp3`);
+  }
   for (const s of SFX) want(`sfx-${s}`, `sfx/${s}.mp3`);
   // Abilities can have a sound of their own, used in place of the shared one. Potions borrow an ability's.
   for (const id of Object.keys(ABILITIES)) if (!ABILITIES[id].potion) want(`sfx-ability-${id}`, `sfx/abilities/${id}.mp3`);
