@@ -10,6 +10,9 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/roar.mp3` | Roar | A deep chest growl |
 | `music/battle.mp3` | Ordinary fights | The game's own battle tune, faster, with more drums. Loops |
 | `music/boss.mp3` | The last fight | The game's own boss tune, faster, with drums throughout, gongs and a low horn. Loops |
+| `music/town.mp3` | Town, indoors and out, before any boss is beaten (not in the game yet) | Slow and warm: guzheng, guqin, a soft bamboo flute and pipa. The third part is the battle tune, slowed down. Loops |
+| `music/town-black_wind_demon.mp3` | Town, when the Black Wind Demon is the last boss beaten (not in the game yet) | The same, but the third part is the boss tune, slowed down, over a far-off war drum. Loops |
+| `music/town-yellow_wind_demon.mp3` | Town, when the Yellow Wind Demon is the last boss beaten (not in the game yet) | The same, but the third part is the Yellow Wind Demon's tune, slowed down, with the zither circling like wind. Loops |
 | `music/gao_village.mp3` | Gao Village, the first town | Guzheng and a soft bamboo flute over a waddling bass, with a pipa that answers. Loops |
 | `music/yellow_wind_explore.mp3` | Exploring Yellow Wind Ridge | A lonely flute, low guqin, slow footstep drums and far-off camel bells. Faint wind of four kinds passes behind, and the zither circles like wind. Loops |
 | `music/yellow_wind_battle.mp3` | Ordinary fights on the ridge | A galloping hand drum and a fast pipa, with zither runs between the parts and horns in the last one. Loops |
