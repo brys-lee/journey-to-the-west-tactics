@@ -386,6 +386,7 @@ export const GROUND = {
   // Yellow Wind Ridge.
   L: { name: 'Far cliff', desc: "Nobody can climb up there, but you can attack over it." },
   p: { sight: false },
+  T: { sight: false },
 };
 
 // The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and

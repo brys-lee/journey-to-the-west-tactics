@@ -1212,6 +1212,32 @@
       ],
       "kind": "blocked",
       "lift": 0
+    },
+    "ridge_temple": {
+      "file": "props/ridge_temple.png",
+      "size": [
+        200,
+        180
+      ],
+      "anchor": [
+        100,
+        166
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_temple_bars": {
+      "file": "props/ridge_temple_bars.png",
+      "size": [
+        200,
+        180
+      ],
+      "anchor": [
+        100,
+        166
+      ],
+      "kind": "blocked",
+      "lift": 0
     }
   },
   "effects": {

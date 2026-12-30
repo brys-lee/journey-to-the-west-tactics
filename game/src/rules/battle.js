@@ -204,12 +204,16 @@ export class Battle {
 
   // Lights up the cave around these places. Camps in view are spotted from then on.
   see(places) {
-    this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
-      if (places.some((h) => distance(h, { c, r }) <= SEE)) this.known.add(key({ c, r }));
+    const light = (around) => this.place.map.forEach((line, r) => [...line].forEach((_, c) => {
+      if (around.some((h) => distance(h, { c, r }) <= SEE)) this.known.add(key({ c, r }));
     }));
+    light(places);
     const events = [];
     for (const camp of this.camps.filter((c) => !c.spotted && this.waiting.some((u) => u.camp === c.id && this.known.has(key(u.pos))))) {
       camp.spotted = true;
+      // Whoever sees the guards sees the temple they stand in front of.
+      const { guest } = this.place;
+      if (guest?.prison && guest.camp === camp.id) light([guest.prison]);
       events.push({ t: 'spotted', id: camp.id });
     }
     return events;

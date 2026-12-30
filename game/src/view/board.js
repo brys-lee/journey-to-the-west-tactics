@@ -549,6 +549,41 @@ export class Board extends Phaser.Scene {
     this.standing.push({ hex: captive.pos, at }, { hex: captive.pos, at: rope });
   }
 
+  // The temple a guest is locked in, with bars across the door while `locked`.
+  imprison(locked) {
+    const { guest } = PLACE;
+    if (!guest?.prison) return;
+    for (const o of this.jail ?? []) o.destroy();
+    this.standing = this.standing.filter(({ at }) => !this.jail?.includes(at));
+    const hex = guest.prison;
+    const { x, y } = centre(hex);
+    const part = (id, above) => {
+      const { key: name, image, anchor } = picture(this, id, 'rock');
+      return this.add.image(x, y, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex) + above);
+    };
+    this.jail = [part('ridge_temple', 0)];
+    if (locked) {
+      const k = this.kit[guest.id];
+      const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
+      const inside = this.add.sprite(x, y - 17, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.92).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
+      if (k.animated) inside.play(`${guest.id}-idle${k.sheets ? '-down_left' : ''}`);
+      this.jail.push(inside, part('ridge_temple_bars', 0.2));
+    }
+    this.standing.push(...this.jail.map((at) => ({ hex, at })));
+  }
+
+  // The bars fall away from the door.
+  async release() {
+    const [, inside, bars] = this.jail ?? [];
+    if (!bars) return;
+    await this.lookAt(PLACE.guest.prison);
+    this.cameras.main.shake(180, 0.004);
+    await this.tween(bars, { y: bars.y + 16, angle: 9, alpha: 0, duration: 520, ease: 'Quad.easeIn' });
+    await this.tween(inside, { y: inside.y + 22, alpha: 0, duration: 380 });
+    this.imprison(false);
+    this.shade();
+  }
+
   // ---- units ----
 
   addPiece(u, pos) {

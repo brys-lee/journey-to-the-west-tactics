@@ -396,14 +396,15 @@ def h_yellow(s,v):
     else:s.blob([(25,27),(28,17),(36,12),(46,11),(54,16),(58,25),(50,31),(41,29),(32,32)],GO,8,smooth=False);s.stroke([(25,27),(32,31),(41,28),(50,30),(58,24)],RD,3)
     for q in([(39,13,1.6),(33,5,1.6),(23,2,1.4),(12,5,.7)],[(48,12,1.6),(52,4,1.6),(61,0,1.4),(71,3,.7)]):s.limb(q,RD,bias=1)
 def h_lingji(s,v):
-    s.limb([(41+19*np.cos(a),26+19*np.sin(a),1) for a in np.linspace(0,2*np.pi,25)],SAF,bias=2)
+    """No head: a bare neck in a high collar, and his halo still hanging where the head used to be."""
+    s.limb([(42+11*np.cos(a),25+11*np.sin(a),1.2) for a in np.linspace(0,2*np.pi,25)],GO,bias=2)
+    if v=='b':s.limb([(41,46,4.6),(42,40,4.2)],HUM);s.ell(42,37.5,4.4,2,HUM,bias=-2)
+    s.blob([(31,46),(31,39),(35,37),(49,37),(53,39),(53,46),(42,51)],SAF,5,smooth=False)
     if v=='f':
-        human(s,HUM,None);s.blob([(32,30),(32,22),(38,16),(47,16),(54,21),(55,28),(47,26),(38,27)],HUM,8,bias=1,line=False);s.px([(48,24),(48,25)],RD,3)
-        for q in([(43,31),(47,31)],[(51,31),(54,31)]):s.stroke(q,PALE,4,2)
-        s.blob([(41,38),(47,40),(53,38),(54,43),(51,50),(47,56),(44,50),(40,44)],PALE,4,bias=1,smooth=False);s.stroke([(46,41),(50,41)],SK,1)
-        s.blob([(37,18),(40,10),(46,7),(51,11),(52,18),(45,20)],GO,3,bias=1,smooth=False)
-    else:
-        s.blob([(54,31),(57,34),(56,39),(52,41)],HUM,3);s.ell(41,32,13,12,HUM);s.ell(53,35,2.2,3.8,HUM,bias=-1);s.blob([(33,21),(36,11),(42,7),(48,11),(50,21),(41,23)],GO,3,smooth=False,bias=1)
+        s.blob([(34,39),(42,37),(50,39),(46,46),(42,50),(37,46)],INK,3,smooth=False,line=False)
+        s.limb([(42,47,4.4),(42,40,4.2)],HUM);s.ell(42,37.5,4.4,2.1,HUM,bias=-2);s.ell(42,37.5,2.4,1,RD,flat=1,line=False)
+        s.stroke([(33,39),(38,47),(42,51)],GO,3,2);s.stroke([(51,39),(47,46),(42,51)],GO,3,2)
+    else:s.stroke([(32,39),(42,41),(52,39)],GO,3,2)
 def h_bear(s,v):
     if v=='f':
         s.ell(53,17,4.4,4.6,BEAR,bias=-1);s.blob([(40,48),(31,46),(25,48),(26,41),(21,37),(26,32),(25,24),(32,17),(43,14),(53,18),(58,27),(58,38),(52,46)],BEAR,10,smooth=False);s.fur(14,90,length=4,lean=(-.6,.7))

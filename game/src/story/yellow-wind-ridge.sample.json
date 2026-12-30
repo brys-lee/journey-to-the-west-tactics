@@ -68,7 +68,7 @@
       { "who": "white_dragon_horse", "text": "Look at the sand. It drifts the way the next gust will blow. Get behind a boulder before it does." }
     ],
     "temple": [
-      { "who": "tiger_soldier", "text": "Nobody goes in, and the old man doesn't come out. King's orders." },
+      { "who": "tiger_soldier", "text": "Nobody goes in, and the monk doesn't come out. King's orders." },
       { "who": "pigsy", "text": "You've locked up a Bodhisattva? Oh, that's going to look terrible in your next life." }
     ],
     "tiger": [
@@ -90,13 +90,15 @@
     ],
     "lingji": [
       { "who": "lingji", "text": "Thank you. I've been listening to those two sharpen the same sword since spring." },
+      { "who": "pigsy", "text": "He's got no head. Is nobody going to say it? He's got no head!" },
+      { "who": "lingji", "text": "The demon keeps it. It locked me in my own temple, and took my head so I couldn't give advice. I find I listen better now." },
       { "who": "sandy", "text": "Bodhisattva, the Yellow Wind Demon has our Master." },
       { "who": "lingji", "text": "I know that demon. It was a golden marten that stole lamp oil from the Buddha's altar. I was told to watch it. I didn't watch closely enough." },
       { "who": "lingji", "text": "I'll walk with you. I'll mend what I can and hold back the worst of the wind. The hitting, I leave to you." }
     ],
     "horn": [
       { "who": "lingji", "text": "They've seen that I'm free. Those soldiers will be waiting for us at the cave." },
-      { "who": "monkey_king", "text": "More of them? You're a good guest, old man. You brought something." }
+      { "who": "monkey_king", "text": "More of them? You're a good guest, monk. You brought something." }
     ],
     "boss": {
       "music": "boss",
@@ -121,7 +123,7 @@
     "epilogue": {
       "backdrop": "dawn",
       "lines": [
-        { "text": "Bodhisattva Lingji carries the marten away to the west in his sleeve, to answer for the lamp oil." },
+        { "text": "Bodhisattva Lingji goes back to the west with the marten in his sleeve and his own head under his arm." },
         { "who": "tripitaka", "text": "You came for me half blind, Monkey. That was foolish. Thank you." },
         { "who": "monkey_king", "text": "It wasn't foolish. I had Pigsy to walk in front and fall off things." },
         { "who": "pigsy", "text": "I'd like it written down in the scriptures that I was pushed." },

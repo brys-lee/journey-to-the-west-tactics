@@ -6,7 +6,7 @@ import { chooseTurn } from '../src/rules/ai.js';
 import { ABILITIES, GROUND, UNITS, WIND } from '../src/rules/data.js';
 import { PLACES } from '../src/rules/places.js';
 import { RIDGE_PLACE as RIDGE } from '../src/rules/ridge.js';
-import { key, neighbours } from '../src/rules/hex.js';
+import { distance, key, neighbours } from '../src/rules/hex.js';
 
 const SIZE = 15;
 // Flat ground with one hero and one far-off demon in a fight. put: letters to set down, by "c,r". levels: heights, the same way.
@@ -172,4 +172,15 @@ test('every map: each fight has one healing lotus where it happens, and there ar
     });
     for (const c of camps) assert.ok(from.some((steps) => away(steps, c) <= 5), `${place.id}: ${c.id} has none`);
   }
+});
+
+test('the temple: seen as soon as its guards are, solid, and the guest comes out at its door', () => {
+  const { prison, pos, camp } = RIDGE.guest;
+  assert.equal(RIDGE.map[prison.r][prison.c], 'T');
+  assert.equal(distance(prison, pos), 1);
+  const b = new Battle(1, RIDGE);
+  assert.ok(!b.known.has(`${prison.c},${prison.r}`));
+  const events = b.see([RIDGE.camps.find((c) => c.id === camp).units.at(-1)[1]]);
+  assert.ok(events.some((e) => e.t === 'spotted' && e.id === camp));
+  assert.ok(b.known.has(`${prison.c},${prison.r}`));
 });

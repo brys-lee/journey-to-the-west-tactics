@@ -19,6 +19,7 @@ import cast
 import effects
 import items
 import pack
+import ridge
 from tiles import PROPS, TILES
 
 ART = Path(__file__).resolve().parent.parent
@@ -183,7 +184,7 @@ def draw_scenery(manifest, group, name):
     im = draw()
     file = f"{group}/{name}.png"
     save(im, file)
-    manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(TILE_ANCHOR),
+    manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(ridge.ANCHORS.get(name, TILE_ANCHOR)),
                              "kind": kind, "lift": LIFT.get(name, 0)}
     return im
 

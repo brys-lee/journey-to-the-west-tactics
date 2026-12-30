@@ -134,6 +134,7 @@ class Game {
       this.board.recall(this.battle.known);
       for (const u of [...this.battle.alive(), ...this.battle.waiting]) this.board.addPiece(u, u.pos);
       this.board.raiseWall(PLACE.barrier.filter((h) => this.battle.barrier.has(key(h))));
+      this.board.imprison(this.battle.camps.find((c) => c.id === PLACE.guest?.camp)?.state !== 'beaten');
       this.board.shade();
       for (const u of this.battle.alive('hero')) this.board.light(u.pos);
       this.board.look(centre((back?.active ?? this.battle.units[0]).pos));
@@ -787,6 +788,7 @@ class Game {
         const n = battle.waiting.filter((x) => x.camp === camp.id).length;
         sound.play('wave');
         hud.setGoals(battle);
+        if (PLACE.guest?.prison && PLACE.guest.camp === camp.id) board.light(PLACE.guest.prison);
         await board.lookAt(camp.units[0][1], true);
         hud.found(camp.name, `${n} demons ahead. They haven't noticed you yet.`);
         await board.wait(500);
@@ -833,6 +835,8 @@ class Game {
         sound.play('heal');
         await this.story.at('eyes');
       } else if (e.t === 'guest') {
+        sound.play('hit-heavy');
+        await board.release();
         await board.arrive(u, e.pos);
         await this.story.at('guest');
         hud.found(u.name, 'He joins you for this battle, and decides for himself what to do.');
