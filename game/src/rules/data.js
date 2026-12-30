@@ -367,14 +367,15 @@ export const HEROES = ['monkey_king', 'tripitaka', 'pigsy', 'white_dragon_horse'
 
 // What each kind of ground does. walk: can be stood on, with cost the movement it takes to enter.
 // sight: false stops ranged attacks. turn: what happens to a hero who starts a turn there.
-// burn: what anyone loses by stopping there, and again for each turn started there.
+// burn: what anyone loses by stopping there, and again for each turn started there. inflict: the status that comes with it.
+// into: how the hint names it when a demon is about to be put there.
 export const GROUND = {
   '.': { walk: true },
   '=': { walk: true, name: 'Bridge', desc: 'The only way across, so a good place to hold.' },
   ',': { walk: true, cost: 2, name: 'Rubble', desc: 'Takes 2 movement to climb over.' },
   m: { walk: true, turn: 8, name: 'Healing lotus', desc: 'A hero who starts a turn here recovers 8 health.' },
   v: { walk: true, turn: -6, name: 'Black wind', desc: 'A hero who starts a turn here loses 6 health. Demons are used to it.' },
-  l: { walk: true, burn: 20, name: 'Burning coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
+  l: { walk: true, burn: 20, name: 'Burning coals', into: 'on the coals', desc: 'Burns anyone who stops here or starts a turn here for 20 health, heroes and demons alike.' },
   '~': { name: 'Lava stream', desc: "Can't be crossed on foot, but you can attack over it." },
   o: { name: 'Chasm', desc: "Can't be crossed on foot, but you can attack over it." },
   '#': { sight: false },
@@ -387,6 +388,9 @@ export const GROUND = {
   L: { name: 'Far cliff', desc: "Nobody can climb up there, but you can attack over it." },
   p: { sight: false },
   T: { sight: false },
+  q: { walk: true, cost: 2, burn: 8, inflict: { type: 'slow', turns: 2 }, name: 'Quicksand', into: 'in the quicksand', desc: 'Whoever stops here or starts a turn here sinks: 8 damage, and half speed for 2 turns. Heroes and demons alike.' },
+  k: { walk: true, burn: 16, name: 'Cactus', into: 'on the cactus', desc: 'Pricks whoever stops here or starts a turn here for 16 damage, heroes and demons alike.' },
+  s: { walk: true, burn: 4, inflict: { type: 'poison', turns: 3 }, name: 'Scorpion nest', into: 'in the scorpion nest', desc: 'Whoever stops here or starts a turn here is stung: 4 damage, and poison for 3 turns. Heroes and demons alike.' },
 };
 
 // The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and

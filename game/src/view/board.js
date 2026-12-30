@@ -409,8 +409,8 @@ export class Board extends Phaser.Scene {
   markWind(go) {
     const g = this.windMarks.clear();
     if (!go || !(go.path.length || go.edge)) return;
-    const { from, path, edge, drop, way } = go;
-    const colour = edge || drop ? 0xff6a4c : 0xffffff;
+    const { from, path, edge, drop, harm, way } = go;
+    const colour = edge || drop || harm ? 0xff6a4c : 0xffffff;
     const { x, y } = windOnScreen(way);
     const points = [from, ...path].map(centre);
     const end = points.at(-1);

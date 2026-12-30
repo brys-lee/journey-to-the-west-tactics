@@ -569,7 +569,7 @@ class Game {
     const now = JSON.stringify(go && [from, go]);
     if (now === this.windShown) return;
     this.windShown = now;
-    board.markWind(go && { from, way: battle.wind.way, ...go });
+    board.markWind(go && { from, way: battle.wind.way, harm: go.path.length > 0 && battle.burn(go.path.at(-1)) > 0, ...go });
   }
 
   // What the wind would do to the hero who stops on this hex.
@@ -579,6 +579,7 @@ class Game {
     const go = battle.blown(battle.active, hex);
     if (!go) return ' Sheltered from the next gust.';
     if (go.edge) return ' The next gust would blow them to the edge.';
+    if (go.path.length && battle.burn(go.path.at(-1))) return ` The next gust would drop them ${GROUND[battle.tile(go.path.at(-1))].into}.`;
     return go.path.length ? ` The next gust would carry them ${go.path.length} ${go.path.length === 1 ? 'hex' : 'hexes'}.` : '';
   }
 
@@ -590,8 +591,8 @@ class Game {
     if (this.held) {
       const u = battle.unitAt(this.held);
       const name = u.side === 'demon' ? `the ${u.name}` : u.name;
-      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop ${name} on the coals for ${battle.burn(hover)} damage.` : `Put ${name} down here.`;
-      return `Now choose where ${name} lands. Red hexes are burning coals. Esc to pick someone else.`;
+      if (hover && this.landings().some((h) => same(h, hover))) return battle.burn(hover) ? `Drop ${name} ${GROUND[battle.tile(hover)].into} for ${battle.burn(hover)} damage.` : `Put ${name} down here.`;
+      return `Now choose where ${name} lands. Red hexes hurt whoever lands there. Esc to pick someone else.`;
     }
     const loot = !armed && hover && battle.lootAt(hover);
     if (loot) return `${LOOT[loot.kind].name}. Walk a hero over it to pick up what's inside.`;
@@ -708,7 +709,7 @@ class Game {
         board.drawBar(p);
         sound.play(e.crit ? 'crit' : 'hurt');
         const label = e.soaked === e.amount ? 'Absorbed' : `${e.amount - e.soaked}${e.crit ? '!' : ''}`;
-        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : e.gale ? '#ffe08a' : e.burn ? '#ff9a3d' : e.curse ? '#d96bff' : '#ffffff', e.crit);
+        board.float(p, label, e.crit ? '#f0c95a' : e.poison ? '#a6d45c' : e.wind ? '#b69af0' : e.gale ? '#ffe08a' : e.burn ? { q: '#e6c27a', k: '#a9cf6a', s: '#a6d45c' }[e.on] ?? '#ff9a3d' : e.curse ? '#d96bff' : '#ffffff', e.crit);
         if (e.crit) board.cameras.main.shake(120, 0.004);
         await board.wait(e.poison || e.wind || e.gale || e.burn || e.curse ? 500 : 170);
       } else if (e.t === 'heal' || e.t === 'shield') {

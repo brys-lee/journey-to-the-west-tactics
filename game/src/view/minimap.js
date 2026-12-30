@@ -12,7 +12,7 @@ const BOTTOM = Math.max(...SPOTS.map((p) => p.y)) + 30;
 const WIDTH = 440; // drawn at twice the size it shows at
 const SCALE = WIDTH / (RIGHT - LEFT);
 
-const GROUND = { '~': '#e0701f', '=': '#8a6236', v: '#5b3f94', l: '#8f2f1c', m: '#cfb0c8', ',': '#4b4760' };
+const GROUND = { '~': '#e0701f', '=': '#8a6236', v: '#5b3f94', l: '#8f2f1c', m: '#cfb0c8', ',': '#4b4760', q: '#7d5a2c', k: '#5f8a48', s: '#3f2a3f' };
 
 export class MiniMap {
   constructor(board) {

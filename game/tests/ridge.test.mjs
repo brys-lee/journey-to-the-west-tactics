@@ -184,3 +184,26 @@ test('the temple: seen as soon as its guards are, solid, and the guest comes out
   assert.ok(events.some((e) => e.t === 'spotted' && e.id === camp));
   assert.ok(b.known.has(`${prison.c},${prison.r}`));
 });
+
+test('the traps: each hurts heroes and demons who stop there, never blocks the way, and is near a fight', () => {
+  const traps = RIDGE.map.flatMap((line, r) => [...line].flatMap((ch, c) => ('qks'.includes(ch) ? [{ c, r, ch }] : [])));
+  for (const ch of 'qks') assert.ok(traps.some((t) => t.ch === ch), ch);
+  const b = new Battle(1, RIDGE);
+  const safe = new Set([key(RIDGE.start.monkey_king)]);
+  const queue = [RIDGE.start.monkey_king];
+  while (queue.length) for (const n of b.stepsFrom(queue.shift())) if (!safe.has(key(n)) && !b.burn(n)) queue.push(n), safe.add(key(n));
+  for (const k of b.stepsTo([RIDGE.start.monkey_king]).keys()) assert.ok(safe.has(k) || traps.some((t) => key(t) === k), `${k} is cut off`);
+  for (const t of traps) assert.ok(RIDGE.camps.some((c) => c.units.some(([, pos]) => distance(pos, t) >= 2 && distance(pos, t) <= 4)), key(t));
+  for (const [ch, status] of [['q', 'slow'], ['k', null], ['s', 'poison']]) {
+    for (const u of [b.party[0], b.waiting[0]]) {
+      u.status = {};
+      u.shield = 0;
+      u.hp = u.maxHp;
+      u.pos = traps.find((t) => t.ch === ch);
+      const events = b.scorch(u);
+      assert.equal(u.hp, u.maxHp - GROUND[ch].burn);
+      assert.ok(events.some((e) => e.t === 'damage' && e.on === ch));
+      assert.equal(!!u.status[status], !!status);
+    }
+  }
+});

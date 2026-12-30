@@ -49,6 +49,59 @@ def rubble():
     return temple.on_top(bare(37), p)
 
 
+def quicksand():
+    """Wet sand turning slowly round a sinking middle."""
+    n = Noise(63)
+    dx, dy = (X - 0.5) / 27, Y / 13.5
+    d = np.hypot(dx, dy) + 0.10 * (n.rough(X / 13, Y / 7) - 0.5)
+    turn = np.arctan2(dy, dx)
+    swirl = np.sin(d * 17 - turn * 2 + 1.2 * n(X / 9, Y / 6))
+    top = colours(SAND, 0.60 + 0.05 * swirl)
+    pool = d < 0.86
+    wet = colours(SAND, np.clip(0.10 + 0.40 * d + 0.12 * swirl, 0, 1)) * 0.86
+    top[pool] = wet[pool]
+    top[(d >= 0.86) & (d < 0.93)] = colours(SAND, 0.88 + 0 * X)[(d >= 0.86) & (d < 0.93)]
+    top[d < 0.17] = colours(ROCK, 0.16 + 0 * X)[d < 0.17]
+    return finish(top, 63)
+
+
+CACTUS = ramp("10201a 1d3d2b 2f6040 4b8450 7aa962 b3cf84")
+FLOWER = ramp("4a1230 8f2350 cc4a72 f08aa0")
+
+
+def cactus():
+    """Low prickly pears round the edge, so that whoever stands in the middle can still be seen."""
+    p = Sprite(W, H)
+    for x, y, r, k in ((17, 56, 5.5, 1), (45, 55, 6, 1), (31, 52, 5, 0), (12, 65, 4.5, 0), (51, 65, 5, 1), (23, 72, 4.5, 1), (41, 72, 4.5, 0)):
+        p.ell(x, y, r * 0.85, r * 1.15, CACTUS)
+        p.ell(x - r * 0.7, y - r * 1.0, r * 0.55, r * 0.75, CACTUS)
+        p.ell(x + r * 0.75, y - r * 0.8, r * 0.5, r * 0.7, CACTUS)
+        for a, b in ((-2, -2), (1, 0), (-1, 3), (2, -3)):
+            p.px([(int(x + a), int(y + b))], temple.BONE, 4)
+        if k:
+            p.ell(x + r * 0.75, y - r * 1.6, 1.7, 1.4, FLOWER, bias=1)
+    return temple.on_top(bare(44, sand=0.5), p)
+
+
+SHELL = ramp("120b14 2a1626 4b2436 7a3a3c a95c44 d08a58")
+
+
+def scorpions():
+    """A dark hole in the sand with scorpions around it."""
+    p = Sprite(W, H)
+    p.ell(32, 62, 11, 5.5, SAND, bias=1)
+    p.ell(32, 62.5, 7.5, 3.4, temple.SOOT, bias=-1)
+    for x, y, s in ((17, 58, 1), (47, 57, -1), (22, 71, 1), (45, 70, -1)):
+        for k in (-2, 0, 2):  # legs
+            p.stroke([(x + k, y - 3), (x + k * 1.3, y + 3)], SHELL, 2)
+        p.ell(x, y, 4.2, 2.3, SHELL, bias=1)
+        for d in (-2, 2):  # claws
+            p.ell(x + 6 * s, y + d * 1.1, 1.6, 1.1, SHELL, bias=1)
+        p.limb([(x - 4 * s, y, 1.4), (x - 7 * s, y - 3, 1.2), (x - 6 * s, y - 7, 1.1), (x - 3 * s, y - 7, 0.9)], SHELL, bias=1)
+        p.px([(int(x - 2 * s), int(y - 7))], temple.BONE, 4)
+    return temple.on_top(bare(57, sand=0.40, cracks=0), p)
+
+
 def boulder(shape, seed):
     """Rounded, wind-cut rocks, big enough to hide behind. shape: x, foot, half the width, height, lean."""
     p = Sprite(W, H)
@@ -198,6 +251,9 @@ TILES = {
     "ridge_rubble": (in_yellow(rubble), "rough"),
     "ridge_spring": (in_yellow(temple.lotus), "floor"),
     "ridge_bridge": (in_yellow(temple.bridge), "floor"),
+    "ridge_quicksand": (in_yellow(quicksand), "hazard"),
+    "ridge_cactus": (in_yellow(cactus), "hazard"),
+    "ridge_scorpions": (in_yellow(scorpions), "hazard"),
     "ridge_paving": (in_yellow(lambda: temple.floor(12)), "floor"),
 }
 

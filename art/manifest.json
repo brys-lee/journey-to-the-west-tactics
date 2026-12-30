@@ -989,6 +989,45 @@
       ],
       "kind": "floor",
       "lift": 0
+    },
+    "ridge_quicksand": {
+      "file": "tiles/ridge_quicksand.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "ridge_cactus": {
+      "file": "tiles/ridge_cactus.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "ridge_scorpions": {
+      "file": "tiles/ridge_scorpions.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
     }
   },
   "props": {

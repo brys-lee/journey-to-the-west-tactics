@@ -1006,10 +1006,13 @@ export class Battle {
     return [walk, ...(u.side === 'hero' ? this.uncover([start, ...path]) : []), ...this.collect(u, [start, ...path]), ...this.scorch(u), ...(ally ? this.scorch(ally) : [])];
   }
 
-  // Hurts a unit that has just stopped somewhere hot, or is starting its turn there.
+  // Hurts a unit that has just stopped somewhere harmful, such as burning coals or quicksand, or is starting its turn there.
   scorch(u) {
-    const burn = this.burn(u.pos);
-    return burn && u.hp > 0 ? [...this.hurt(u, burn, { burn: true }), ...this.settle()] : [];
+    const { burn, inflict } = this.ground(u.pos);
+    if (!burn || u.hp <= 0) return [];
+    const events = this.hurt(u, burn, { burn: true, on: this.tile(u.pos) });
+    if (inflict && u.hp > 0) events.push(this.afflict(u, inflict));
+    return [...events, ...this.settle()];
   }
 
   // Where a unit held by an ability could be set down.

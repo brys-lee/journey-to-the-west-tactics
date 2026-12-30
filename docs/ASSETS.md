@@ -103,7 +103,7 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 - Needed, under `tiles`: `cave_lava`, a pool of molten rock. Optional, under `props`: `cave_lava_glow`, sparks that drift above it. The game draws stand-ins.
 - Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
 
-The ridge has its own `ridge_` tiles and props, drawn by `art/source/ridge.py`. `python3 art/source/export.py new` writes only the pictures that don't exist yet.
+The ridge has its own `ridge_` tiles and props, drawn by `art/source/ridge.py`, including its traps (quicksand, cactus and scorpion nest) and Lingji's temple. `python3 art/source/export.py new` writes only the pictures that don't exist yet.
 
 ### Backdrops (optional)
 
