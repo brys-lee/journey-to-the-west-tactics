@@ -533,12 +533,12 @@
     "monkey_king": {
       "file": "characters/heroes/monkey_king/down_right.png",
       "size": [
-        200,
-        208
+        100,
+        104
       ],
       "anchor": [
-        100,
-        192
+        50,
+        96
       ],
       "views": {
         "down_left": "characters/heroes/monkey_king/down_left.png",
@@ -546,16 +546,16 @@
         "up_left": "characters/heroes/monkey_king/up_left.png",
         "up_right": "characters/heroes/monkey_king/up_right.png"
       },
-      "scale": 0.66,
+      "scale": 1.33,
       "portrait": "portraits/monkey_king.png",
       "sheets": {
         "size": [
-          352,
-          288
+          176,
+          144
         ],
         "anchor": [
-          176,
-          226
+          88,
+          113
         ],
         "views": {
           "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
@@ -606,12 +606,12 @@
     "pigsy": {
       "file": "characters/heroes/pigsy/down_right.png",
       "size": [
-        200,
-        208
+        100,
+        104
       ],
       "anchor": [
-        100,
-        192
+        50,
+        96
       ],
       "views": {
         "down_left": "characters/heroes/pigsy/down_left.png",
@@ -619,16 +619,16 @@
         "up_left": "characters/heroes/pigsy/up_left.png",
         "up_right": "characters/heroes/pigsy/up_right.png"
       },
-      "scale": 0.66,
+      "scale": 1.33,
       "portrait": "portraits/pigsy.png",
       "sheets": {
         "size": [
-          352,
-          288
+          176,
+          144
         ],
         "anchor": [
-          176,
-          226
+          88,
+          113
         ],
         "views": {
           "down_left": "characters/heroes/pigsy/sheets/down_left.png",

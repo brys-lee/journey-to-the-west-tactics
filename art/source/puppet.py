@@ -20,8 +20,8 @@ import cast
 HERE = Path(__file__).parent
 PICTURED = {"monkey_king", "pigsy"}  # characters made from a picture instead of drawn in cast.py
 FINE = 4  # working pixels to each finished one
-SCALE = 0.66  # how large a finished pixel is on the map, next to the drawn characters' pixels
-COLOURS = 72
+SCALE = 1.33  # how large a finished pixel is on the map, next to the drawn characters' pixels
+COLOURS = 36
 
 
 def room(half, height, foot):
@@ -471,7 +471,22 @@ def compose(name, v, pose, size, anchor):
 
 SNOUT, ROSE, SKIN, WHITE = (232, 98, 118), (150, 50, 80), (251, 158, 164), (250, 246, 236)
 EYE, BROW, MOUTH = (236, 150, 24), (72, 22, 22), (150, 74, 50)
-FACE = {"pigsy": [SNOUT, ROSE, SKIN, WHITE], "monkey_king": [EYE, BROW, MOUTH]}
+PIG_TONES = {"K": LINE, "W": WHITE, "R": ROSE, "S": SNOUT, "h": (255, 188, 190), "s": SKIN, "d": (194, 80, 102)}
+PIG_FACE = [  # one letter for each finished pixel
+    "  ssssssssssss ",
+    "  ssssssssssss ",
+    "  KWKssssWKsss ",
+    "  sKKKRRRRKKss ",
+    "  ssssRhhhhRss ",
+    " ssssRhSSSSSRs ",
+    " KWKsRSRSSRSRWK",
+    " KWKKRSRSSRSRWK",
+    " sKWWRSSSSSSRWK",
+    "  sKKKRRRRRRKK ",
+    "   ssddSSSSdd  ",
+    "      dRRRRd   ",
+]
+FACE = {"pigsy": [*PIG_TONES.values()], "monkey_king": [EYE, BROW, MOUTH]}
 
 
 def face(name, im, where, r):
@@ -487,24 +502,13 @@ def face(name, im, where, r):
         d.rectangle((x0 * FINE, y0 * FINE, (x0 + w) * FINE - 1, (y0 + h) * FINE - 1), fill=(*colour, 255))
 
     if name == "pigsy":
-        block(324, 296, n(118), n(66), SKIN)
-        w, h = n(64, 5), n(46, 3)
-        block(341, 304, w + 2, h + 2, ROSE)
-        block(341, 304, w, h, SNOUT)
-        block(341, 304, w, 1, SKIN, dy=-(h // 2))
-        for s in (-1, 1):
-            block(341, 304, n(7), n(15), ROSE, dx=s * max(1, round(w * .2)))
-        for x, s in ((289, 1), (367, -1)):
-            wide = n(18)
-            block(x, 276 if r > .1 else 266, wide, n(17, 2 if r > .1 else 1), LINE)
-            if wide > 1:
-                block(x, 276, 1, 1, WHITE, dy=-1 if n(17) > 2 else 0)
-            if r > .1:
-                block(x, 252, 1, 1, LINE, dx=-s)
-                block(x, 252, max(1, n(18, 2) - 1), 1, LINE, dy=1)
-        for x, s in ((276, -1), (391, 1)):
-            block(x, 312, 1, n(18, 2), WHITE)
-            block(x, 312, 1, 1, LINE, dy=n(18, 2) // 2 + 1)
+        px, py, _ = where(341, 304)  # the middle of his snout
+        x0, y0 = round(px / FINE) - 9, round(py / FINE) - 6
+        for y, line in enumerate(PIG_FACE):
+            for x, ch in enumerate(line):
+                if ch != " ":
+                    a, b = (x0 + x) * FINE, (y0 + y) * FINE
+                    d.rectangle((a, b, a + FINE - 1, b + FINE - 1), fill=(*PIG_TONES[ch], 255))
     else:
         block(263, 188, n(16), n(14), GOLD[0])
         for x in (246, 276):
