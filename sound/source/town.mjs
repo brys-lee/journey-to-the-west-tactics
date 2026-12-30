@@ -3,7 +3,7 @@
 // The third part, the reprise, remembers the last boss the party beat: that boss's tune, slowed to a walk.
 // For a new boss, add its tune to REPRISES and save it in make.mjs as music/town-<boss>.
 import { RATE, drum, filter, bowl, gain, hz, line, mix, random, room } from './kit.mjs';
-import { cloudGong, dizi, fish, harmonic, pipa, qin, roll, sheng, zheng } from './chinese.mjs';
+import { cloudGong, dizi, fish, harmonic, pipa, qin, roll, sheng, sweep, zheng } from './chinese.mjs';
 
 const TEMPO = 72, HALF = 30 / TEMPO, BAR = 8 * HALF;
 // One number per half beat, 0 for a rest. Eight to a bar, eight bars to a part.
@@ -15,7 +15,8 @@ const FLUTE = [
   72, 0, 0, 0, 74, 72, 69, 0, 72, 0, 0, 0, 0, 0, 69, 67, 65, 0, 67, 0, 69, 0, 72, 69, 67, 0, 0, 0, 0, 0, 0, 0,
   72, 0, 0, 0, 74, 0, 77, 0, 79, 0, 77, 74, 72, 0, 0, 0, 74, 0, 72, 69, 67, 0, 69, 0, 65, 0, 0, 0, 0, 0, 0, 0,
 ];
-// Eight bars and eight chords each. `breath` makes the flute breathe every two bars; `heart` puts a far-off war drum under it.
+// Eight bars and eight chords each. `breath` makes the flute breathe every two bars; `heart` puts a far-off war drum
+// under it, `wind` a hand circling the zither.
 const REPRISE_BATTLE = [
   62, 0, 69, 0, 67, 69, 65, 0, 62, 0, 0, 60, 62, 0, 0, 0, 65, 0, 67, 69, 72, 0, 69, 67, 69, 0, 0, 0, 0, 0, 0, 0,
   74, 0, 72, 69, 0, 0, 67, 69, 67, 0, 65, 62, 0, 0, 60, 0, 62, 0, 65, 0, 67, 0, 69, 0, 67, 0, 0, 0, 0, 0, 0, 0,
@@ -25,11 +26,18 @@ const REPRISE_BEAR = [
   62, 0, 0, 62, 65, 0, 62, 0, 67, 0, 65, 62, 0, 0, 60, 0, 62, 0, 0, 62, 65, 0, 69, 0, 72, 0, 69, 67, 69, 0, 0, 0,
   74, 0, 77, 74, 0, 72, 74, 0, 79, 0, 77, 74, 72, 0, 69, 0, 74, 0, 77, 79, 81, 0, 79, 77, 79, 0, 74, 0, 77, 0, 0, 0,
 ];
+// The Yellow Wind Demon's tune, then the second half of its storm theme, at half the speed. The flat second (E flat) is the desert.
+const REPRISE_WIND = [
+  62, 0, 62, 63, 62, 0, 60, 62, 65, 0, 63, 62, 0, 0, 62, 0, 67, 0, 69, 70, 69, 67, 65, 63, 62, 0, 63, 0, 62, 0, 0, 0,
+  74, 0, 75, 74, 77, 0, 75, 74, 72, 0, 70, 0, 69, 0, 67, 69, 70, 69, 67, 65, 67, 65, 63, 62, 63, 0, 62, 0, 62, 0, 0, 0,
+];
 // Open chords, low to high.
 const F = [41, 48, 53, 57, 60], D = [38, 45, 50, 53, 57], C = [36, 43, 48, 55, 60], G = [43, 50, 55, 60, 62];
+const GM = [43, 50, 55, 58, 62], BB = [46, 53, 58, 62, 65], EB = [39, 46, 51, 55, 58]; // only for the Yellow Wind Demon
 const REPRISES = {
   battle: { tune: REPRISE_BATTLE, chords: [D, D, F, F, D, G, D, C] }, // before any boss is beaten
   black_wind_demon: { tune: REPRISE_BEAR, chords: [D, G, D, F, D, G, F, D], breath: true, heart: true },
+  yellow_wind_demon: { tune: REPRISE_WIND, chords: [D, BB, GM, D, BB, F, EB, D], breath: true, wind: true },
 };
 const chordsWith = (reprise) => [
   F, D, C, C, F, D, C, F,
@@ -39,7 +47,7 @@ const chordsWith = (reprise) => [
 ];
 
 export function town(boss = 'battle') {
-  const { tune: reprise, chords, breath = false, heart = false } = REPRISES[boss];
+  const { tune: reprise, chords, breath = false, heart = false, wind = false } = REPRISES[boss];
   const r = random(41), layers = [], memo = new Map();
   const once = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key); };
   // Hands are never exact: a few thousandths late, a little louder or softer.
@@ -97,6 +105,10 @@ export function town(boss = 'battle') {
     play(pat, t, 0.22); play(pat, t + 5 * HALF, 0.12); play(tap, t + 4 * HALF, 0.05); if (b % 2) play(tap, t + 7 * HALF, 0.03);
   }
   if (heart) for (let b = 16; b < 24; b++) { play(pat, b * BAR, 0.2); play(pat, b * BAR + 3 * HALF, 0.11); }
+  if (wind) for (const [bar, from] of [[17.5, 50], [19.4, 55], [21.5, 50], [23.4, 53]]) {
+    const up = [0, 3, 5, 7, 10, 12, 15, 17].map((k) => from + k).map((n) => ([52, 64].includes(n) ? n + 1 : n));
+    layers.push([filter(sweep([...up, ...up.slice(1, -1).reverse()], 0.12, 1.4), 'low', 2600), bar * BAR, 0.09]);
+  }
   // A bowl opens each part, and clear overtones lead the end back to the start.
   for (let p = 0; p < 4; p++) layers.push([bowl(hz(p === 2 ? 50 : 53), 6, 0.05), p * 8 * BAR, 0.07]);
   [[3, 72], [4, 77], [5, 81], [6, 84]].forEach(([i, n]) => { for (const bar of [7, 31]) play(harmonic(n, 2.4), bar * BAR + i * HALF, 0.07); });

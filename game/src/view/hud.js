@@ -4,6 +4,8 @@ import { drawFace } from './assets.js';
 import { picture } from './gear.js';
 import { keyName } from './settings.js';
 import { when } from './save.js';
+import { windOnScreen } from './terrain.js';
+import { NEXT, PLACE, WORD, goTo } from './place.js';
 import { paintThemes, themeOf } from './themes.js';
 // Pictures of the heavenly favours, made in Leonardo.ai.
 const favourPicture = (id) => new URL(`./pictures/${id}.jpg`, import.meta.url).href;
@@ -95,6 +97,7 @@ export class Hud {
     this.on = on;
     paintThemes();
     document.body.dataset.theme = 'demon';
+    document.body.dataset.place = PLACE.look;
     $('#help').onclick = () => this.showHelp();
     $('#settings-open').onclick = () => on.settings();
     // Hints sit just above the bar, however tall it is.
@@ -115,22 +118,16 @@ export class Hud {
   setGoals(battle) {
     const fighting = battle.camps.filter((c) => c.state === 'awake');
     const left = battle.alive('demon').length;
-    $('#goals strong').textContent = fighting.map((c) => c.name).join(' and ') || 'Black Wind Mountain';
-    $('#goals span').textContent = fighting.length ? `${left} ${left === 1 ? 'demon' : 'demons'} left` : 'Exploring the cave';
-    const seals = battle.camps.filter((c) => c.seal);
-    const broken = seals.length - battle.sealsLeft;
-    const goals = [
-      [`Find and beat the seal keepers (${broken} of ${seals.length})`, !battle.sealsLeft],
-      [battle.sealsLeft ? 'Break through the black wind to the throne' : 'Take the cassock back from the Black Wind Demon', battle.result === 'victory'],
-      ...battle.camps.filter((c) => c.optional && c.spotted).map((c) => [`Extra: clear ${c.name[0].toLowerCase()}${c.name.slice(1)}`, c.state === 'beaten']),
-    ];
+    $('#goals strong').textContent = fighting.map((c) => c.name).join(' and ') || PLACE.name;
+    $('#goals span').textContent = fighting.length ? `${left} ${left === 1 ? 'demon' : 'demons'} left` : WORD.exploring;
+    const goals = WORD.goals(battle);
     $('#goals ul').replaceChildren(...goals.map(([text, done]) => el('li', { className: done ? 'done' : '', textContent: text })));
   }
 
   // Whose turn comes next, or who is in the party while it explores.
   setOrder(battle) {
     $('#order').classList.toggle('party', battle.exploring);
-    $('#order').replaceChildren(...(battle.exploring ? battle.alive('hero') : battle.order(10)).map((u, i) => {
+    const faces = (battle.exploring ? battle.party.filter((u) => u.hp > 0) : battle.order(10)).map((u, i) => {
       const painted = this.board.textures.exists(`portrait-${u.art}`);
       const face = el('canvas', { width: painted ? 128 : 48, height: painted ? 128 : 48, className: painted ? 'painted' : '' });
       drawFace(this.board, face, u.art, true);
@@ -144,7 +141,11 @@ export class Hud {
       li.dataset.uid = u.uid;
       li.dataset.theme = themeOf(u);
       return li;
-    }));
+    });
+    // The wind takes its place among the turns.
+    const gust = battle.turnsToGust;
+    if (gust <= 9) faces.splice(gust, 0, el('li', { className: `gust${battle.wind.great ? ' great' : ''}`, title: battle.wind.great ? 'A great gust' : 'The wind blows' }));
+    $('#order').replaceChildren(...faces);
   }
 
   lightOrder(uid) {
@@ -166,12 +167,12 @@ export class Hud {
     const line = [doing, statuses].filter(Boolean).join('. ');
     $('#active').replaceChildren(
       face,
-      el('div', { className: 'who' }, el('h2', { textContent: u.name }), u.level && !u.summoned && u.side === 'hero' ? el('span', { className: 'level', textContent: `Lv ${u.level}` }) : el('span', { textContent: u.role })),
+      el('div', { className: 'who' }, el('h2', { textContent: u.name }), u.level && battle.party.includes(u) ? el('span', { className: 'level', textContent: `Lv ${u.level}` }) : el('span', { textContent: u.role })),
       el('div', { className: 'gauges' },
         gauge('HP', 'health', u.hp, u.maxHp),
         gauge('Shield', 'shield', u.shield, Math.max(FULL_SHIELD, u.shield), `${u.shield}`),
-        !u.summoned && u.side === 'hero' ? gauge('Exp', 'exp', u.xp, toNextLevel(u.level)) : null),
-      el('div', { className: 'stats' }, ...STATS.map(stat), !u.summoned && u.side === 'hero' ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
+        battle.party.includes(u) ? gauge('Exp', 'exp', u.xp, toNextLevel(u.level)) : null),
+      el('div', { className: 'stats' }, ...STATS.map(stat), battle.party.includes(u) ? el('span', { title: 'Merit, to spend on skills. Each new level brings one' }, 'Merit ', el('b', { textContent: u.merit })) : ''),
       line ? el('p', { textContent: line }) : '',
     );
     const party = $('#party-open');
@@ -226,7 +227,7 @@ export class Hud {
     this.busy = !yours && !leading && !placing;
     // Swaps the ability cards for consumables, and back.
     const count = held.reduce((t, id) => t + battle.pack[id], 0);
-    const bag = u.side !== 'hero' || u.summoned ? null : el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
+    const bag = !battle.party.includes(u) ? null : el('button', { type: 'button', id: 'pack', onclick: () => this.on.pack() },
       `Items x${count}`, el('kbd', { textContent: keyName('pack') }));
     bag?.setAttribute('aria-disabled', !yours || battle.acted || (!count && !packed));
     bag?.setAttribute('aria-pressed', !!packed);
@@ -234,7 +235,7 @@ export class Hud {
     $('#basics').replaceChildren(...[bag].filter(Boolean), ...basics, el('button', { type: 'button', id: 'end', disabled: !yours && !placing, onclick: () => this.on.end() }, placing ? 'Start fight ' : 'End turn ', el('kbd', { textContent: keyName('end') })));
     $('#abilities').classList.toggle('packed', !!packed);
     $('#abilities').classList.toggle('many', !!packed && held.length > 8);
-    $('#abilities').replaceChildren(...(u.side !== 'hero' ? [] : packed || !favour ? cards : [...cards, favour]));
+    $('#abilities').replaceChildren(...(u.side !== 'hero' || u.guest ? [] : packed || !favour ? cards : [...cards, favour]));
     this.detail();
   }
 
@@ -362,9 +363,9 @@ export class Hud {
   async showSaved({ at, battle }) {
     const fight = battle.camps.find((c) => c.state === 'awake');
     const beaten = battle.camps.filter((c) => c.state === 'beaten').length;
-    const choice = await this.panel('Black Wind Mountain', [
+    const choice = await this.panel(PLACE.name, [
       el('p', { textContent: `You have a saved game from ${when(at)}.` }),
-      el('p', { textContent: `${fight ? `In a fight with ${fight.name.replace(/^The /, 'the ')}` : 'Exploring the cave'}, with ${beaten} of ${battle.camps.length} demon camps beaten.` }),
+      el('p', { textContent: `${fight ? `In a fight with ${fight.name.replace(/^The /, 'the ')}` : WORD.exploring}, with ${beaten} of ${battle.camps.filter((c) => !c.far).length} demon camps beaten.` }),
       el('p', { textContent: 'Starting a new game replaces it.' }),
     ], 'Continue', 'New game');
     return choice !== 'other';
@@ -372,8 +373,8 @@ export class Hud {
 
   showHelp(first) {
     const rules = [
-      'While no demons are about, click any ground you can see to walk the whole party there. Click a face at the top to let that hero lead. The cave is dark until you come near. Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
-      'Two seal keepers hold a wall of black wind across the way to the throne. Find and beat both to get through.',
+      'While no demons are about, click any ground you can see to walk the whole party there. Click a face at the top to let that hero lead. ' + WORD.unseen + ' Demons stay where they are until you get close to them, so you can look before you go in. When they notice you, place your heroes on the blue hexes, then start the fight. From then on everyone takes turns.',
+      ...WORD.rules,
       'The red border on the ground shows where a demon camp will notice you. Step inside it and the fight starts. During a fight, the borders around other camps shrink.',
       'On their turn, a hero can move and then attack or use an ability. They can walk a few steps at a time until their movement is used up, but stopping beside a demon ends the walk. Attacking ends the turn, so move first. Instead of attacking they can move again, rest or fortify. Fast units get turns more often. The row of faces shows who is next.',
       'Click a blue hex to move. Click a demon in reach to attack, or pick an ability first. Point at an ability to read what it does. Hover over a target to see the result before you commit, because there is no undo.',
@@ -386,26 +387,46 @@ export class Hud {
       'Open Party to put on gear and learn skills. Every item does more for one class. Beating a demon camp earns experience, gold, gear and one random reward. The rarer it is, the luckier you were. You can undo a skill until you close the page. The Encyclopedia lists everything there is to collect.',
       'Heroes earn experience for beating demons, clearing camps, and helping: healing, shielding or strengthening a teammate, or weakening a demon. The last blow earns more. Each new level brings a merit, which that hero spends on a skill.',
       `Point at a demon to see how far it can walk and where it can strike.`,
-      `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, such as a lotus or burning coals, to see what it does. The White Dragon Horse can drop a demon on the coals.`,
-      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that all five share.',
+      `Drag the ground, use the arrow keys or click the small map to look around. ${keyName('map')} hides the small map. Point at odd ground, ${WORD.ground}`,
+      'Walk a hero over a chest to open it. Demons sometimes drop a pouch. Both hold gold as well as an item. Whatever you find goes in a bag that the whole party shares.',
       `Consumables are used once, then gone. They heal, strengthen a hero or weaken demons. Treasures are the strongest: there is only one of each, and one can turn a battle. Open Items (${keyName('pack')}) on your turn to use one in place of an attack. Weapon scrolls are read on the Party page between fights. The rarer the scroll, the likelier it is to work. A failure costs only the scroll. Cursed ones add more, and leave a curse on the weapon for good.`,
       'The game saves itself as you play. Come back in the same browser to carry on from your last step.',
-      'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all five fall.',
+      'When a fight is won, fallen heroes get up with half health and the rest recover some. You lose only if all ' + WORD.party + ' fall.',
     ];
     return this.panel(
-      first ? 'Black Wind Mountain' : 'How to play',
+      first ? PLACE.name : 'How to play',
       [
-        first ? el('p', { textContent: "The Black Wind Demon has stolen Tripitaka's cassock and carried it into this cave. Explore the cave, deal with its followers, then take it back." }) : null,
+        first ? el('p', { textContent: WORD.about }) : null,
         el('ul', {}, ...rules.map((r) => el('li', { textContent: r }))),
         el('p', {}, el('kbd', { textContent: 'Esc' }), ' cancels, or opens Settings, where you can see and change every key, the volume and the text size.'),
       ].filter(Boolean),
-      first ? 'Enter the cave' : 'Back to the battle',
+      first ? WORD.enter : 'Back to the battle',
     );
   }
 
-  showEnd(result, { gold }) {
-    return result === 'victory'
-      ? this.panel('The cassock is yours', [el('p', { textContent: 'The Black Wind Demon has fallen, and the road west is open again.' }), el('p', { textContent: `The party carries ${gold} gold out of the cave.` })], 'Play again')
-      : this.panel('The pilgrims have fallen', [el('p', { textContent: 'The Black Wind Demon keeps the cassock. Heal early, and let Pigsy take the blows.' })], 'Try again');
+  // Resolves to play this battle again, or opens the next one.
+  async showEnd(result, { gold }, extra) {
+    if (result !== 'victory') return this.panel('The pilgrims have fallen', [el('p', { textContent: WORD.defeat })], 'Try again');
+    const { title, text, gold: out } = WORD.victory;
+    const lines = [text, extra, `The party carries ${gold} gold ${out}.`].filter(Boolean).map((t) => el('p', { textContent: t }));
+    if (!NEXT) return this.panel(title, lines, 'Play again');
+    if (await this.panel(title, lines, `On to ${NEXT.name}`, 'Play again') !== 'other') {
+      goTo(NEXT);
+      await new Promise(() => {}); // the page is on its way out
+    }
+  }
+
+  // Which way the wind will blow, and how soon. n: turns until it does.
+  setWind(battle) {
+    const box = $('#wind');
+    const n = battle.turnsToGust;
+    box.hidden = !(n < Infinity);
+    if (box.hidden) return;
+    const { great, way } = battle.wind;
+    box.classList.toggle('great', great);
+    const { x, y } = windOnScreen(way);
+    box.querySelector('i').style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+    box.querySelector('b').textContent = great ? 'Great gust' : 'Wind';
+    box.querySelector('span').textContent = n <= 0 ? 'any moment now' : n === 1 ? 'after this turn' : `in ${n} turns`;
   }
 }

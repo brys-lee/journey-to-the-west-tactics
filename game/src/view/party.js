@@ -1,6 +1,6 @@
 // The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
 // Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, HEROES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
@@ -40,7 +40,7 @@ export class Party {
   show(battle, { uid, editable, news, found }) {
     if (this.isOpen) return Promise.resolve();
     Object.assign(this, { battle, editable, news, found });
-    this.heroes = HEROES.map((id) => battle.units.find((u) => u.id === id));
+    this.heroes = battle.party;
     this.hero = this.heroes.find((u) => u.uid === uid) ?? this.hero ?? this.heroes[0];
     if (!this.heroes.includes(this.hero)) [this.hero] = this.heroes;
     battle.keepSkills();

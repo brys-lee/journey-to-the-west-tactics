@@ -4,19 +4,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../../src/rules/ai.js';
+import { CAVE_PLACE } from '../../src/rules/places.js';
 import { key } from '../../src/rules/hex.js';
 
-export function playBattles(first, last) {
-  test(`computer-played battles ${first} to ${last} all finish, with no two units on one hex`, () => {
+// skip: camps the party walks past.
+export function playBattles(first, last, place = CAVE_PLACE, skip = []) {
+  test(`${place.name}${skip.length ? ` without the ${skip}` : ''}: computer-played battles ${first} to ${last} all finish, with no two units on one hex`, () => {
     let wins = 0;
     for (let seed = first; seed <= last; seed++) {
-      const b = new Battle(seed);
+      const b = new Battle(seed, place);
+      b.prepareParty();
       b.start();
       for (let n = 0; !b.result; n++) {
         assert.ok(n < 1000, `seed ${seed} never ends`);
         spend(b);
         if (b.exploring) {
-          b.travel(chooseWay(b));
+          b.travel(chooseWay(b, skip));
           if (b.placing) b.begin();
           continue;
         }
@@ -31,6 +34,6 @@ export function playBattles(first, last) {
       if (b.result === 'victory') wins++;
     }
     // Easy difficulty: even the computer's simple play should usually win.
-    assert.ok(wins >= (last - first + 1) * 0.75, `won ${wins}`);
+    assert.ok(wins >= (last - first + 1) * (place === CAVE_PLACE ? 0.75 : 0.6), `won ${wins}`);
   });
 }

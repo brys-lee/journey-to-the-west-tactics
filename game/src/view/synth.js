@@ -157,7 +157,7 @@ const EFFECTS = {
   magic: () => layers(1, ...[74, 77, 81, 84, 89].map((n, i) => [pluck(n, 0.7, 0.9), i * 0.055, 0.5]), [air(0.6, 1500, 4500, 21, 0.5), 0, 0.15]),
   heal: () => layers(1.3, ...[69, 72, 74, 77].map((n, i) => [pluck(n, 0.9, 0.4), i * 0.11, 0.5]), [flute(81, 0.8), 0.35, 0.3]),
   fire: () => layers(0.9, [air(0.85, 300, 1300, 31, 0.25), 0, 1], [thump(120, 40, 0.5), 0.1, 0.7]),
-  wind: () => layers(1.3, [air(1.25, 250, 900, 41, 0.55), 0, 1], [air(1.1, 900, 400, 43, 0.4), 0.1, 0.4]),
+  wind: () => layers(1.4, [air(1.35, 160, 480, 41, 0.6), 0, 1], [air(1.1, 420, 220, 43, 0.5), 0.15, 0.35], [thump(80, 40, 0.5), 0.1, 0.5]),
   leap: () => layers(0.6, [air(0.5, 400, 3200, 51, 0.6), 0, 0.8], [flute(86, 0.25), 0.05, 0.12]),
   roar: () => layers(1.2, [growl(1.15), 0, 1]),
   thunder: () => layers(1.5, [air(0.12, 4000, 1500, 71, 0.05), 0, 0.8], [thump(140, 28, 1.1, 5), 0.05, 1], [air(1.3, 700, 120, 73, 0.12), 0.08, 0.9]),
@@ -168,7 +168,7 @@ const EFFECTS = {
   chest: () => layers(1.2, [thump(180, 90, 0.12, 14), 0, 0.6], ...[74, 78, 81, 86].map((n, i) => [pluck(n, 0.8, 0.3), 0.12 + i * 0.07, 0.5])),
   click: () => layers(0.08, [thump(950, 700, 0.07, 40), 0, 0.8]),
 };
-const LOUDNESS = { chest: 0.55, step: 0.22, click: 0.3, wave: 0.75, 'hit-light': 0.45, hurt: 0.6, wind: 0.6, magic: 0.55, heal: 0.55 };
+const LOUDNESS = { chest: 0.55, step: 0.22, click: 0.3, wave: 0.75, 'hit-light': 0.45, hurt: 0.6, wind: 0.35, magic: 0.55, heal: 0.55 };
 
 export const effect = (name) => level(EFFECTS[name](), LOUDNESS[name] ?? 0.7);
 export const EFFECT_NAMES = Object.keys(EFFECTS);

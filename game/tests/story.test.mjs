@@ -2,37 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { combine, pages, scenesAt } from '../src/story/script.js';
-import { CAMPS, UNITS } from '../src/rules/data.js';
+import { UNITS } from '../src/rules/data.js';
+import { PLACES } from '../src/rules/places.js';
 import { clearGround } from '../src/view/cutout.js';
 
 const read = async (file) => JSON.parse(await readFile(new URL(`../../${file}`, import.meta.url), 'utf8'));
-const sample = await read('game/src/story/black-wind-mountain.sample.json');
-// Josh's own story file, once there is one.
-const own = await read('story/black-wind-mountain.json').catch((err) => {
-  if (err.code === 'ENOENT') return {};
-  throw err;
-});
+// Each battle's sample story, and Josh's own story file once there is one.
+const stories = await Promise.all(Object.values(PLACES).map(async (place) => ({
+  place,
+  sample: await read(`game/src/story/${place.id}.sample.json`),
+  own: await read(`story/${place.id}.json`).catch((err) => {
+    if (err.code === 'ENOENT') return {};
+    throw err;
+  }),
+})));
 const faces = (who) => !!UNITS[who];
 
-test('every moment is one the game has, and every scene in it is written', () => {
-  const known = ['opening', 'start', 'wall-falls', 'enrage', 'victory', 'defeat', ...CAMPS.flatMap((c) => [`camp:${c.id}`, `beaten:${c.id}`])];
-  const { moments, scenes } = combine(sample, own);
-  for (const [moment, names] of Object.entries(moments)) {
-    assert.ok(known.includes(moment), `${moment} never happens`);
-    for (const name of [names].flat()) assert.ok(scenes[name], `${moment} plays ${name}, which doesn't exist`);
-  }
-  const placed = Object.values(moments).flat();
-  for (const name of Object.keys(scenes)) assert.ok(placed.includes(name), `${name} is never played`);
-});
-
-test('every line has words that fit, and a speaker with a name', () => {
-  for (const [name, scene] of Object.entries(combine(sample, own).scenes)) {
-    for (const line of scene.lines) {
-      assert.ok(line.text && line.text.length <= 200, `${name}: ${line.text}`);
-      assert.ok(!line.who || UNITS[line.who] || line.name, `${name}: who is ${line.who}?`);
+for (const { place, sample, own } of stories) {
+  test(`${place.name}: every moment is one the game has, and every scene in it is written`, () => {
+    const known = ['opening', 'start', 'wall-falls', 'enrage', 'victory', 'defeat', ...place.camps.flatMap((c) => [`camp:${c.id}`, `beaten:${c.id}`]), ...(place.guest ? ['shed', 'eyes', 'guest', 'muster'] : [])];
+    const { moments, scenes } = combine(sample, own);
+    for (const [moment, names] of Object.entries(moments)) {
+      assert.ok(known.includes(moment), `${moment} never happens`);
+      for (const name of [names].flat()) assert.ok(scenes[name], `${moment} plays ${name}, which doesn't exist`);
     }
-  }
-});
+    const placed = Object.values(moments).flat();
+    for (const name of Object.keys(scenes)) assert.ok(placed.includes(name), `${name} is never played`);
+  });
+
+  test(`${place.name}: every line has words that fit, and a speaker with a name`, () => {
+    for (const [name, scene] of Object.entries(combine(sample, own).scenes)) {
+      for (const line of scene.lines ?? scene) {
+        assert.ok(line.text && line.text.length <= 200, `${name}: ${line.text}`);
+        assert.ok(!line.who || UNITS[line.who] || line.name, `${name}: who is ${line.who}?`);
+      }
+    }
+  });
+}
 
 test("Josh's file replaces the sample one scene and one moment at a time", () => {
   const story = combine(

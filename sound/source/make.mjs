@@ -6,6 +6,7 @@ import { RATE } from './kit.mjs';
 import { ABILITIES, SHARED, finish } from './effects.mjs';
 import { battle, boss } from './music.mjs';
 import { town } from './town.mjs';
+import { PLACES } from './places.mjs';
 import { writeList } from '../../game/tools/sounds.mjs';
 
 const home = fileURLToPath(new URL('..', import.meta.url));
@@ -22,4 +23,6 @@ save('music/battle', battle(), '128k');
 save('music/boss', boss(), '128k');
 save('music/town', town(), '128k');
 save('music/town-black_wind_demon', town('black_wind_demon'), '128k');
+save('music/town-yellow_wind_demon', town('yellow_wind_demon'), '128k');
+for (const [name, make] of Object.entries(PLACES)) save(`music/${name}`, make(), '112k');
 writeList();

@@ -103,6 +103,8 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 - Needed, under `tiles`: `cave_lava`, a pool of molten rock. Optional, under `props`: `cave_lava_glow`, sparks that drift above it. The game draws stand-ins.
 - Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
 
+The ridge has its own `ridge_` tiles and props, drawn by `art/source/ridge.py`, including its traps (quicksand, cactus and scorpion nest) and Lingji's temple. `python3 art/source/export.py new` writes only the pictures that don't exist yet.
+
 ### Backdrops (optional)
 
 Story screens can have a full-screen picture behind the portraits. Add them under `backdrops` in the manifest. They fill the screen and are cropped to fit, so keep anything important near the middle. 640 x 360 or larger works well.
@@ -191,13 +193,34 @@ You should be able to tell who is speaking with the names covered up.
 
 The player can beat the two seal keepers in either order, so neither one's scenes should mention that the other is dead.
 
+### The second battle: `story/yellow-wind-ridge.json`
+
+Yellow Wind Ridge works the same way, with its sample in `game/src/story/yellow-wind-ridge.sample.json`. Open it with `?battle=yellow-wind-ridge`. Tripitaka is a captive there and doesn't fight. The player may skip Lingji's temple, so scenes after it shouldn't take Lingji for granted.
+
+| Moment | When it is | Sample scenes |
+| --- | --- | --- |
+| `opening` | Before the first game, once | `warning`, `ambush`, `taken` |
+| `start` | On stepping onto the ridge | `ridge` |
+| `camp:scouts` | When the `scouts` camp notices the party | `scouts` |
+| `camp:temple` | When the `temple` camp notices the party | `temple` |
+| `camp:tiger` | When the `tiger` camp notices the party | `tiger` |
+| `camp:cave` | When the `cave` camp notices the party | `boss` |
+| `shed` | When the Tiger Vanguard leaves an empty skin behind | `skin` |
+| `beaten:tiger` | When the `tiger` camp is beaten | `tiger_beaten` |
+| `eyes` | When the temple ointment cures Monkey King's eyes | `eyes` |
+| `guest` | When Lingji joins | `lingji` |
+| `muster` | When the horn sounds and the cliff guards march to the cave | `horn` |
+| `enrage` | When the boss falls to half health | `enrage` |
+| `victory` | After winning | `victory`, `epilogue` |
+| `defeat` | After losing | `defeat` |
+
 ## Sound
 
 The game only asks for the sounds in `sound/list.json`. **You don't need to edit it.** GitHub brings it up to date when a sound reaches `main`. To hear a new sound on your own computer before that, run `npm run sounds`. Voices don't need it.
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
-- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once.
+- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once. Each town and act also has its own, named after the place: `gao_village`, `yellow_wind_explore`, `yellow_wind_battle` and `yellow_wind_boss`, all looping.
 - **Ability sounds**, `sound/sfx/abilities/<ability id>.mp3`. Each one plays in place of the shared effect below. Potions borrow the sound of the ability whose art they use.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 
