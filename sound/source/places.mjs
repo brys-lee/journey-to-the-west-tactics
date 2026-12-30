@@ -1,5 +1,5 @@
 // Music for each town and each act. Tunes are written one phrase to a line; a bar is 8 half beats, 0 is a rest.
-import { air, clamp, drift, drum, filter, gain, hz, knock, line, mix, pluck, random, room, tone } from './kit.mjs';
+import { clamp, drift, drum, filter, gain, hz, knock, level, line, mix, noise, pluck, random, room, tone } from './kit.mjs';
 import { cloudGong, cymbals, dizi, fish, pipa, qin, roll, sheng, sweep, warGong, zheng } from './chinese.mjs';
 
 // ---- helpers ----
@@ -16,11 +16,34 @@ function blown(tune, half, loud, start = 0, options = { soft: true }) {
   breathe(tune.length);
   return out;
 }
-// One gust of wind, which swells, whistles and passes.
-const gust = (seconds, seed, high = 900) => {
-  const w = drift(1.4, seed), env = (t) => Math.sin(Math.PI * clamp(t / seconds)) ** 2, f = (t) => high * (0.45 + 0.9 * env(t) * (0.6 + 0.5 * w(t)));
-  return mix(seconds, [[air(seconds, f, env, 1.1, seed)], [air(seconds, (t) => f(t) * 2.4, (t) => env(t) * w(t), 9, seed + 1), 0, 0.5]]);
+// Wind sits far behind the music and never whistles. Four kinds, so that no two passes sound alike.
+const swell = (seconds, peak) => (t) => (t < peak ? Math.sin(Math.PI / 2 * clamp(t / peak)) ** 2 : Math.cos(Math.PI / 2 * clamp((t - peak) / (seconds - peak))) ** 2);
+const WIND = {
+  // Low air moving over the ridge: felt more than heard.
+  low: (s, seed) => { const w = drift(0.7, seed); return level(gain(filter(filter(noise(s, 1, seed), 'low', (t) => 170 + 190 * w(t)), 'low', 520), swell(s, s * 0.55))); },
+  // A soft breath that comes quickly and leaves slowly.
+  breath: (s, seed) => { const w = drift(1.1, seed); return level(gain(filter(filter(noise(s, 1, seed), 'low', (t) => 420 + 380 * w(t)), 'high', 140), swell(s, s * 0.25))); },
+  // Dry sand running over stone, in little flurries.
+  sand: (s, seed) => { const w = drift(5, seed), e = swell(s, s * 0.4); return level(gain(filter(filter(noise(s, 1, seed), 'high', 2300), 'low', 5200), (t) => e(t) * w(t) ** 2)); },
+  // Air across the mouth of a cave, tuned to the music's own low D and A.
+  hollow: (s, seed) => { const e = swell(s, s * 0.45), n = noise(s, 1, seed); return level(gain(mix(s, [[filter(n, 'band', hz(50), 5)], [filter(n, 'band', hz(57), 5), 0, 0.6]]), e)); },
 };
+const windy = (list, bar, loud) => list.map(([kind, at, s, k = 1], i) => [WIND[kind](s, 20 + i * 7), at * bar, loud * k]);
+// Wind played on strings: a hand circling up and down the zither.
+const swirl = once((from, gap, down = 0) => { const n = [0, 2, 3, 5, 7, 10, 12, 14, 15, 17, 19].map((k) => from + k); return sweep(down ? n.reverse() : [...n, ...n.slice(2, -1).reverse()], gap, 1.1); });
+
+// ---- the large voices, for the demon ----
+// A choir singing "ah": many slightly different voices through the shape of an open mouth.
+const choir = once((notes, seconds, seed = 1) => {
+  const r = random(seed), parts = [];
+  for (const n of notes.split(' ').map(Number)) for (let v = 0; v < 4; v++) { const off = 1 + (r() - 0.5) * 0.014, sp = 4.6 + r() * 1.2, ph = r() * 6; parts.push([tone(seconds, (t) => hz(n) * off * (1 + 0.005 * Math.sin(6.2832 * sp * t + ph)), 1, 'saw'), 0, 1]); }
+  const x = mix(seconds, parts), mouth = mix(seconds, [[filter(x, 'low', 420), 0, 0.5], [filter(x, 'band', 700, 4), 0, 1], [filter(x, 'band', 1150, 5), 0, 0.6], [filter(x, 'band', 2700, 5), 0, 0.16]]);
+  return level(gain(mouth, (t) => clamp(t / 0.22) * clamp((seconds - t) / 0.35)));
+});
+// Horns together. They brighten as each note opens.
+const brass = once((n, seconds) => level(gain(filter(mix(seconds, [0.996, 1, 1.005].map((d) => [tone(seconds, hz(n) * d, 1, 'saw')])), 'low', (t) => hz(n) * (1.6 + 3.2 * clamp(t / 0.12) * Math.exp(-t * 0.8)), 0.8), (t) => clamp(t / 0.05) * (0.75 + 0.25 * Math.exp(-t * 3)) * clamp((seconds - t) / 0.12))));
+const horns = (tune, half, loud, start) => tune.flatMap((n, i) => { if (!n) return []; let k = 1; while (i + k < tune.length && !tune[i + k] && k < 6) k++; return [[brass(n, k * half * 0.96), start + i * half, loud]]; });
+
 function finish(x, { wet = 0.14, tail = 1, loud = 0.16, dark = 0.45 } = {}) {
   const y = room(x, { wet, tail, dark, wrap: true });
   let sum = 0; for (const v of y) sum += v * v;
@@ -70,7 +93,7 @@ const RIDGE = [
   74, 0, 0, 0, 0, 75, 74, 72, 69, 0, 0, 0, 72, 0, 70, 69, 67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   69, 0, 70, 0, 69, 67, 65, 0, 63, 0, 0, 0, 65, 0, 63, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
-export function ridgeExplore() {
+export function ridgeExplore(wind = 1) {
   const half = 30 / 76, bar = 8 * half, bars = 24, layers = [], step = drum(118, 58, 0.17, 0.12, 3), tap = drum(320, 210, 0.04, 0.5, 5), r = random(41);
   // Sixteen bars of tune, then eight with the wind and the strings alone.
   layers.push(...blown(RIDGE, half, 0.3, 2 * bar, { soft: true }));
@@ -86,7 +109,9 @@ export function ridgeExplore() {
     if (b >= 18 || b < 2) [62, 0, 63, 0, 62, 60, 0, 57].forEach((n, i) => n && (b % 2 ? i > 3 : i < 4) && layers.push([guzheng(n, 2, n === 63 ? 0.9 : 0), t + i * half, 0.3]));
     if (b % 4 === 0) layers.push([sheng([38, 45, 50], 4 * bar, (u) => Math.sin(Math.PI * clamp(u / (4 * bar))) ** 0.7), t, 0.09]);
   }
-  [[0, 7, 800], [5.5, 6, 650], [10, 8, 1000], [15.2, 6, 700], [17.6, 9, 1200], [21, 7, 850]].forEach(([b, s, f], i) => layers.push([gust(s, 20 + i, f), b * bar, 0.42]));
+  layers.push(...windy([['low', 0.5, 9], ['sand', 4.2, 4, 0.5], ['hollow', 7.6, 8, 0.9], ['breath', 12.3, 6, 0.8], ['sand', 15.1, 5, 0.4], ['low', 17.4, 10], ['hollow', 21.6, 6, 0.8]], bar, 0.12 * wind));
+  // The strings carry the wind instead.
+  layers.push([swirl(50, 0.13), 5.5 * bar, 0.13], [swirl(57, 0.15, 1), 13.5 * bar, 0.11], [swirl(50, 0.11), 21.5 * bar, 0.13]);
   return finish(mix(bars * bar, layers, true), { wet: 0.2, tail: 1.6, loud: 0.12 });
 }
 
@@ -98,7 +123,7 @@ const CHASE = [
   74, 0, 0, 75, 74, 0, 72, 0, 69, 0, 72, 0, 74, 0, 0, 0, 70, 0, 0, 72, 70, 69, 67, 0, 69, 0, 0, 0, 0, 0, 67, 69,
   70, 0, 0, 69, 67, 0, 65, 0, 67, 0, 63, 0, 65, 0, 0, 0, 63, 0, 65, 67, 69, 67, 65, 63, 62, 0, 0, 0, 0, 0, 0, 0,
 ];
-export function ridgeBattle() {
+export function ridgeBattle(wind = 1) {
   const half = 30 / 126, step = half / 2, bar = 8 * half, bars = 32, layers = [];
   const great = drum(125, 50, 0.2, 0.35, 3), dum = drum(230, 105, 0.12, 0.4, 4), tek = drum(520, 390, 0.03, 0.8, 5), rim = knock(1250, 0.012), clash = cymbals(0.08);
   const roots = [38, 38, 43, 38, 38, 41, 39, 38], high = [38, 41, 46, 45, 46, 43, 39, 38];
@@ -117,7 +142,10 @@ export function ridgeBattle() {
     // Long notes shiver under a five-finger roll.
     tune.forEach((n, i) => { if (n && i + 3 < 64 && !tune[i + 1] && !tune[i + 2] && !tune[i + 3]) layers.push([roll(n, 3 * half, 13, (u) => clamp(1 - u / (4 * half))), t + (i + 1) * half, 0.24]); });
   }
-  [[6.5, 3.5, 1100], [15, 4, 1400], [22.5, 3.5, 1100], [31, 4, 1500]].forEach(([b, s, f], i) => layers.push([gust(s, 50 + i, f), b * bar - 0.8, 0.5]));
+  // Zither runs lift each part into the next, and horns join for the last one.
+  layers.push([swirl(50, half / 6), 7 * bar, 0.24], [swirl(57, half / 5, 1), 15.25 * bar, 0.2], [swirl(50, half / 6), 23 * bar, 0.24], [swirl(62, half / 5, 1), 31.25 * bar, 0.18]);
+  [50, 46, 43, 45, 46, 43, 51, 50].forEach((n, b) => layers.push([brass(n, 7 * half), (24 + b) * bar, 0.26], [brass(n + 7, 7 * half), (24 + b) * bar, 0.16]));
+  layers.push(...windy([['breath', 6.6, 3], ['sand', 16.2, 3.5, 0.6], ['low', 21.5, 5]], bar, 0.1 * wind));
   return finish(mix(bars * bar, layers, true), { wet: 0.11, tail: 0.8, loud: 0.19 });
 }
 
@@ -129,18 +157,18 @@ const STORM = [
   74, 0, 75, 74, 72, 0, 74, 0, 70, 0, 72, 70, 69, 0, 0, 0, 67, 0, 69, 70, 72, 0, 70, 69, 67, 0, 69, 0, 63, 0, 0, 0,
   74, 0, 75, 74, 77, 0, 75, 74, 72, 0, 70, 0, 69, 0, 67, 69, 70, 69, 67, 65, 67, 65, 63, 62, 63, 0, 62, 0, 62, 0, 0, 0,
 ];
-export function ridgeBoss() {
+export function ridgeBoss(wind = 1) {
   const half = 30 / 152, step = half / 2, bar = 8 * half, bars = 40, layers = [];
   const great = drum(118, 44, 0.24, 0.4, 3), dum = drum(220, 96, 0.12, 0.45, 4), tek = drum(480, 340, 0.03, 0.8, 5), clash = cymbals(0.1), gong = warGong(3);
   const horn = (n, s) => filter(tone(s, (t) => hz(n) * (1 - 0.03 * Math.exp(-t * 12)), line([0, 0], [0.05, 1], [s - 0.15, 0.8], [s, 0]), 'saw'), 'low', (t) => 260 + 900 * clamp(t / (s * 0.8)), 1);
-  // Bars 24 to 27: the drums stop, the demon draws breath and the great wind blows.
+  // Bars 24 to 31: the storm gathers. The beat drops to half speed under choir and horns, then climbs into the last part.
   const calm = (b) => b >= 24 && b < 28;
   const roots = [38, 38, 39, 38, 38, 43, 41, 39], high = [38, 46, 43, 39, 38, 45, 46, 39];
   for (let b = 0; b < bars; b++) {
     const t = b * bar, loud = (b >= 8 && b < 24) || b >= 32, last = b % 8 === 7, root = (loud ? high : roots)[b % 8];
     if (calm(b)) {
-      layers.push([great, t, 0.6], [great, t + 1.2 * half, 0.35], [low(38, b % 2 ? 39 : 38, 2.4), t, 0.4]);
-      if (b === 27) layers.push(...beat('....ooooxxxxXXXX', dum, t, step, 0.55), ...beat('........xxxxXXXX', great, t, step, 0.5));
+      layers.push(...beat(b < 26 ? 'X.....x.X.......' : 'X.....x.X...x.x.', great, t, step, 0.95), ...beat(b < 26 ? '............o.x.' : '....x...x.x.xxxx', dum, t, step, 0.42), [gong, t, b % 2 ? 0.16 : 0.34], [clash, t, 0.26]);
+      [0, 2, 4, 6].forEach((i) => layers.push([string([38, 46, 43, 45][b - 24], 1.2, 0.5), t + i * half, 0.34]));
       continue;
     }
     layers.push(...beat(last ? 'X.xxX.xxX.X.X.X.' : 'X..xX..xX.x.X..x', great, t, step, 0.78), ...beat(last ? 'xxxxxxxxXXXXXXXX' : '..x.X.x...xxX.xx', dum, t, step, 0.48), ...beat(loud ? 'XoxoXoxxXoxoXoxx' : 'x.oxx.oxx.oxx.ox', tek, t, step, 0.28));
@@ -155,10 +183,23 @@ export function ridgeBoss() {
     if (start > 8) layers.push(...blown(tune, half, 0.2, t, {}));
   }
   layers.push(...plucked(DEMON.slice(32), half, (n) => lute(n, 0.45), 0.5, 28 * bar), ...plucked(DEMON.slice(32), half, (n) => string(n - 12, 0.9, 0.7), 0.36, 28 * bar));
-  // The great wind, with a flute shrieking inside it.
-  layers.push([gust(7.5, 71, 1300), 23.4 * bar, 1.15], [gust(5, 72, 2100), 25 * bar, 0.6], [gain(dizi([[0, 74], [1.4, 75], [2.6, 81]], 4.6, { trill: 1 }), (t) => Math.sin(Math.PI * clamp(t / 4.6))), 24.6 * bar, 0.2]);
-  [[7, 1200], [15, 1500], [38.5, 1700]].forEach(([b, f], i) => layers.push([gust(3.2, 80 + i, f), b * bar, 0.5]));
-  return finish(mix(bars * bar, layers, true), { wet: 0.12, tail: 0.9, loud: 0.2 });
+  // The storm theme, slow and wide: horns call, the choir answers, and the zither swirls between them.
+  layers.push(...horns([62, 0, 0, 0, 69, 0, 0, 67, 70, 0, 0, 0, 69, 0, 65, 0, 67, 0, 0, 0, 74, 0, 0, 72, 73, 0, 0, 0, 0, 0, 0, 0], half, 0.6, 24 * bar));
+  layers.push(...horns([50, 0, 0, 0, 57, 0, 0, 55, 58, 0, 0, 0, 57, 0, 53, 0, 55, 0, 0, 0, 62, 0, 0, 60, 61, 0, 0, 0, 0, 0, 0, 0], half, 0.48, 24 * bar));
+  ['50 57 62 65', '46 58 62 65', '43 58 62 67', '45 57 61 64'].forEach((c, k) => layers.push([choir(c, 8 * half + 0.2, k + 1), (24 + k) * bar, 0.55 + k * 0.05]));
+  [[24.5, 50, 0], [25.5, 58, 1], [26.5, 55, 0]].forEach(([b, n, d]) => layers.push([swirl(n, half / 5, d), b * bar, 0.2]));
+  // Four bars of climbing horns over the full beat.
+  layers.push(...horns([62, 0, 0, 62, 63, 0, 0, 0, 65, 0, 0, 65, 67, 0, 0, 0, 69, 0, 0, 69, 70, 0, 0, 0, 72, 0, 0, 72, 73, 0, 73, 73], half, 0.46, 28 * bar));
+  ['50 57 62', '53 58 65', '55 62 67', '57 61 64 69'].forEach((c, k) => layers.push([choir(c, 8 * half + 0.1, k + 6), (28 + k) * bar, 0.42 + k * 0.07]));
+  // The last part has everything: choir on every bar and horns under the tune.
+  const chords = ['50 57 62 65', '46 58 62 65', '43 55 62 70', '51 55 58 67', '50 57 65 69', '45 53 60 69', '46 58 62 65', '51 55 58 63'];
+  chords.forEach((c, k) => layers.push([choir(c, 8 * half + 0.1, k + 11), (32 + k) * bar, 0.62], [brass(+c.split(' ')[0], 7.6 * half), (32 + k) * bar, 0.38], [brass(+c.split(' ')[1], 7.6 * half), (32 + k) * bar, 0.28]));
+  chords.forEach((c, k) => layers.push([choir(c.split(' ').slice(0, 2).join(' '), 8 * half + 0.1, k + 21), (16 + k) * bar, 0.28]));
+  layers.push([swirl(50, half / 6), 15 * bar, 0.2], [swirl(50, half / 6), 31 * bar, 0.26], [swirl(62, half / 5, 1), 39.2 * bar, 0.18]);
+  layers.push(...windy([['low', 7, 4], ['breath', 23.4, 5], ['sand', 29.5, 3, 0.5]], bar, 0.12 * wind));
+  // It starts held back and ends at full height, then drops as it comes round again.
+  const height = line([0, 0.74], [8 * bar, 0.8], [23.5 * bar, 0.86], [28 * bar, 0.92], [32 * bar, 1.15], [39.5 * bar, 1.18], [40 * bar, 0.74]);
+  return finish(gain(mix(bars * bar, layers, true), height), { wet: 0.14, tail: 1.1, loud: 0.2 });
 }
 
 export const PLACES = { gao_village: gaoVillage, yellow_wind_explore: ridgeExplore, yellow_wind_battle: ridgeBattle, yellow_wind_boss: ridgeBoss };
