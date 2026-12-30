@@ -218,3 +218,14 @@ test('no piece of gear turns up twice on the ridge, even one that a camp guards'
     assert.equal(new Set(b.bag).size, b.bag.length, `seed ${seed}: ${b.bag}`);
   }
 });
+
+test('chests keep clear of traps, so that none looks as if it lies in one', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const b = new Battle(seed, RIDGE);
+    b.start();
+    assert.equal(b.loot.length, 9, `seed ${seed}`);
+    for (const l of b.loot) {
+      assert.ok(![l.pos, ...neighbours(l.pos)].some((h) => RIDGE.map[h.r]?.[h.c] && b.burn(h)), `seed ${seed}: ${key(l.pos)}`);
+    }
+  }
+});

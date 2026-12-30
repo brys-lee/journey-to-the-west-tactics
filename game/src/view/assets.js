@@ -179,7 +179,7 @@ export function prepare(scene) {
     const size = real ? a.size : [frameSize(id), frameSize(id)];
     const anchor = real ? a.anchor : [size[0] / 2, feet(id)];
     scene.kit[id] = {
-      key, size, anchor, scale: (real ? 1 : 2) * SMALLER, animated: !!sheet,
+      key, size, anchor, scale: (real ? a.scale ?? 1 : 2) * SMALLER, animated: !!sheet,
       // Pictures from four directions: down_left, down_right, up_left and up_right.
       views: real && !sheet && Object.keys(a.views ?? {}).length === 4 && Object.keys(a.views).every((v) => textures.exists(`art-${id}-${v}`)),
       ...measure(textures.get(key).getSourceImage(), ...size),

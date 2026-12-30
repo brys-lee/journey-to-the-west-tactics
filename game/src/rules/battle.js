@@ -632,14 +632,16 @@ export class Battle {
   }
 
   // Random chests, spread over every hex the party could ever walk to. They stay unseen until someone comes near.
+  // None lies beside a trap: a chest is tall enough to cover the hex behind it, so it would seem to be in the trap.
   hideChests() {
     const { barrier } = this;
     this.barrier = new Set();
     const start = this.units[0].pos;
     const spots = [...this.stepsTo([start]).keys()].map((k) => k.split(',').map(Number)).map(([c, r]) => ({ c, r }));
     this.barrier = barrier;
+    const clear = spots.filter((h) => this.tile(h) === '.' && !neighbours(h).some((n) => this.place.map[n.r]?.[n.c] && this.burn(n)));
     for (let i = 0; i < CHESTS; i++) {
-      const free = spots.filter((h) => this.tile(h) === '.' && !barrier.has(key(h)) && distance(start, h) >= 4 && this.loot.every((l) => distance(l.pos, h) >= 4));
+      const free = clear.filter((h) => !barrier.has(key(h)) && distance(start, h) >= 4 && this.loot.every((l) => distance(l.pos, h) >= 4));
       if (!free.length) break;
       this.leave('chest', free[Math.floor(this.random() * free.length)]);
       this.loot.at(-1).hidden = true;

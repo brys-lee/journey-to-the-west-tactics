@@ -28,6 +28,11 @@ Add each one under `units` in the manifest, with these names. The game uses the 
 | `snake_demon` | Minion, spits venom | Done |
 | `grey_wolf_taoist` | Lieutenant, a wolf in Taoist robes who brews elixirs | Done |
 | `white_snake_scholar` | Lieutenant, a pale scholar in white with a fan | Done |
+| `weasel_scout` | Minion on Yellow Wind Ridge, light and quick with a spear | Done |
+| `tiger_soldier` | Minion on Yellow Wind Ridge, heavily armoured | Done |
+| `tiger_vanguard` | Lieutenant on Yellow Wind Ridge, who sheds his skin | Done |
+| `yellow_wind_demon` | Boss of Yellow Wind Ridge | Done |
+| `lingji` | Healer the game controls, a headless monk locked in the temple | Done |
 
 With standing pictures only, the game animates a character by moving, tilting and flashing it.
 
@@ -220,7 +225,7 @@ The game only asks for the sounds in `sound/list.json`. **You don't need to edit
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
-- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once. Each town and act also has its own, named after the place: `gao_village`, `yellow_wind_explore`, `yellow_wind_battle` and `yellow_wind_boss`, all looping.
+- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once. Each town and act also has its own, named after the place: `gao_village`, `yellow_wind_explore`, `yellow_wind_battle` and `yellow_wind_boss`, all looping. `town`, `town-black_wind_demon` and `town-yellow_wind_demon` are for the town, the last two after beating that boss.
 - **Ability sounds**, `sound/sfx/abilities/<ability id>.mp3`. Each one plays in place of the shared effect below. Potions borrow the sound of the ability whose art they use.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 

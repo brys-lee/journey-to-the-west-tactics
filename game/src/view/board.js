@@ -289,7 +289,7 @@ export class Board extends Phaser.Scene {
   }
 
   // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
-  // (any higher would cover the middle of the hex behind). That is skipped when
+  // (any higher would cover the middle of the hex behind), and so does pointing at a chest or pouch. That is skipped when
   // `floorOnly` is set or somebody stands on the hex right under the pointer.
   hexUnder(pointer, floorOnly) {
     const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -300,7 +300,9 @@ export class Board extends Phaser.Scene {
     const body = pieces
       .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 26 : 14) && p.y < q.box.y && p.y > q.box.y - 26)
       .sort((a, b) => b.box.y - a.box.y)[0];
-    return body ? { ...body.u.pos } : hex;
+    if (body) return { ...body.u.pos };
+    const prize = [...this.loot.values()].find((l) => Math.abs(p.x - l.x) < 14 && p.y < l.y && p.y > l.y - 26);
+    return prize ? { ...prize.hex } : hex;
   }
 
   // Where a hex is on the page, in CSS pixels.
@@ -420,6 +422,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     const { key: name, image, anchor } = picture(this, kind, kind);
     const at = this.add.image(x, y - 26, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex)).setAlpha(0);
+    at.hex = { ...hex };
     this.loot.set(id, at);
     await this.tween(at, { y, alpha: 1, duration: 260, ease: 'Bounce.easeOut' });
   }

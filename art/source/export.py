@@ -19,6 +19,7 @@ import cast
 import effects
 import items
 import pack
+import puppet
 import ridge
 import variants
 from tiles import PROPS, TILES
@@ -99,7 +100,7 @@ def sample_scene(units, tiles, props):
 
 def draw_sheet(job):
     name, view, rows, path = job
-    save_sheet(animate.strip(name, view, rows), path)
+    save_sheet((puppet if name in puppet.PICTURED else animate).strip(name, view, rows), path)
 
 
 def animations(manifest, names):
@@ -107,7 +108,7 @@ def animations(manifest, names):
     jobs = []
     for name in names:
         look = cast.CAST[name]
-        size, anchor = animate.frame(name)
+        size, anchor = (puppet.FRAME, puppet.ANCHOR) if name in puppet.PICTURED else animate.frame(name)
         folder = f"characters/{look['side']}/{name}"
         sheets = {"size": list(size), "anchor": list(anchor), "views": {}, "moves": {}}
         for view in cast.VIEWS:
@@ -169,12 +170,14 @@ def write_manifest(manifest):
 def draw_unit(manifest, name):
     folder, views, pictures = cast.CAST[name]["side"], {}, {}
     for view in cast.VIEWS:
-        pictures[view] = im = cast.draw(name, view)
+        pictures[view] = im = puppet.still(name, view) if name in puppet.PICTURED else cast.draw(name, view)
         views[view] = f"characters/{folder}/{name}/{view}.png"
         save(im, views[view])
     manifest["units"][name] = {
         "file": views[FRONT], "size": list(im.size), "anchor": list(unit_anchor(name)), "views": views,
     }
+    if name in puppet.PICTURED:  # finer pixels than the rest, so the game draws it smaller
+        manifest["units"][name].update(anchor=list(puppet.STILL_ANCHOR), scale=puppet.SCALE)
     portrait = f"portraits/{name}.png"  # made in Leonardo.ai, not drawn here
     if (ART / portrait).exists():
         manifest["units"][name]["portrait"] = portrait
