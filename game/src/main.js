@@ -534,7 +534,7 @@ class Game {
     }
     board.mark(marks);
     board.explain(whys);
-    this.showWind(path);
+    this.showWind(over ?? (yours ? u : null), path);
     board.markPath(path);
     board.markUnit(pointed?.pos);
     board.reveal(pointed?.pos ?? hover);
@@ -557,19 +557,18 @@ class Game {
     return [all.length && `The wind moved ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}.`, gone && `${gone} blown off the ridge.`].filter(Boolean).join(' ');
   }
 
-  // Where the next gust would carry everyone, with the hero who is about to walk already at the end of the path.
-  showWind(path) {
+  // Where the next gust would carry one unit: the one being pointed at, or the hero whose turn it is, from the end of the
+  // path they are about to walk.
+  showWind(who, path) {
     const { battle, board } = this;
     const soon = battle.turnsToGust < Infinity;
     board.blowing = soon && !battle.exploring ? { way: battle.wind.way, force: battle.wind.great ? 3 : 1.2 } : PLACE.windy ? { way: battle.wind.way, force: 0.7 } : null;
-    const ways = !soon ? [] : battle.alive().filter((u) => battle.known.has(key(u.pos))).map((u) => {
-      const from = u === battle.active && path?.length ? path.at(-1) : u.pos;
-      return { from, way: battle.wind.way, ...battle.blown(u, from) };
-    }).filter((w) => w.path);
-    const now = JSON.stringify(ways);
+    const from = who === battle.active && path?.length ? path.at(-1) : who?.pos;
+    const go = soon && who?.hp > 0 && battle.alive().includes(who) && battle.known.has(key(from)) ? battle.blown(who, from) : null;
+    const now = JSON.stringify(go && [from, go]);
     if (now === this.windShown) return;
     this.windShown = now;
-    board.markWind(ways);
+    board.markWind(go && { from, way: battle.wind.way, ...go });
   }
 
   // What the wind would do to the hero who stops on this hex.

@@ -92,7 +92,7 @@ const WORDS = {
     unseen: 'Blowing sand hides the ridge until you come near.',
     rules: [
       'The wind blows every few turns. The box under the objectives shows which way and how soon. It carries anyone without a rock behind them two hexes, heroes and demons alike. Small demons blown over the edge are gone. Heroes hold on, and lose 20 health.',
-      'White arrows on the ground show where the next gust would carry each unit from where it stands now. Red ones end at the edge or in a fall. Boulders, pillars and cliffs shelter whoever stands within two hexes of them, on the side away from the wind.',
+      'White dots on the ground show where the next gust would carry the hero whose turn it is. Point at anyone else to see theirs. Red dots end at the edge or in a fall. Boulders, pillars and cliffs shelter whoever stands within two hexes of them, on the side away from the wind.',
       "Attacks that go the same way as the wind do 15% more damage.",
       "The Yellow Wind Demon can call a great gust. It carries everyone four hexes, hurts heroes and blinds them for a turn. You get a warning, so find a rock.",
       "A blinded hero can only aim at demons within two hexes, or at any demon with a teammate beside it. The Monkey King starts out blinded. Beating the Tiger Vanguard or the guards at Lingji's temple brings the cure.",

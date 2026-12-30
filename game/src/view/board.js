@@ -105,7 +105,7 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
-    this.windMarks = this.add.graphics().setDepth(4300);
+    this.windMarks = this.add.graphics().setDepth(91);
     this.hold(PLACE.captive);
     this.sand = this.add.graphics().setDepth(4350);
     this.grains = Array.from({ length: PLACE.windy ? 90 : 0 }, () => ({ x: Math.random(), y: Math.random(), pace: 0.5 + Math.random(), size: 0.6 + Math.random() }));
@@ -404,24 +404,26 @@ export class Board extends Phaser.Scene {
 
   // ---- the wind ----
 
-  // Arrows over the ground for where the next gust would carry each unit. ways: { from, path, edge, drop, way } each.
-  markWind(ways) {
+  // Where the next gust would carry one unit: a trail of dots on the ground, and a ring round the hex where it ends.
+  // Both are red when it goes over the edge or falls. go: { from, path, edge, drop, way }, or null for nothing.
+  markWind(go) {
     const g = this.windMarks.clear();
-    for (const { from, path, edge, drop, way } of ways) {
-      const bad = edge || drop;
-      const go = windOnScreen(way);
-      const points = [from, ...path].map(centre);
-      const last = points.at(-1);
-      if (edge) points.push({ x: last.x + go.x * 0.6, y: last.y + go.y * 0.6 });
-      if (points.length < 2) continue;
-      const [a, b] = points.slice(-2);
-      const turn = Math.atan2(b.y - a.y, b.x - a.x);
-      const head = [2.6, -2.6].map((d) => ({ x: b.x + Math.cos(turn + d) * 13, y: b.y + Math.sin(turn + d) * 13 }));
-      for (const [width, colour, alpha] of [[7, 0x2a1408, 0.55], [3, bad ? 0xff5a3c : 0xffffff, 0.95]]) {
-        g.lineStyle(width, colour, alpha).strokePoints(points);
-        g.strokePoints([head[0], b, head[1]]);
+    if (!go || !(go.path.length || go.edge)) return;
+    const { from, path, edge, drop, way } = go;
+    const colour = edge || drop ? 0xff6a4c : 0xffffff;
+    const { x, y } = windOnScreen(way);
+    const points = [from, ...path].map(centre);
+    const end = points.at(-1);
+    if (edge) points.push({ x: end.x + x * 0.8, y: end.y + y * 0.8 });
+    points.slice(1).forEach((b, i) => {
+      const a = points[i];
+      for (const t of [0.33, 0.66, ...(i < points.length - 2 ? [1] : [])]) {
+        const at = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+        g.fillStyle(0x2a1408, 0.45).fillEllipse(at[0], at[1] + 1, 8, 6).fillStyle(colour, 0.95).fillEllipse(...at, 6, 4);
       }
-    }
+    });
+    const ring = CORNERS.map(([a, b]) => ({ x: end.x + a * 0.8, y: end.y + b * 0.8 }));
+    if (!edge) g.fillStyle(colour, 0.16).fillPoints(ring, true).lineStyle(2, colour, 0.9).strokePoints(ring, true);
   }
 
   // Sand drifts across the view the way the wind will blow next, and races past during a gust.
