@@ -1,77 +1,5 @@
 {
   "units": {
-    "monkey_king": {
-      "file": "characters/heroes/monkey_king/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/monkey_king/down_left.png",
-        "down_right": "characters/heroes/monkey_king/down_right.png",
-        "up_left": "characters/heroes/monkey_king/up_left.png",
-        "up_right": "characters/heroes/monkey_king/up_right.png"
-      },
-      "portrait": "portraits/monkey_king.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
-          "down_right": "characters/heroes/monkey_king/sheets/down_right.png",
-          "up_left": "characters/heroes/monkey_king/sheets/up_left.png",
-          "up_right": "characters/heroes/monkey_king/sheets/up_right.png"
-        },
-        "moves": {
-          "sweep": {
-            "down_left": "characters/heroes/monkey_king/sheets/sweep_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/sweep_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/sweep_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/sweep_up_right.png"
-          },
-          "somersault": {
-            "down_left": "characters/heroes/monkey_king/sheets/somersault_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/somersault_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/somersault_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/somersault_up_right.png"
-          },
-          "sixarms": {
-            "down_left": "characters/heroes/monkey_king/sheets/sixarms_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/sixarms_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/sixarms_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/sixarms_up_right.png"
-          },
-          "skythrow": {
-            "down_left": "characters/heroes/monkey_king/sheets/skythrow_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/skythrow_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/skythrow_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/skythrow_up_right.png"
-          },
-          "fixing": {
-            "down_left": "characters/heroes/monkey_king/sheets/fixing_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/fixing_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/fixing_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/fixing_up_right.png"
-          },
-          "thunder": {
-            "down_left": "characters/heroes/monkey_king/sheets/thunder_down_left.png",
-            "down_right": "characters/heroes/monkey_king/sheets/thunder_down_right.png",
-            "up_left": "characters/heroes/monkey_king/sheets/thunder_up_left.png",
-            "up_right": "characters/heroes/monkey_king/sheets/thunder_up_right.png"
-          }
-        }
-      }
-    },
     "tripitaka": {
       "file": "characters/heroes/tripitaka/down_right.png",
       "size": [
@@ -122,72 +50,6 @@
             "down_right": "characters/heroes/tripitaka/sheets/mercy_down_right.png",
             "up_left": "characters/heroes/tripitaka/sheets/mercy_up_left.png",
             "up_right": "characters/heroes/tripitaka/sheets/mercy_up_right.png"
-          }
-        }
-      }
-    },
-    "pigsy": {
-      "file": "characters/heroes/pigsy/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/pigsy/down_left.png",
-        "down_right": "characters/heroes/pigsy/down_right.png",
-        "up_left": "characters/heroes/pigsy/up_left.png",
-        "up_right": "characters/heroes/pigsy/up_right.png"
-      },
-      "portrait": "portraits/pigsy.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
-          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
-          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
-          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
-        },
-        "moves": {
-          "charge": {
-            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
-          },
-          "feast": {
-            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
-          },
-          "barge": {
-            "down_left": "characters/heroes/pigsy/sheets/barge_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/barge_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/barge_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/barge_up_right.png"
-          },
-          "stamp": {
-            "down_left": "characters/heroes/pigsy/sheets/stamp_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/stamp_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/stamp_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/stamp_up_right.png"
-          },
-          "march": {
-            "down_left": "characters/heroes/pigsy/sheets/march_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/march_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/march_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/march_up_right.png"
           }
         }
       }
@@ -493,6 +355,41 @@
         "moves": {}
       }
     },
+    "lingji": {
+      "file": "characters/heroes/lingji/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/lingji/down_left.png",
+        "down_right": "characters/heroes/lingji/down_right.png",
+        "up_left": "characters/heroes/lingji/up_left.png",
+        "up_right": "characters/heroes/lingji/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/lingji/sheets/down_left.png",
+          "down_right": "characters/heroes/lingji/sheets/down_right.png",
+          "up_left": "characters/heroes/lingji/sheets/up_left.png",
+          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+        },
+        "moves": {}
+      },
+      "portrait": "portraits/lingji.png"
+    },
     "weasel_scout": {
       "file": "characters/enemies/weasel_scout/down_right.png",
       "size": [
@@ -509,6 +406,7 @@
         "up_left": "characters/enemies/weasel_scout/up_left.png",
         "up_right": "characters/enemies/weasel_scout/up_right.png"
       },
+      "portrait": "portraits/weasel_scout.png",
       "sheets": {
         "size": [
           192,
@@ -543,6 +441,7 @@
         "up_left": "characters/enemies/tiger_soldier/up_left.png",
         "up_right": "characters/enemies/tiger_soldier/up_right.png"
       },
+      "portrait": "portraits/tiger_soldier.png",
       "sheets": {
         "size": [
           192,
@@ -577,6 +476,7 @@
         "up_left": "characters/enemies/tiger_vanguard/up_left.png",
         "up_right": "characters/enemies/tiger_vanguard/up_right.png"
       },
+      "portrait": "portraits/tiger_vanguard.png",
       "sheets": {
         "size": [
           192,
@@ -611,6 +511,7 @@
         "up_left": "characters/enemies/yellow_wind_demon/up_left.png",
         "up_right": "characters/enemies/yellow_wind_demon/up_right.png"
       },
+      "portrait": "portraits/yellow_wind_demon.png",
       "sheets": {
         "size": [
           352,
@@ -629,38 +530,144 @@
         "moves": {}
       }
     },
-    "lingji": {
-      "file": "characters/heroes/lingji/down_right.png",
+    "monkey_king": {
+      "file": "characters/heroes/monkey_king/down_right.png",
       "size": [
-        96,
-        96
+        200,
+        208
       ],
       "anchor": [
-        48,
-        80
+        100,
+        192
       ],
       "views": {
-        "down_left": "characters/heroes/lingji/down_left.png",
-        "down_right": "characters/heroes/lingji/down_right.png",
-        "up_left": "characters/heroes/lingji/up_left.png",
-        "up_right": "characters/heroes/lingji/up_right.png"
+        "down_left": "characters/heroes/monkey_king/down_left.png",
+        "down_right": "characters/heroes/monkey_king/down_right.png",
+        "up_left": "characters/heroes/monkey_king/up_left.png",
+        "up_right": "characters/heroes/monkey_king/up_right.png"
       },
+      "scale": 0.66,
+      "portrait": "portraits/monkey_king.png",
       "sheets": {
         "size": [
-          192,
-          144
+          352,
+          288
         ],
         "anchor": [
-          96,
-          108
+          176,
+          226
         ],
         "views": {
-          "down_left": "characters/heroes/lingji/sheets/down_left.png",
-          "down_right": "characters/heroes/lingji/sheets/down_right.png",
-          "up_left": "characters/heroes/lingji/sheets/up_left.png",
-          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+          "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
+          "down_right": "characters/heroes/monkey_king/sheets/down_right.png",
+          "up_left": "characters/heroes/monkey_king/sheets/up_left.png",
+          "up_right": "characters/heroes/monkey_king/sheets/up_right.png"
         },
-        "moves": {}
+        "moves": {
+          "sweep": {
+            "down_left": "characters/heroes/monkey_king/sheets/sweep_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sweep_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sweep_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sweep_up_right.png"
+          },
+          "somersault": {
+            "down_left": "characters/heroes/monkey_king/sheets/somersault_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/somersault_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/somersault_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/somersault_up_right.png"
+          },
+          "sixarms": {
+            "down_left": "characters/heroes/monkey_king/sheets/sixarms_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/sixarms_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/sixarms_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/sixarms_up_right.png"
+          },
+          "skythrow": {
+            "down_left": "characters/heroes/monkey_king/sheets/skythrow_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/skythrow_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/skythrow_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/skythrow_up_right.png"
+          },
+          "fixing": {
+            "down_left": "characters/heroes/monkey_king/sheets/fixing_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/fixing_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/fixing_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/fixing_up_right.png"
+          },
+          "thunder": {
+            "down_left": "characters/heroes/monkey_king/sheets/thunder_down_left.png",
+            "down_right": "characters/heroes/monkey_king/sheets/thunder_down_right.png",
+            "up_left": "characters/heroes/monkey_king/sheets/thunder_up_left.png",
+            "up_right": "characters/heroes/monkey_king/sheets/thunder_up_right.png"
+          }
+        }
+      }
+    },
+    "pigsy": {
+      "file": "characters/heroes/pigsy/down_right.png",
+      "size": [
+        200,
+        208
+      ],
+      "anchor": [
+        100,
+        192
+      ],
+      "views": {
+        "down_left": "characters/heroes/pigsy/down_left.png",
+        "down_right": "characters/heroes/pigsy/down_right.png",
+        "up_left": "characters/heroes/pigsy/up_left.png",
+        "up_right": "characters/heroes/pigsy/up_right.png"
+      },
+      "scale": 0.66,
+      "portrait": "portraits/pigsy.png",
+      "sheets": {
+        "size": [
+          352,
+          288
+        ],
+        "anchor": [
+          176,
+          226
+        ],
+        "views": {
+          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
+          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
+          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
+          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
+        },
+        "moves": {
+          "charge": {
+            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          },
+          "feast": {
+            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
+          },
+          "barge": {
+            "down_left": "characters/heroes/pigsy/sheets/barge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/barge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/barge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/barge_up_right.png"
+          },
+          "stamp": {
+            "down_left": "characters/heroes/pigsy/sheets/stamp_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/stamp_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/stamp_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/stamp_up_right.png"
+          },
+          "march": {
+            "down_left": "characters/heroes/pigsy/sheets/march_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/march_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/march_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/march_up_right.png"
+          }
+        }
       }
     }
   },
@@ -1255,12 +1262,25 @@
     "ridge_temple": {
       "file": "props/ridge_temple.png",
       "size": [
-        200,
-        180
+        232,
+        214
       ],
       "anchor": [
-        100,
-        166
+        132,
+        176
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_temple_inside": {
+      "file": "props/ridge_temple_inside.png",
+      "size": [
+        232,
+        214
+      ],
+      "anchor": [
+        132,
+        176
       ],
       "kind": "blocked",
       "lift": 0
@@ -1268,12 +1288,12 @@
     "ridge_temple_bars": {
       "file": "props/ridge_temple_bars.png",
       "size": [
-        200,
-        180
+        232,
+        214
       ],
       "anchor": [
-        100,
-        166
+        132,
+        176
       ],
       "kind": "blocked",
       "lift": 0

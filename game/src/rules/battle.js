@@ -632,14 +632,16 @@ export class Battle {
   }
 
   // Random chests, spread over every hex the party could ever walk to. They stay unseen until someone comes near.
+  // None lies beside a trap: a chest is tall enough to cover the hex behind it, so it would seem to be in the trap.
   hideChests() {
     const { barrier } = this;
     this.barrier = new Set();
     const start = this.units[0].pos;
     const spots = [...this.stepsTo([start]).keys()].map((k) => k.split(',').map(Number)).map(([c, r]) => ({ c, r }));
     this.barrier = barrier;
+    const clear = spots.filter((h) => this.tile(h) === '.' && !neighbours(h).some((n) => this.place.map[n.r]?.[n.c] && this.burn(n)));
     for (let i = 0; i < CHESTS; i++) {
-      const free = spots.filter((h) => this.tile(h) === '.' && !barrier.has(key(h)) && distance(start, h) >= 4 && this.loot.every((l) => distance(l.pos, h) >= 4));
+      const free = clear.filter((h) => !barrier.has(key(h)) && distance(start, h) >= 4 && this.loot.every((l) => distance(l.pos, h) >= 4));
       if (!free.length) break;
       this.leave('chest', free[Math.floor(this.random() * free.length)]);
       this.loot.at(-1).hidden = true;
@@ -1428,12 +1430,16 @@ export class Battle {
       u.str = d.str + CAMP_GROWTH.power * beaten;
       u.mag = d.mag + CAMP_GROWTH.power * beaten;
     }
-    const items = camp.found ? [camp.found] : [];
-    this.bag.push(...items);
+    // The piece this camp guards. One that has already turned up elsewhere is swapped for a new find.
+    const own = !camp.found ? null
+      : this.unfound.includes(camp.found) ? this.take(camp.found)
+        : FINDABLE.includes(camp.found) ? this.unfound.length ? this.draw() : null
+          : (this.bag.push(camp.found), camp.found);
+    const items = own ? [own] : [];
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());
     const prize = this.prize();
     const guarded = camp.wonder && this.wonders.length ? [{ from: 'camp', find: this.drawWonder() }] : [];
-    const finds = [...items.map((item) => ({ from: item === camp.found ? 'camp' : 'draw', find: 'treasure', item })), ...guarded, { from: 'prize', ...prize }];
+    const finds = [...items.map((item) => ({ from: item === own ? 'camp' : 'draw', find: 'treasure', item })), ...guarded, { from: 'prize', ...prize }];
     if (prize.item) items.push(prize.item);
     const events = [];
     if (this.exploring) events.push(...this.regroup());

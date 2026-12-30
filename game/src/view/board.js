@@ -24,6 +24,7 @@ const span = (h) => {
 };
 
 // The fog over one hex: thick in the middle, and thinning to nothing just past the middle of the hexes around it.
+const DOOR = { x: -15, y: -27 }; // Lingji's feet behind the temple door, from the middle of its hex (house3d.spot)
 const PUFF = { x: 74, y: 54 };
 function puff() {
   const c = Object.assign(document.createElement('canvas'), { width: PUFF.x * 2, height: PUFF.y * 2 });
@@ -288,7 +289,7 @@ export class Board extends Phaser.Scene {
   }
 
   // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
-  // (any higher would cover the middle of the hex behind). That is skipped when
+  // (any higher would cover the middle of the hex behind), and so does pointing at a chest or pouch. That is skipped when
   // `floorOnly` is set or somebody stands on the hex right under the pointer.
   hexUnder(pointer, floorOnly) {
     const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -299,7 +300,9 @@ export class Board extends Phaser.Scene {
     const body = pieces
       .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 26 : 14) && p.y < q.box.y && p.y > q.box.y - 26)
       .sort((a, b) => b.box.y - a.box.y)[0];
-    return body ? { ...body.u.pos } : hex;
+    if (body) return { ...body.u.pos };
+    const prize = [...this.loot.values()].find((l) => Math.abs(p.x - l.x) < 14 && p.y < l.y && p.y > l.y - 26);
+    return prize ? { ...prize.hex } : hex;
   }
 
   // Where a hex is on the page, in CSS pixels.
@@ -419,6 +422,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     const { key: name, image, anchor } = picture(this, kind, kind);
     const at = this.add.image(x, y - 26, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex)).setAlpha(0);
+    at.hex = { ...hex };
     this.loot.set(id, at);
     await this.tween(at, { y, alpha: 1, duration: 260, ease: 'Bounce.easeOut' });
   }
@@ -631,25 +635,25 @@ export class Board extends Phaser.Scene {
       const { key: name, image, anchor } = picture(this, id, 'rock');
       return this.add.image(x, y, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex) + above);
     };
-    this.jail = [part('ridge_temple', 0)];
+    this.jail = [part('ridge_temple_inside', 0), part('ridge_temple', 0.2)];
     if (locked) {
       const k = this.kit[guest.id];
       const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
-      const inside = this.add.sprite(x, y - 17, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.92).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
+      const inside = this.add.sprite(x + DOOR.x, y + DOOR.y, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.85).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
       if (k.animated) inside.play(`${guest.id}-idle${k.sheets ? '-down_left' : ''}`);
-      this.jail.push(inside, part('ridge_temple_bars', 0.2));
+      this.jail.push(inside, part('ridge_temple_bars', 0.3));
     }
     this.standing.push(...this.jail.map((at) => ({ hex, at })));
   }
 
   // The bars fall away from the door.
   async release() {
-    const [, inside, bars] = this.jail ?? [];
+    const [, , inside, bars] = this.jail ?? [];
     if (!bars) return;
     await this.lookAt(PLACE.guest.prison);
     this.cameras.main.shake(180, 0.004);
     await this.tween(bars, { y: bars.y + 16, angle: 9, alpha: 0, duration: 520, ease: 'Quad.easeIn' });
-    await this.tween(inside, { y: inside.y + 22, alpha: 0, duration: 380 });
+    await this.tween(inside, { x: inside.x + 6, y: inside.y + 12, alpha: 0, duration: 380 });
     this.imprison(false);
     this.shade();
   }
