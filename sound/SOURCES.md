@@ -10,6 +10,7 @@ Any other sound the game plays is a stand-in from `game/src/view/synth.js`.
 | `sfx/roar.mp3` | Roar | A deep chest growl |
 | `music/battle.mp3` | Ordinary fights | The game's own battle tune, faster, with more drums. Loops |
 | `music/boss.mp3` | The last fight | The game's own boss tune, faster, with drums throughout, gongs and a low horn. Loops |
+| `music/tavern.mp3` | The tavern in Gao Village (not in the game yet) | Slow and warm: guzheng, guqin, a soft bamboo flute and pipa. The third part is the battle tune, slowed down. Loops |
 | `sfx/abilities/clone.mp3` | Hair Clone | A pipa string for the hair, a trill on a bamboo flute, and the small opera gong for the puff. Then one pipa plays a phrase and its double plays it back. |
 | `sfx/abilities/somersault.mp3` | Cloud Somersault | Whistles up through the clouds and lands with a thud. |
 | `sfx/abilities/sixarms.mp3` | Three Heads, Six Arms | Three voices shout together, then six quick swings land. |

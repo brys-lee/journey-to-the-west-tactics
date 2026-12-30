@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { RATE } from './kit.mjs';
 import { ABILITIES, SHARED, finish } from './effects.mjs';
 import { battle, boss } from './music.mjs';
+import { tavern } from './tavern.mjs';
 import { writeList } from '../../game/tools/sounds.mjs';
 
 const home = fileURLToPath(new URL('..', import.meta.url));
@@ -19,4 +20,5 @@ for (const [name, make] of Object.entries(SHARED)) save(`sfx/${name}`, finish(ma
 for (const [name, make] of Object.entries(ABILITIES)) save(`sfx/abilities/${name}`, finish(make(), name), '96k');
 save('music/battle', battle(), '128k');
 save('music/boss', boss(), '128k');
+save('music/tavern', tavern(), '128k');
 writeList();
