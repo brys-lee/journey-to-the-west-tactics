@@ -6,6 +6,7 @@
   <title>Journey to the West Tactics</title>
   <meta name="claude:search" content="A single-player turn-based tactics game played on an isometric hex map in a demon cave. Lead the Monkey King, Tripitaka, Pigsy, the White Dragon Horse and Sandy through a cave of hidden demon camps to its boss. Dark fantasy pixel art, similar to Final Fantasy Tactics or XCOM.">
   <link rel="icon" href="data:,">
+  <link rel="modulepreload" href="game/lib/phaser.esm.min.js">
   <style>html { background: #0b0a10; }</style>
 </head>
 <body>
@@ -13,6 +14,7 @@
 
   <header id="top" hidden>
     <div id="goals"><strong></strong><span></span><ul aria-label="Objectives"></ul></div>
+    <div id="wind" hidden><i></i><b></b><span></span></div>
     <ol id="order" aria-label="Turn order, next to act first"></ol>
     <nav>
       <button id="party-open" type="button">Party</button>
@@ -38,6 +40,7 @@
   <div id="banner" hidden></div>
   <dialog id="dialogue" aria-label="Story"></dialog>
   <div id="found" role="status" hidden></div>
+  <dialog id="rewards" aria-label="Camp cleared"></dialog>
   <dialog id="party" aria-label="Party"></dialog>
   <dialog id="panel"></dialog>
   <dialog id="encyclopedia" aria-label="Encyclopedia"></dialog>
@@ -46,7 +49,7 @@
   <script type="module">
     // Browsers keep the game's files for a few minutes, so after an update some could be old and some new, which breaks
     // the look. This checks each file with the server first, and only then starts the game, so they always match.
-    const styles = ['game/style.css', 'game/hud.css', 'game/party.css', 'game/encyclopedia.css', 'game/story.css'];
+    const styles = ['game/style.css', 'game/hud.css', 'game/party.css', 'game/encyclopedia.css', 'game/rewards.css', 'game/story.css'];
     const start = 'game/src/main.js';
     const checked = new Set();
     const check = async (url) => {
@@ -60,7 +63,7 @@
       return [...page.querySelectorAll('[id]')].every(({ id }) => document.getElementById(id));
     };
     // Without a connection, what the browser has kept will do.
-    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
+    const [same] = await Promise.all([samePage(), ...[...styles, start, 'art/manifest.json', 'art/packed.json', 'sound/list.json'].map((f) => check(new URL(f, document.baseURI).href))].map((p) => p.catch(() => true)));
     if (!same && performance.getEntriesByType('navigation')[0]?.type !== 'reload') location.reload();
     else {
       await Promise.all(styles.map((href) => new Promise((done) => {

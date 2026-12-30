@@ -1,15 +1,13 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
-import { BARRIER, CAMPS, SEE } from '../rules/data.js';
+import { SEE } from '../rules/data.js';
+import { LOOK, PLACE } from './place.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
-import { preload, prepare, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, centre, rows, heightOf, gone, hexAt, paint, trace } from './terrain.js';
+import { preload, prepare, firstFrame, hexArt, picture } from './assets.js';
+import { HEXES, CORNERS, ACROSS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES, windOnScreen } from './terrain.js';
 
-const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0 };
-
-// The neighbour across each side of a hex, in the order of its corners.
-const ACROSS_SIDE = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
+const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
 
 // The edges of the whole cave, in art pixels.
 const SPOTS = HEXES.map(centre);
@@ -17,6 +15,31 @@ const LEFT = Math.min(...SPOTS.map((p) => p.x)) - 32;
 const RIGHT = Math.max(...SPOTS.map((p) => p.x)) + 32;
 const TOP = Math.min(...SPOTS.map((p) => p.y)) - DOWN;
 const BOTTOM = Math.max(...HEXES.map((h) => DOWN * rows(h))) + DOWN + SKIRT;
+const EVERY = new Set(HEXES.map(key));
+
+// The box that a whole hex column can be drawn in, on the picture of the ground: left, top, right and bottom.
+const span = (h) => {
+  const { x, y } = centre(h);
+  return [x - LEFT - 34, y - TOP - DOWN - 2, x - LEFT + 34, y - TOP + DOWN + LEVEL * heightOf(h) + SKIRT + 8];
+};
+
+// The fog over one hex: thick in the middle, and thinning to nothing just past the middle of the hexes around it.
+const DOOR = { x: -15, y: -27 }; // Lingji's feet behind the temple door, from the middle of its hex (house3d.spot)
+const PUFF = { x: 74, y: 54 };
+function puff() {
+  const c = Object.assign(document.createElement('canvas'), { width: PUFF.x * 2, height: PUFF.y * 2 });
+  const g = c.getContext('2d');
+  const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (let i = 0; i <= 10; i++) {
+    const t = Math.max(0, (i / 10 - 0.3) / 0.7);
+    fade.addColorStop(i / 10, `rgba(0, 0, 0, ${1 - t * t * (3 - 2 * t)})`);
+  }
+  g.translate(PUFF.x, PUFF.y);
+  g.scale(PUFF.x, PUFF.y);
+  g.fillStyle = fade;
+  g.fillRect(-1, -1, 2, 2);
+  return c;
+}
 
 // How much of the cave is on screen at once, in art pixels. The camera moves to show the rest.
 const VIEW = { width: 1150, height: 600 };
@@ -37,6 +60,7 @@ export class Board extends Phaser.Scene {
     this.pieces = new Map();
     this.loot = new Map();
     this.wall = [];
+    this.left = []; // empty skins
     this.known = new Set();
   }
 
@@ -46,7 +70,7 @@ export class Board extends Phaser.Scene {
 
   create() {
     prepare(this);
-    const [, throne] = CAMPS.at(-1).units[0];
+    const [, throne] = PLACE.camps.at(-1).units[0];
     // Most of the ground is one big picture under everything.
     const ground = document.createElement('canvas');
     ground.width = RIGHT - LEFT;
@@ -54,6 +78,7 @@ export class Board extends Phaser.Scene {
     const g = ground.getContext('2d');
     this.raised = new Map();
     this.raisedBorders = new Map();
+    this.reasons = [];
     this.standing = []; // everything that stands up from the ground, with its hex, to hide in the dark
     for (const h of HEXES) {
       const { x, y } = centre(h);
@@ -68,6 +93,7 @@ export class Board extends Phaser.Scene {
         paint(rock, h, art.ground, 32, 20);
         // Rock that falls away into a gap must not cover the ground on the near side of the gap.
         rock.globalCompositeOperation = 'destination-out';
+        rock.fillStyle = '#000'; // painting leaves a see-through colour behind, which would only half erase it
         for (const near of HEXES.filter((n) => rows(n) > rows(h) && !gone(n))) {
           const p = centre(near);
           if (Math.abs(p.x - x) >= 64) continue;
@@ -75,8 +101,8 @@ export class Board extends Phaser.Scene {
           rock.fill();
         }
         const name = `ground-${key(h)}`;
-        this.textures.addCanvas(name, c);
-        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), solid: true });
+        const shown = this.textures.addCanvas(name, Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }));
+        this.standing.push({ hex: h, at: this.add.image(x - 32, y - 20, name).setOrigin(0).setDepth(depthOf(h) - 2), rock: { whole: c, shown } });
         this.raised.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1));
         this.raisedBorders.set(key(h), this.add.graphics().setDepth(depthOf(h) - 1.5));
       }
@@ -85,18 +111,25 @@ export class Board extends Phaser.Scene {
         const prop = this.add.image(x, y, art.prop.key).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(h));
         this.standing.push({ hex: h, at: prop });
         // The black wind comes and goes.
-        if (/(wind|glow)$/.test(art.prop.key)) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        prop.drifts = /(wind|glow)$/.test(art.prop.key);
+        if (prop.drifts) this.tweens.add({ targets: prop, alpha: 0.35, y: y - 5, duration: 1500, delay: (x * 7) % 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     }
     // What shows is the ground with the unexplored parts cut out of it.
     this.ground = ground;
     this.mask = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
+    this.veil = Object.assign(document.createElement('canvas'), { width: 80, height: 260 }); // one hex, on its way into the fog
+    this.puff = puff();
     const shown = Object.assign(document.createElement('canvas'), { width: ground.width, height: ground.height });
     this.lit = this.textures.addCanvas('ground', shown);
     this.add.image(LEFT, TOP, 'ground').setOrigin(0).setDepth(0);
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
+    this.windMarks = this.add.graphics().setDepth(91);
+    this.hold(PLACE.captive);
+    this.sand = this.add.graphics().setDepth(4350);
+    this.grains = Array.from({ length: PLACE.windy ? 90 : 0 }, () => ({ x: Math.random(), y: Math.random(), pace: 0.5 + Math.random(), size: 0.6 + Math.random() }));
     this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setDepth(4900).setVisible(false);
     this.fit();
     this.scale.on('resize', () => this.fit());
@@ -110,42 +143,90 @@ export class Board extends Phaser.Scene {
     const fresh = HEXES.filter((h) => !this.known.has(key(h)) && distance(h, hex) <= SEE);
     if (!fresh.length) return;
     for (const h of fresh) this.known.add(key(h));
-    this.shade();
+    this.shade(fresh);
   }
 
-  // Draws only what has been explored, dimmer along the edge of the dark.
-  shade() {
+  // Draws only what has been explored, fading softly into the fog. fresh: the hexes that have just been lit, when nothing
+  // else has changed, so that only the part of the cave around them is drawn again.
+  shade(fresh) {
     const { known } = this;
-    const edge = (h) => neighbours(h).some((n) => !known.has(key(n)) && HEXES.some((x) => x.c === n.c && x.r === n.r));
-    const rim = new Set(HEXES.filter((h) => known.has(key(h)) && edge(h)).map(key));
+    const hidden = (h) => EVERY.has(key(h)) && !known.has(key(h));
     const m = this.mask.getContext('2d');
-    m.clearRect(0, 0, this.mask.width, this.mask.height);
+    const g = this.lit.getContext('2d');
+    // What a hex looks like depends on the ones next to it, so those change as well.
+    const changed = fresh && new Set(fresh.flatMap((h) => [h, ...neighbours(h)]).flatMap((h) => [h, ...neighbours(h)]).map(key));
+    const spans = (fresh ? HEXES.filter((h) => changed.has(key(h))) : HEXES).map(span);
+    const [left, top, right, bottom] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...spans.map((s) => s[i])));
+    for (const c of [m, g]) {
+      c.save();
+      c.beginPath();
+      c.rect(left, top, right - left, bottom - top);
+      c.clip();
+    }
+    m.clearRect(left, top, right - left, bottom - top);
     m.lineWidth = 1.5;
+    const rim = new Set();
     // Back to front, so that near hexes cover far ones just as the ground does.
     for (const h of HEXES) {
+      const s = span(h);
+      if (s[0] >= right || s[2] <= left || s[1] >= bottom || s[3] <= top) continue;
       const { x, y } = centre(h);
-      trace(m, h, x - LEFT, y - TOP);
+      const at = [x - LEFT, y - TOP];
+      const around = neighbours(h);
       const seen = known.has(key(h));
-      if (!seen || rim.has(key(h))) {
-        m.globalCompositeOperation = 'destination-out';
-        m.fillStyle = '#000';
+      const fog = around.filter(hidden);
+      if (seen && fog.length) rim.add(key(h));
+      m.fillStyle = m.strokeStyle = '#000';
+      trace(m, h, ...at);
+      if (seen && !fog.length) {
         m.fill();
-        m.globalCompositeOperation = 'source-over';
+        m.stroke();
+        continue;
       }
-      if (!seen) continue;
-      m.fillStyle = m.strokeStyle = rim.has(key(h)) ? 'rgba(0, 0, 0, .45)' : '#000';
+      m.globalCompositeOperation = 'destination-out';
       m.fill();
-      if (!rim.has(key(h))) m.stroke();
+      m.globalCompositeOperation = 'source-over';
+      if (!seen && !around.some((n) => known.has(key(n)))) continue;
+      // The fog rolls in from every unexplored hex beside this one, at the height of this one.
+      const v = this.veil.getContext('2d');
+      const [mx, my] = [40, 30];
+      v.globalCompositeOperation = 'copy';
+      v.fillStyle = v.strokeStyle = '#000';
+      v.lineWidth = 1.5;
+      trace(v, h, mx, my);
+      v.fill();
+      v.globalCompositeOperation = 'source-over';
+      v.stroke();
+      v.globalCompositeOperation = 'destination-out';
+      for (const n of seen ? fog : [h, ...fog]) {
+        const dx = ACROSS * (n.c - n.r - h.c + h.r);
+        const dy = DOWN * (rows(n) - rows(h));
+        v.drawImage(this.puff, mx + dx - PUFF.x, my + dy - PUFF.y);
+        // Beside and in front of the hex it covers the rock face too.
+        if (dy >= 0) v.drawImage(this.puff, 0, PUFF.y, PUFF.x * 2, 1, mx + dx - PUFF.x, my + dy, PUFF.x * 2, this.veil.height);
+      }
+      m.drawImage(this.veil, at[0] - mx, at[1] - my);
     }
-    const g = this.lit.getContext('2d');
     g.globalCompositeOperation = 'copy';
-    g.drawImage(this.ground, 0, 0);
+    const box = [left, top, right - left, bottom - top];
+    g.drawImage(this.ground, ...box, ...box);
     g.globalCompositeOperation = 'destination-in';
-    g.drawImage(this.mask, 0, 0);
+    g.drawImage(this.mask, ...box, ...box);
+    m.restore();
+    g.restore();
     this.lit.refresh();
-    for (const { hex, at, solid } of this.standing) {
-      at.setVisible(known.has(key(hex)));
-      if (solid) at.setAlpha(rim.has(key(hex)) ? 0.45 : 1);
+    for (const { hex, at, rock } of this.standing) {
+      const seen = known.has(key(hex));
+      at.setVisible(rock ? seen || neighbours(hex).some((n) => known.has(key(n))) : seen);
+      if (rock && at.visible && (!changed || changed.has(key(hex)))) {
+        // Raised rock fades exactly as the ground around it does.
+        const r = rock.shown.getContext('2d');
+        r.globalCompositeOperation = 'copy';
+        r.drawImage(rock.whole, 0, 0);
+        r.globalCompositeOperation = 'destination-in';
+        r.drawImage(this.mask, LEFT - at.x, TOP - at.y);
+        rock.shown.refresh();
+      } else if (!rock && !at.drifts && (!changed || changed.has(key(hex)))) at.setAlpha(rim.has(key(hex)) ? 0.6 : 1);
     }
     for (const w of this.wall) w.setVisible(known.has(key(w.hex)));
     for (const p of this.pieces.values()) p.box.setVisible(known.has(key(p.at)));
@@ -174,6 +255,7 @@ export class Board extends Phaser.Scene {
     const keep = (v, a, b, size) => (b - a <= size ? (a + b) / 2 : Math.min(b - size / 2, Math.max(a + size / 2, v)));
     this.eye = { x: keep(x, LEFT - 60, RIGHT + 60, this.seen.width), y: keep(y, TOP - 70, BOTTOM + 20, this.seen.height) };
     this.cameras.main.centerOn(this.eye.x, this.eye.y + this.seen.shift);
+    this.keepReasons();
     this.changed?.();
   }
 
@@ -208,7 +290,7 @@ export class Board extends Phaser.Scene {
   }
 
   // The hex under the pointer. Pointing at a unit's body, up to the waist, counts as pointing at its hex
-  // (any higher would cover the middle of the hex behind). That is skipped when
+  // (any higher would cover the middle of the hex behind), and so does pointing at a chest or pouch. That is skipped when
   // `floorOnly` is set or somebody stands on the hex right under the pointer.
   hexUnder(pointer, floorOnly) {
     const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -219,7 +301,9 @@ export class Board extends Phaser.Scene {
     const body = pieces
       .filter((q) => Math.abs(p.x - q.box.x) < (q.u.boss ? 26 : 14) && p.y < q.box.y && p.y > q.box.y - 26)
       .sort((a, b) => b.box.y - a.box.y)[0];
-    return body ? { ...body.u.pos } : hex;
+    if (body) return { ...body.u.pos };
+    const prize = [...this.loot.values()].find((l) => Math.abs(p.x - l.x) < 14 && p.y < l.y && p.y > l.y - 26);
+    return prize ? { ...prize.hex } : hex;
   }
 
   // Where a hex is on the page, in CSS pixels.
@@ -248,18 +332,36 @@ export class Board extends Phaser.Scene {
   }
 
   // strikes and walks: where demons could strike, and walk to.
-  // allies: heroes pointed at, or about to be helped.
-  mark({ active, moves = [], range = [], hits = [], allies = [], strikes = [], walks = [], point }) {
+  // allies: heroes pointed at, or about to be helped. gains: demons that would be hit harder than usual.
+  mark({ active, moves = [], range = [], hits = [], gains = [], allies = [], strikes = [], walks = [], point }) {
     this.marks.clear();
     for (const g of this.raised.values()) g.clear();
     for (const h of strikes) this.outline(h, LINE.hit, 0.2, 1);
     for (const h of walks) this.outline(h, LINE.walk, 0.34, 1);
     for (const h of moves) this.outline(h, LINE.move, 0.3, 1);
-    for (const h of range) this.outline(h, LINE.range, 0.16, 1);
+    this.area(range, LOOK.range ?? LINE.range);
     for (const h of hits) this.outline(h, LINE.hit, 0.35, 1.5);
+    for (const h of gains) this.outline(h, LINE.gain, 0.5, 2);
     for (const h of allies) this.outline(h, LINE.ally, 0.4, 2.5);
     if (active) this.outline(active, LINE.active, 0, 2);
     if (point) this.outline(point, 0xffffff, 0.45, 4);
+  }
+
+  // Tints a whole area, with one strong line round the outside, so that how far an attack reaches reads on any ground.
+  area(hexes, colour) {
+    const inside = new Set(hexes.map(key));
+    for (const h of hexes) {
+      this.outline(h, colour, 0.3, 0.5);
+      const g = this.raised.get(key(h)) ?? this.marks;
+      const { x, y } = centre(h);
+      SIDES.forEach(([c, r], i) => {
+        if (inside.has(key({ c: h.c + c, r: h.r + r }))) return;
+        const [[ax, ay], [bx, by]] = [CORNERS[i], CORNERS[(i + 1) % 6]];
+        const line = [x + ax * 0.95, y + ay * 0.95, x + bx * 0.95, y + by * 0.95];
+        g.lineStyle(5, 0x140a1c, 0.55).lineBetween(...line);
+        g.lineStyle(2.5, colour, 1).lineBetween(...line);
+      });
+    }
   }
 
   // Draws a line on the ground around the hexes where a fight would start, wherever
@@ -271,7 +373,7 @@ export class Board extends Phaser.Scene {
       const { x, y } = centre(h);
       const at = CORNERS.map(([a, b]) => ({ x: x + a * 0.95, y: y + b * 0.95 }));
       g.fillStyle(LINE.alarm, 0.1).fillPoints(at, true);
-      ACROSS_SIDE.forEach(([c, r], i) => {
+      SIDES.forEach(([c, r], i) => {
         const next = { c: h.c + c, r: h.r + r };
         if (hexes.has(key(next)) || !this.known.has(key(next)) || !walkable(next)) return;
         const [p, q] = [at[i], at[(i + 1) % 6]];
@@ -286,6 +388,35 @@ export class Board extends Phaser.Scene {
     const p = point && [...this.pieces.values()].find((x) => x.box.visible && same(x.at, point));
     this.unitMark.setVisible(!!p);
     if (p) this.unitMark.setPosition(p.box.x, p.box.y + p.top - 8);
+  }
+
+  // Says over each unit about to be hit why it takes more damage than usual, or less.
+  explain(whys) {
+    const now = JSON.stringify([whys, settings.text]);
+    if (now === this.explained) return;
+    this.explained = now;
+    for (const t of this.reasons) t.destroy();
+    this.reasons = whys.flatMap(({ uid, why }) => {
+      const p = this.pieces.get(uid);
+      return p ? why.map(({ name, by, good }, i) => {
+        const t = this.add.text(p.box.x, p.box.y + p.top - 4 - (why.length - 1 - i) * 15 * settings.text, `${name} ${by}`, {
+          fontFamily: "'Jersey 15', sans-serif", fontSize: `${18 * settings.text}px`, color: good ? '#7dffa0' : '#ff7a66', stroke: '#07060d', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(4950).setResolution(4);
+        t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+        return Object.assign(t, { home: t.y, below: (why.length - 1 - i) * 15 * settings.text, lines: why.length });
+      }) : [];
+    });
+    this.keepReasons();
+  }
+
+  // Keeps those words below the bar at the top. A boss is so tall that they would be behind it otherwise.
+  keepReasons() {
+    if (!this.reasons.length) return;
+    const { zoom } = this.cameras.main;
+    const k = zoom / (window.devicePixelRatio || 1);
+    const bar = document.querySelector('#order').getBoundingClientRect().bottom + 6;
+    const top = this.eye.y + this.seen.shift - this.cameras.main.height / zoom / 2 + bar / k;
+    for (const t of this.reasons) t.y = Math.max(t.home, top + t.lines * 15 * settings.text + 5 - t.below);
   }
 
   markPath(path) {
@@ -303,6 +434,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     const { key: name, image, anchor } = picture(this, kind, kind);
     const at = this.add.image(x, y - 26, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex)).setAlpha(0);
+    at.hex = { ...hex };
     this.loot.set(id, at);
     await this.tween(at, { y, alpha: 1, duration: 260, ease: 'Bounce.easeOut' });
   }
@@ -318,7 +450,9 @@ export class Board extends Phaser.Scene {
   // Takes everyone and everything off the board, ready for a new battle.
   clear() {
     for (const p of this.pieces.values()) p.box.destroy();
-    for (const l of this.loot.values()) l.destroy();
+    for (const l of [...this.loot.values(), ...this.left]) l.destroy();
+    this.left = [];
+    this.blowing = null;
     this.pieces.clear();
     this.loot.clear();
     this.known.clear();
@@ -331,7 +465,7 @@ export class Board extends Phaser.Scene {
   }
 
   // The wall of black wind across the way to the throne.
-  raiseWall(hexes = BARRIER) {
+  raiseWall(hexes = PLACE.barrier) {
     for (const w of this.wall) w.destroy();
     this.wall = hexes.flatMap((h, n) => {
       const { x, y } = centre(h);
@@ -346,12 +480,194 @@ export class Board extends Phaser.Scene {
   }
 
   async dropWall() {
-    await this.lookAt(BARRIER[Math.floor(BARRIER.length / 2)]);
+    await this.lookAt(PLACE.barrier[Math.floor(PLACE.barrier.length / 2)]);
     this.cameras.main.shake(400, 0.004);
     this.wall.forEach((w) => this.tweens.killTweensOf(w));
     await this.tween(this.wall, { alpha: 0, y: '-=60', duration: 900, ease: 'Quad.easeIn' });
     for (const w of this.wall) w.destroy();
     this.wall = [];
+  }
+
+  // ---- the wind ----
+
+  // Where the next gust would carry one unit: a trail of dots on the ground, and a ring round the hex where it ends.
+  // Both are red when it goes over the edge or falls. go: { from, path, edge, drop, way }, or null for nothing.
+  markWind(go) {
+    const g = this.windMarks.clear();
+    if (!go || !(go.path.length || go.edge)) return;
+    const { from, path, edge, drop, harm, way } = go;
+    const colour = edge || drop || harm ? 0xff6a4c : 0xffffff;
+    const { x, y } = windOnScreen(way);
+    const points = [from, ...path].map(centre);
+    const end = points.at(-1);
+    if (edge) points.push({ x: end.x + x * 0.8, y: end.y + y * 0.8 });
+    points.slice(1).forEach((b, i) => {
+      const a = points[i];
+      for (const t of [0.33, 0.66, ...(i < points.length - 2 ? [1] : [])]) {
+        const at = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+        g.fillStyle(0x2a1408, 0.45).fillEllipse(at[0], at[1] + 1, 8, 6).fillStyle(colour, 0.95).fillEllipse(...at, 6, 4);
+      }
+    });
+    const ring = CORNERS.map(([a, b]) => ({ x: end.x + a * 0.8, y: end.y + b * 0.8 }));
+    if (!edge) g.fillStyle(colour, 0.16).fillPoints(ring, true).lineStyle(2, colour, 0.9).strokePoints(ring, true);
+  }
+
+  // Sand drifts across the view the way the wind will blow next, and races past during a gust.
+  update(time, step) {
+    if (!this.blowing || !this.grains.length || !this.seen) return;
+    const { way, force } = this.blowing;
+    const { x, y } = windOnScreen(way);
+    const long = Math.hypot(x, y);
+    const view = this.cameras.main.worldView;
+    const g = this.sand.clear();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wrap = (v) => ((v % 1) + 1) % 1;
+    for (const p of this.grains) {
+      const pace = calm ? 0 : force * p.pace * step * 0.09;
+      p.x = wrap(p.x + (x / long) * pace / view.width);
+      p.y = wrap(p.y + (y / long) * pace / view.height);
+      const [px, py] = [view.x + p.x * view.width, view.y + p.y * view.height];
+      const tail = 5 + force * 4 * p.size;
+      g.lineStyle(p.size, 0xffe9b0, Math.min(0.75, 0.22 + force * 0.05)).lineBetween(px, py, px - (x / long) * tail, py - (y / long) * tail);
+    }
+  }
+
+  async gust(way, great) {
+    this.windMarks.clear();
+    this.blowing = { way, force: great ? 16 : 10 };
+    const view = this.cameras.main.worldView;
+    const haze = this.add.rectangle(view.centerX, view.centerY, view.width * 2, view.height * 2, 0xe2b04a).setAlpha(0).setDepth(4340);
+    this.cameras.main.shake(700, great ? 0.007 : 0.003);
+    await this.tween(haze, { alpha: great ? 0.42 : 0.24, duration: 450 });
+    this.tweens.add({ targets: haze, alpha: 0, delay: 500, duration: 700, onComplete: () => haze.destroy() });
+  }
+
+  // Slides a unit along the ground, leaning with the wind. A faded copy stays a moment where it stood, to show how far it went.
+  async blow(p, path) {
+    this.lookAt(path.at(-1), true);
+    const from = this.add.sprite(p.box.x, p.box.y, p.sprite.texture.key, p.sprite.frame.name).setOrigin(p.sprite.originX, p.sprite.originY)
+      .setScale(p.sprite.scaleX, p.sprite.scaleY).setTint(0xffe9b0).setAlpha(0.6).setDepth(depthOf(p.at) + 0.5);
+    this.tweens.add({ targets: from, alpha: 0, delay: 700, duration: 700, onComplete: () => from.destroy() });
+    const lean = Math.sign(centre(path.at(-1)).x - p.box.x) * 14;
+    for (const h of path) {
+      const { x, y } = centre(h);
+      p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
+      await this.tween(p.box, { x, y, angle: lean, duration: 190 });
+      p.box.setDepth(depthOf(h) + 1);
+      p.at = { ...h };
+      this.settle(p);
+    }
+    this.float(p, `Blown ${path.length} ${path.length === 1 ? 'hex' : 'hexes'}`, '#fff4dc');
+    await this.tween(p.box, { angle: 0, duration: 120 });
+  }
+
+  // Swept over the edge, but climbs back up.
+  async cling(p, way) {
+    const { x, y } = windOnScreen(way);
+    const home = { x: p.box.x, y: p.box.y };
+    await this.tween(p.box, { x: home.x + x * 0.7, y: home.y + y * 0.7 + 14, angle: x < 0 ? -35 : 35, duration: 260, ease: 'Quad.easeOut' });
+    await this.wait(250);
+    await this.tween(p.box, { ...home, angle: 0, duration: 320 });
+  }
+
+  // Over the side of the ridge and away.
+  async blowOff(p, way) {
+    const { x, y } = windOnScreen(way);
+    p.swallowed = true;
+    p.box.setDepth(y < 0 ? depthOf(p.at) - 5 : 4000);
+    await this.tween(p.box, { x: p.box.x + x * 1.6, y: p.box.y + y * 1.6 - 30, angle: x < 0 ? -150 : 150, duration: 420, ease: 'Quad.easeOut' });
+    await this.tween(p.box, { y: '+=240', alpha: 0, angle: x < 0 ? -330 : 330, duration: 520, ease: 'Quad.easeIn' });
+  }
+
+  // The tiger falls, but only its skin stays down. The tiger itself is on another hex.
+  async shed(p, to, hp) {
+    p.bar.clear();
+    if (p.k.animated) {
+      p.sprite.removeAllListeners('animationcomplete');
+      this.pose(p, 'defeat');
+      await this.wait(700);
+    }
+    const skin = this.add.sprite(p.box.x, p.box.y, p.sprite.texture.key, p.sprite.frame.name).setOrigin(p.sprite.originX, p.sprite.originY)
+      .setScale(p.sprite.scaleX, p.sprite.scaleY).setAlpha(0.8).setTint(0xb8a890).setDepth(depthOf(p.at) + 0.5);
+    this.left.push(skin);
+    p.box.setAlpha(0);
+    await this.wait(500);
+    const { x, y } = centre(to);
+    p.box.setPosition(x, y).setDepth(depthOf(to) + 1);
+    p.at = { ...to };
+    p.hp = hp;
+    p.shield = 0;
+    this.idle(p);
+    this.drawBar(p);
+    await this.lookAt(to);
+    this.settle(p);
+    this.burst(to, 1, 0xe6983e);
+    await this.tween(p.box, { alpha: 1, duration: 200 });
+  }
+
+  // Demons leave one place for another that may be out of sight.
+  async depart(pieces, spots) {
+    await Promise.all(pieces.map(async (p, i) => {
+      await this.wait(i * 140);
+      this.turn(p, false, true);
+      if (p.k.animated) this.pose(p, 'move');
+      await this.tween(p.box, { x: '+=52', y: '-=70', alpha: 0, duration: 900 });
+      const { x, y } = centre(spots[i]);
+      p.at = { ...spots[i] };
+      p.box.setPosition(x, y).setDepth(depthOf(p.at) + 1).setAlpha(1);
+      this.turn(p, true, false);
+      this.idle(p);
+      this.settle(p);
+    }));
+  }
+
+  // Whoever is tied up on this map. It is only a picture, and takes no part.
+  hold(captive) {
+    if (!captive) return;
+    const { x, y } = centre(captive.pos);
+    const k = this.kit[captive.id];
+    const at = this.add.sprite(x, y - 2, k.key, k.animated ? 0 : undefined).setScale(k.scale).setDepth(depthOf(captive.pos) + 1);
+    const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
+    at.setOrigin(anchor[0] / w, anchor[1] / h);
+    if (k.animated) at.play(`${captive.id}-idle${k.sheets ? '-down_left' : ''}`);
+    const rope = this.add.graphics().setDepth(depthOf(captive.pos) + 2);
+    for (const d of [-22, -16, -10]) rope.lineStyle(3, 0x3a2414).lineBetween(x - 9, y + d, x + 9, y + d + 2).lineStyle(1.5, 0xd8b878).lineBetween(x - 9, y + d, x + 9, y + d + 2);
+    this.standing.push({ hex: captive.pos, at }, { hex: captive.pos, at: rope });
+  }
+
+  // The temple a guest is locked in, with bars across the door while `locked`.
+  imprison(locked) {
+    const { guest } = PLACE;
+    if (!guest?.prison) return;
+    for (const o of this.jail ?? []) o.destroy();
+    this.standing = this.standing.filter(({ at }) => !this.jail?.includes(at));
+    const hex = guest.prison;
+    const { x, y } = centre(hex);
+    const part = (id, above) => {
+      const { key: name, image, anchor } = picture(this, id, 'rock');
+      return this.add.image(x, y, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex) + above);
+    };
+    this.jail = [part('ridge_temple_inside', 0), part('ridge_temple', 0.2)];
+    if (locked) {
+      const k = this.kit[guest.id];
+      const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
+      const inside = this.add.sprite(x + DOOR.x, y + DOOR.y, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.85).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
+      if (k.animated) inside.play(`${guest.id}-idle${k.sheets ? '-down_left' : ''}`);
+      this.jail.push(inside, part('ridge_temple_bars', 0.3));
+    }
+    this.standing.push(...this.jail.map((at) => ({ hex, at })));
+  }
+
+  // The bars fall away from the door.
+  async release() {
+    const [, , inside, bars] = this.jail ?? [];
+    if (!bars) return;
+    await this.lookAt(PLACE.guest.prison);
+    this.cameras.main.shake(180, 0.004);
+    await this.tween(bars, { y: bars.y + 16, angle: 9, alpha: 0, duration: 520, ease: 'Quad.easeIn' });
+    await this.tween(inside, { x: inside.x + 6, y: inside.y + 12, alpha: 0, duration: 380 });
+    this.imprison(false);
+    this.shade();
   }
 
   // ---- units ----
@@ -410,7 +726,7 @@ export class Board extends Phaser.Scene {
     g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
     if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
     // One coloured pip for each status.
-    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a };
+    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, blind: 0xe8c060, twice: 0xffe08a, undying: 0x7ee0a8 };
     Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 
@@ -457,7 +773,7 @@ export class Board extends Phaser.Scene {
       if (p.auras.has(s)) continue;
       const e = this.statuses[s][p.u.boss ? 'boss' : 'normal'];
       const name = `status-${s}${p.u.boss ? '-boss' : ''}`;
-      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, name).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
+      const pair = ['back', 'front'].map((side) => this.add.sprite(0, 0, ...firstFrame(this, name)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).play(`${name}-${side}`));
       p.box.addAt(pair[0], 1);
       p.box.addAt(pair[1], p.box.getIndex(p.sprite) + 1);
       p.auras.set(s, pair);
@@ -599,7 +915,7 @@ export class Board extends Phaser.Scene {
     const { x, y } = centre(hex);
     const e = this.effects[id];
     if (e) {
-      const s = this.add.sprite(x, y, `effect-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
+      const s = this.add.sprite(x, y, ...firstFrame(this, `effect-${id}`)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1]).setDepth(e.under ? depthOf(hex) + 0.5 : 4500);
       s.anims.timeScale = pace;
       s.play(`effect-${id}`).once('animationcomplete', () => s.destroy());
       return;
@@ -677,7 +993,7 @@ export class Board extends Phaser.Scene {
     const a = centre(from);
     const b = centre(to);
     const e = this.bolts[id];
-    const m = e ? this.add.sprite(a.x, a.y - 30, `bolt-${id}`).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
+    const m = e ? this.add.sprite(a.x, a.y - 30, ...firstFrame(this, `bolt-${id}`)).setOrigin(e.anchor[0] / e.size[0], e.anchor[1] / e.size[1])
       .setRotation(Math.atan2(b.y + 4 - a.y, b.x - a.x)).setDepth(4500).play(`bolt-${id}`) : this.add.ellipse(a.x, a.y - 30, 12, 12, colour).setStrokeStyle(2.5, 0xffffff, 0.6).setDepth(4500);
     await this.tween(m, { x: b.x, y: b.y - 26, duration: 80 + distance(from, to) * 45 });
     m.destroy();
@@ -693,9 +1009,21 @@ export class Board extends Phaser.Scene {
     });
   }
 
+  // Pulls a unit off the ground and into whatever another one is holding. Its defeat follows.
+  async swallow(p, by) {
+    p.swallowed = true;
+    p.box.setDepth(4000);
+    await this.tween(p.box, { y: p.box.y - 30, angle: 20, duration: 260, ease: 'Sine.easeOut' });
+    await this.tween(p.box, { x: by.box.x, y: by.box.y - 40, scale: 0.05, angle: 540, duration: 620, ease: 'Quad.easeIn' });
+  }
+
   async fall(p) {
     this.pieces.delete(p.u.uid);
     p.bar.clear();
+    if (p.swallowed) {
+      p.box.destroy();
+      return;
+    }
     if (p.k.animated) {
       p.sprite.removeAllListeners('animationcomplete');
       this.pose(p, 'defeat');

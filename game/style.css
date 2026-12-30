@@ -193,6 +193,20 @@ button:disabled kbd { color: inherit; }
 #settings footer { display: flex; justify-content: space-between; margin-top: 22px; }
 #settings .main { background: var(--cassock); border-color: var(--cassock); }
 
+#dev { width: min(calc(760px * var(--text)), 96vw); max-width: none; max-height: 94vh; padding: 22px 30px; color: var(--bone); background: var(--stone); border: 1px solid var(--stone-edge); border-top: 4px solid var(--cassock); }
+#dev::backdrop { background: rgb(5 4 9 / .7); }
+#dev h1 { margin: 0 0 6px; font-size: calc(30px * var(--text)); font-weight: 600; line-height: 1.15; }
+#dev h2 { margin: 16px 0 8px; font-size: calc(19px * var(--text)); font-weight: 600; color: var(--gold); }
+#dev p { margin: 0 0 10px; color: var(--ash); font-size: calc(15px * var(--text)); }
+#dev p[role="status"] { flex: 1 0 100%; margin: 0; color: var(--gold); }
+#dev .row { display: flex; flex-wrap: wrap; gap: 6px; }
+#dev button { padding: 5px 12px; }
+#dev label { display: flex; align-items: center; gap: 10px; margin-top: 10px; cursor: pointer; }
+#dev input { width: 18px; height: 18px; accent-color: var(--gold); }
+#dev p[role="status"]:empty { display: none; }
+#dev footer { position: sticky; bottom: -22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin: 14px -30px -22px; padding: 12px 30px; background: var(--stone); border-top: 1px solid var(--stone-edge); }
+#dev .main { background: var(--cassock); border-color: var(--cassock); }
+
 #found { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); z-index: 3; width: max-content; max-width: 92vw; padding: 8px 18px; text-align: center; background: rgb(11 10 16 / .92); border: 1px solid var(--gold); pointer-events: none; }
 #found[hidden] { display: none; }
 #found strong { display: block; color: var(--gold); font-size: calc(20px * var(--text)); line-height: 1.3; }
@@ -276,3 +290,7 @@ button:disabled kbd { color: inherit; }
   .web * { animation: none !important; }
   .web .ring, .web .spark { display: none; }
 }
+
+/* What something is worth, beside a coin. */
+.price { display: flex; align-items: center; gap: 6px; font-size: calc(17px * var(--text)); line-height: 1.2; color: #ffe08a; }
+.price::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--coin) center / contain no-repeat; image-rendering: pixelated; }

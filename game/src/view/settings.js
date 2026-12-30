@@ -13,7 +13,7 @@ export const ACTIONS = {
   ability4: ['Ability 4', 'Digit4'],
   ability5: ['Ability 5', 'Digit5'],
   favour: ['Heavenly favour', 'KeyG'],
-  pack: ['Consumables', 'KeyB'],
+  pack: ['Items', 'KeyB'],
   again: ['Move again', 'KeyQ'],
   rest: ['Rest', 'KeyR'],
   fortify: ['Fortify', 'KeyF'],
@@ -65,7 +65,6 @@ export class Settings {
     this.root = $('#settings');
     this.changed = changed;
     this.sample = sample;
-    this.closed = Promise.resolve(); // the game waits for this while the page is open
     this.root.addEventListener('keydown', (e) => this.capture(e));
     this.root.addEventListener('cancel', (e) => {
       if (this.asking) e.preventDefault();
@@ -82,7 +81,6 @@ export class Settings {
     this.asking = null;
     this.render();
     this.root.showModal();
-    this.closed = new Promise((done) => this.root.addEventListener('close', done, { once: true }));
   }
 
   apply() {

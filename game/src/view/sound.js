@@ -10,6 +10,13 @@ export class Sound {
   constructor(board) {
     this.board = board;
     this.buffers = new Map();
+    // Sounds load after the game has started. Music that began as a stand-in gives way to the real track.
+    board.load.once('complete', () => {
+      const name = this.playing;
+      if (!this.standing || !this.has(`music-${name}`)) return;
+      this.playing = null;
+      this.music(name);
+    });
   }
 
   // Browsers allow sound only after a click, so this is made on first use.
@@ -62,9 +69,11 @@ export class Sound {
   music(name) {
     if (this.playing === name) return;
     this.track?.stop();
+    this.track?.destroy?.(); // or every track ever played stays in memory
     this.playing = name;
     const loop = ['explore', 'battle', 'boss'].includes(name);
-    if (this.has(`music-${name}`)) {
+    this.standing = !this.has(`music-${name}`);
+    if (!this.standing) {
       this.track = this.board.sound.add(`music-${name}`, { loop, volume: musicVolume() });
       this.track.play();
     } else {

@@ -8,6 +8,10 @@ The first battle is **Black Wind Mountain**. The boss is the **Black Wind Demon*
 
 Josh's format in `art/README.md` and `art/manifest.json` is the one the game follows. The game finds every picture through the manifest, so sizes, anchors and style can change there.
 
+The game downloads a few big sheets from `art/packed/` in place of hundreds of small pictures, and a smaller WebP copy of each portrait and backdrop. **You don't need to make those.** When a changed picture reaches `main`, GitHub packs it and commits the result a minute or two later (`.github/workflows/pack.yml`). Pull before you carry on.
+
+To see a changed character, effect, tile, prop, portrait or backdrop on your own computer before that, run `python art/source/pack.py`. Until then it keeps its old look there, and `npm test` says so. If `art/packed/` clashes in a merge, take either side: GitHub packs it again.
+
 ### Characters
 
 Add each one under `units` in the manifest, with these names. The game uses the four pictures under `views` (`down_left`, `down_right`, `up_left`, `up_right`), and turns each character the way they walk or strike.
@@ -24,6 +28,11 @@ Add each one under `units` in the manifest, with these names. The game uses the 
 | `snake_demon` | Minion, spits venom | Done |
 | `grey_wolf_taoist` | Lieutenant, a wolf in Taoist robes who brews elixirs | Done |
 | `white_snake_scholar` | Lieutenant, a pale scholar in white with a fan | Done |
+| `weasel_scout` | Minion on Yellow Wind Ridge, light and quick with a spear | Done |
+| `tiger_soldier` | Minion on Yellow Wind Ridge, heavily armoured | Done |
+| `tiger_vanguard` | Lieutenant on Yellow Wind Ridge, who sheds his skin | Done |
+| `yellow_wind_demon` | Boss of Yellow Wind Ridge | Done |
+| `lingji` | Healer the game controls, a headless monk locked in the temple | Done |
 
 With standing pictures only, the game animates a character by moving, tilting and flashing it.
 
@@ -70,7 +79,7 @@ Every ability has one now, and so do the five heavenly favours (`thunder`, `merc
 
 Each item's picture is `art/items/<id>.png`, 48 by 48 like the others. All of them are done. They are described in `game/src/rules/gear.js`.
 
-Potions and scrolls go in `art/finds/<id>.png`. All of them are done. `iron` and `merit` aren't used any more. Potions and scrolls are described in `game/src/rules/data.js`. The five cursed scrolls are black, with an eye in place of the blade.
+Potions, scrolls and one-use treasures go in `art/finds/<id>.png`. All of them are done. `iron` and `merit` aren't used any more. Potions and scrolls are described in `game/src/rules/data.js`. The treasures are the six marked `wonder` there. The five cursed scrolls are black, with an eye in place of the blade.
 
 ### Statuses
 
@@ -98,6 +107,8 @@ The camera looks down from higher than in `art/previews/cave_scene.png`, and the
 
 - Needed, under `tiles`: `cave_lava`, a pool of molten rock. Optional, under `props`: `cave_lava_glow`, sparks that drift above it. The game draws stand-ins.
 - Needed, under `tiles`: `cave_bridge`, a short plank bridge over the stream. The game draws a stand-in.
+
+The ridge has its own `ridge_` tiles and props, drawn by `art/source/ridge.py`, including its traps (quicksand, cactus and scorpion nest) and Lingji's temple. `python3 art/source/export.py new` writes only the pictures that don't exist yet.
 
 ### Backdrops (optional)
 
@@ -187,11 +198,34 @@ You should be able to tell who is speaking with the names covered up.
 
 The player can beat the two seal keepers in either order, so neither one's scenes should mention that the other is dead.
 
+### The second battle: `story/yellow-wind-ridge.json`
+
+Yellow Wind Ridge works the same way, with its sample in `game/src/story/yellow-wind-ridge.sample.json`. Open it with `?battle=yellow-wind-ridge`. Tripitaka is a captive there and doesn't fight. The player may skip Lingji's temple, so scenes after it shouldn't take Lingji for granted.
+
+| Moment | When it is | Sample scenes |
+| --- | --- | --- |
+| `opening` | Before the first game, once | `warning`, `ambush`, `taken` |
+| `start` | On stepping onto the ridge | `ridge` |
+| `camp:scouts` | When the `scouts` camp notices the party | `scouts` |
+| `camp:temple` | When the `temple` camp notices the party | `temple` |
+| `camp:tiger` | When the `tiger` camp notices the party | `tiger` |
+| `camp:cave` | When the `cave` camp notices the party | `boss` |
+| `shed` | When the Tiger Vanguard leaves an empty skin behind | `skin` |
+| `beaten:tiger` | When the `tiger` camp is beaten | `tiger_beaten` |
+| `eyes` | When the temple ointment cures Monkey King's eyes | `eyes` |
+| `guest` | When Lingji joins | `lingji` |
+| `muster` | When the horn sounds and the cliff guards march to the cave | `horn` |
+| `enrage` | When the boss falls to half health | `enrage` |
+| `victory` | After winning | `victory`, `epilogue` |
+| `defeat` | After losing | `defeat` |
+
 ## Sound
+
+The game only asks for the sounds in `sound/list.json`. **You don't need to edit it.** GitHub brings it up to date when a sound reaches `main`. To hear a new sound on your own computer before that, run `npm run sounds`. Voices don't need it.
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
-- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once.
+- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once. Each town and act also has its own, named after the place: `gao_village`, `yellow_wind_explore`, `yellow_wind_battle` and `yellow_wind_boss`, all looping. `town`, `town-black_wind_demon` and `town-yellow_wind_demon` are for the town, the last two after beating that boss.
 - **Ability sounds**, `sound/sfx/abilities/<ability id>.mp3`. Each one plays in place of the shared effect below. Potions borrow the sound of the ability whose art they use.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 

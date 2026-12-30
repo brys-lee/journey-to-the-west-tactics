@@ -8,7 +8,7 @@ const root = normalize(join(fileURLToPath(import.meta.url), '../../..'));
 const port = Number(process.env.PORT ?? 8080);
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg',
 };
 
 createServer(async (req, res) => {

@@ -22,7 +22,9 @@ You need [Node.js](https://nodejs.org) 22 or newer. There is nothing else to ins
 
 Add `?seed=3` to the address to get the same critical hits every time, which helps when checking a change.
 
-`npm test` checks the battle rules. `npm run balance` plays 300 battles by computer and prints how often the heroes win.
+Add `?dev` to the address for developer mode: jump to any act, demon camp or scene, win or lose at once, and change the party. It works on the public game too, and has its own saved game, so your real one is safe.
+
+`npm test` checks the battle rules, and that the packed pictures in `art/packed/` and the list of sounds in `sound/list.json` are up to date. `npm run balance` plays 300 battles by computer and prints how often the heroes win.
 
 ## Where the code is
 
@@ -32,7 +34,9 @@ Add `?seed=3` to the address to get the same critical hits every time, which hel
 | `game/src/rules/battle.js` | The rules: turns, movement, damage, exploring, the dark |
 | `game/src/rules/skills.js` | Every hero's skill web |
 | `game/src/rules/gear.js` | Every item, its slot, and its class bonus |
+| `game/src/rules/prices.js` | What everything costs and sells for |
 | `game/src/rules/ai.js` | How demons choose what to do |
+| `game/src/rules/jump.js` | Developer mode's jumps to a camp |
 | `game/src/story/` | Sample dialogue, until `story/` has its own |
 | `game/src/view/` | Everything you see and hear |
 | `game/src/main.js` | Joins the rules to the screen |

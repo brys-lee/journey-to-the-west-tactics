@@ -1,10 +1,10 @@
 // The party page: a hero's equipment, what the party carries, and the hero's skill tree, each on a tab of its own.
 // Stats stand beside both the equipment and the skill tree, because both change them. Styles are in game/party.css.
-import { ABILITIES, ABILITY_SLOTS, FAVOUR, HEROES, POTIONS, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
+import { ABILITIES, ABILITY_SLOTS, FAVOUR, CONSUMABLES, SCROLLS, SCROLL_CHANCE, toNextLevel } from '../rules/data.js';
 import { drawFace } from './assets.js';
 import { SKILLS } from '../rules/skills.js';
 import { ITEMS } from '../rules/gear.js';
-import { drawBag, drawPick, drawSlots, firstSlot, picture, slotFor } from './gear.js';
+import { drawBag, drawPick, drawSlots, firstSlot, picture, priceTag, slotFor } from './gear.js';
 import { tabRow } from './tabs.js';
 import { themeOf } from './themes.js';
 import { drawWeb, emblem, explain, kindOf, colourOf } from './web.js';
@@ -40,7 +40,7 @@ export class Party {
   show(battle, { uid, editable, news, found }) {
     if (this.isOpen) return Promise.resolve();
     Object.assign(this, { battle, editable, news, found });
-    this.heroes = HEROES.map((id) => battle.units.find((u) => u.id === id));
+    this.heroes = battle.party;
     this.hero = this.heroes.find((u) => u.uid === uid) ?? this.hero ?? this.heroes[0];
     if (!this.heroes.includes(this.hero)) [this.hero] = this.heroes;
     battle.keepSkills();
@@ -72,7 +72,7 @@ export class Party {
       const face = el('canvas', { width: 128, height: 128 });
       drawFace(this.board, face, h.art, true);
       const b = el('button', { type: 'button', onclick: () => { this.hero = h; this.unlocked = null; this.render(); } },
-        face, el('span', {}, el('b', { textContent: h.name }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
+        face, el('span', {}, el('b', { textContent: h.name }), el('small', { className: 'class', textContent: h.role }), el('small', { textContent: h.hp > 0 ? `${h.hp} / ${h.maxHp}` : 'Fallen' }), h.merit ? el('small', { className: 'merit', textContent: `${h.merit} merit` }) : null));
       b.dataset.key = `hero-${h.id}`;
       b.dataset.theme = themeOf(h);
       b.setAttribute('aria-pressed', h === u);
@@ -104,9 +104,10 @@ export class Party {
       this.tab = id;
       this.render();
     };
-    // What is waiting on each tab.
+    // What is waiting on each tab. Something just found stops counting once it has been put on.
+    const fresh = (this.found ?? []).filter((id) => !this.battle.tried.includes(id)).length;
     return tabRow('party', TABS, this.tab, go, {
-      ...(this.found?.length && { equipment: [this.found.length, 'just found'] }),
+      ...(fresh && { equipment: [fresh, 'just found'] }),
       ...(u.merit && { skills: [u.merit, 'merit to spend'] }),
     });
   }
@@ -240,11 +241,11 @@ export class Party {
     const row = (id, name, text, label, reason, use, curse) => {
       const b = el('button', { type: 'button', disabled: !this.editable || !!reason, title: reason ?? '', textContent: label, onclick: use });
       b.dataset.key = `use-${id}`;
-      return el('li', {}, picture(id), el('span', {}, el('b', { textContent: `${name} x${battle.pack[id]}` }), el('small', { textContent: text }), curse ? el('small', { className: 'curse', textContent: `${u.curses.includes(id) ? 'This weapon already has the curse' : 'Curse if it works'}: ${curse.words}.` }) : null), b);
+      return el('li', { className: ABILITIES[id]?.wonder ? 'wonder' : '' }, picture(id), el('span', {}, el('b', { textContent: ABILITIES[id]?.wonder ? name : `${name} x${battle.pack[id]}` }), el('small', { textContent: text }), curse ? el('small', { className: 'curse', textContent: `${u.curses.includes(id) ? 'This weapon already has the curse' : 'Curse if it works'}: ${curse.words}.` }) : null, priceTag(id)), b);
     };
-    const potions = POTIONS.filter((id) => battle.pack[id] > 0).map((id) => {
+    const potions = CONSUMABLES.filter((id) => battle.pack[id] > 0).map((id) => {
       const a = ABILITIES[id];
-      const heals = a.heal || a.share;
+      const heals = !a.wonder && (a.heal || a.share);
       return row(id, a.name, a.desc, heals ? 'Drink' : 'In a fight', battle.cantDrink(u, id), () => this.change(() => {
         this.said = `${u.name} recovers ${battle.drink(u, id).amount} health.`;
       }));
@@ -262,7 +263,7 @@ export class Party {
       el('p', { className: 'quiet', textContent: 'Shared by all five. In a fight, using a consumable takes the place of an attack. Scrolls are for outside fights.' }),
       said ? el('p', { className: 'said', role: 'status', textContent: said }) : null,
       el('ul', { className: 'pack' }, ...potions, ...scrolls),
-      potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests and pouches hold more.' }),
+      potions.length + scrolls.length ? null : el('p', { textContent: 'Nothing left. Chests, pouches and demon camps hold more.' }),
     ].filter(Boolean);
   }
 

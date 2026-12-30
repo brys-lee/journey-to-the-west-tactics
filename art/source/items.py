@@ -1698,6 +1698,84 @@ def bone_scroll(s):
     cursed(s, GO, 5, PALE)
 
 
+# ---- one-use treasures ------------------------------------------------------------------------------
+@find
+def golden_elixir(s):
+    for a in range(0, 360, 45):
+        c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+        s.stroke([(24 + 15 * c, 18 + 15 * d), (24 + 18 * c, 18 + 18 * d)], GOLD_GLOW, 1, glow=True)
+    s.ell(24, 18, 11, 11, GO, bias=1)  # the pill, over a red lacquer dish
+    s.hoop(24, 18, 7, 7, 1, RD, 200, 380, bias=1)
+    s.px([(19, 12), (20, 12), (19, 13), (18, 14)], GOLD_GLOW, 2, glow=True)
+    s.blob([(8, 32), (40, 32), (34, 40), (14, 40)], RD, 6, smooth=False, bias=1)
+    s.ell(24, 32, 16, 3.4, RD, bias=2, round=3)
+    s.bar(17, 42, 31, 42, 2, GO, bias=1)
+
+
+@find
+def jade_seal(s):
+    s.box(9, 27, 39, 41, JADE, 5, bias=1)
+    s.box(9, 38, 39, 44, RD, 2, bias=1)
+    s.stroke([(13, 33), (18, 33), (18, 36)], JADE, 5)
+    s.stroke([(35, 33), (30, 33), (30, 36)], JADE, 5)
+    s.limb([(12, 25, 2.4), (14, 17, 3.6), (22, 14, 4.2), (31, 17, 4), (36, 24, 2.4)], JADE, bias=1)  # a dragon lying on top
+    s.ell(14, 14, 5.2, 4.4, JADE, bias=2)
+    s.limb([(16, 10, 1.2), (21, 5, .8)], GO, bias=1)
+    s.limb([(12, 10, 1.2), (10, 4, .8)], GO, bias=1)
+    s.px([(12, 13), (13, 13)], INK, 0)
+    s.limb([(36, 24, 1.6), (41, 18, 1.2), (38, 12, .6)], GO, bias=1)
+
+
+@find
+def ginseng_fruit(s):
+    s.limb([(24, 11, 1.2), (24, 3, 1)], WOOD, bias=1)
+    s.limb([(24, 9, .6), (33, 5, 2.8), (42, 9, .5)], LEAF, bias=1)
+    s.limb([(24, 9, .6), (15, 5, 2.8), (6, 9, .5)], LEAF)
+    for d in (-1, 1):
+        s.limb([(24 + 5 * d, 40, 3.6), (24 + 11 * d, 41, 3)], PEACH, bias=1)
+        s.limb([(24 + 7 * d, 27, 2.6), (24 + 12 * d, 32, 2.4), (24 + 6 * d, 34, 2)], PEACH, bias=1)
+    s.ell(24, 33, 9, 9, PEACH, bias=1)
+    s.ell(24, 19, 9, 8.5, PEACH, bias=1)  # it looks like a baby
+    s.stroke([(19, 20), (21, 20)], PEACH, 0)
+    s.stroke([(27, 20), (29, 20)], PEACH, 0)
+    s.stroke([(23, 24), (25, 24)], BLOOD, 2)
+
+
+@find
+def purple_gourd(s):
+    s.bar(24, 3, 24, 8, 2.2, GO, bias=1)
+    s.ell(24, 15, 7.5, 7, PLUM, bias=1)
+    s.ell(24, 33, 12.5, 11.5, PLUM, bias=1)
+    s.limb([(16, 22, 1.4), (24, 24, 1.8), (32, 22, 1.4)], GO, bias=1)
+    s.limb([(31, 23, 1), (38, 28, 1.4), (36, 35, .7)], GO, bias=1)
+    s.hoop(24, 33, 6.5, 6.5, 1, GO, bias=1)
+    s.ell(24, 33, 2.4, 2.4, GO, bias=2)
+
+
+@find
+def purple_bells(s):
+    s.bar(8, 7, 40, 7, 1.8, GO, bias=1)
+    for x, y, light in ((12, 22, EM), (36, 22, PALE), (24, 30, STRAW)):  # fire, smoke and sand
+        s.bar(x, 8, x, y - 9, .9, RD, bias=1)
+        s.blob([(x - 3, y - 8), (x + 3, y - 8), (x + 6, y), (x + 8, y + 7), (x - 8, y + 7), (x - 6, y)], PLUM, 5, bias=1)
+        s.bar(x - 7, y + 7, x + 7, y + 7, 1.5, GO, bias=1)
+        s.ell(x, y + 11, 2.2, 2.2, light, bias=1)
+
+
+@find
+def sleep_insects(s):
+    s.box(10, 24, 38, 43, WOOD, 4, bias=1)  # a little cage of bamboo
+    for x in (15, 20, 28, 33):
+        s.bar(x, 26, x, 41, 1, STRAW, bias=1)
+    s.bar(9, 25, 39, 25, 1.8, STRAW, bias=1)
+    s.bar(9, 43, 39, 43, 1.8, STRAW, bias=1)
+    for x, y in ((14, 14), (31, 10), (24, 33)):
+        s.ell(x - 3.5, y - 2, 3.6, 2, SKY, rot=30, bias=2)
+        s.ell(x + 3.5, y - 2, 3.6, 2, SKY, rot=-30, bias=2)
+        s.ell(x, y + 1, 2.2, 3.6, NIGHT, bias=1)
+        s.px([(x - 1, y - 1), (x + 1, y - 1)], GOLD_GLOW, 1, glow=True)
+
+
 def draw(name):
     s = Item()
     (ITEMS.get(name) or FINDS[name])(s)

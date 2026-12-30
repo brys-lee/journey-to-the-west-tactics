@@ -1,6 +1,6 @@
 // Picks a turn for a unit: { move?: hex, ability?: id, hex?: hex }.
 // It scores every place the unit could stand and everything it could do from there.
-import { POTIONS, SCROLLS } from './data.js';
+import { CONSUMABLES, SCROLLS, WIND } from './data.js';
 import { SKILLS } from './skills.js';
 import { ITEMS, SLOTS, partsFor } from './gear.js';
 import { key, same, neighbours, distance } from './hex.js';
@@ -18,11 +18,12 @@ const MINDS = {
 };
 const plain = () => 1;
 
-const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4 };
+const STATUS_VALUE = { bind: 8, slow: 8, poison: 9, taunt: 7, frenzy: 9, guard: 4, sleep: 12, twice: 45, undying: 8, blind: 6 };
 
 function worth(battle, u, id, hex, from) {
   const a = battle.ability(u, id);
   if (a.summon) return 14;
+  if (a.gust) return battle.wind?.great ? 0 : 30;
   const mind = MINDS[u.mind] ?? plain;
   let total = a.revive ? 60 * battle.units.filter((x) => x.side === u.side && !x.summoned && x.hp <= 0).length : 0;
   for (const hit of battle.preview(u, id, hex, from)) {
@@ -38,7 +39,48 @@ function worth(battle, u, id, hex, from) {
   return a.potion ? total * 0.7 : total;
 }
 
+// Nothing changes while it thinks, so the battle remembers what each unit's abilities come to.
 export function chooseTurn(battle) {
+  return battle.remembering(() => (battle.active.guest ? help(battle) : think(battle)));
+}
+
+// How bad it would be to stand on this hex when the wind next blows. Only counts if the gust comes before the unit can move again.
+function exposure(battle, u, from) {
+  if (!battle.wind || battle.wind.at > battle.now + 1000 / battle.stat(u, 'spd')) return 0;
+  const go = battle.blown(u, from);
+  if (!go) return 0;
+  return (go.edge ? (u.side === 'demon' && u.role === 'Minion' ? 40 : WIND.fall) : go.drop * WIND.drop) + (battle.wind.great && u.side === 'hero' ? WIND.sting : 0);
+}
+
+// Lingji's turn, always in this order: heal whoever is worst hurt, stop a great gust, shield whoever is
+// closest to the demons, attack. Otherwise stay near the party.
+function help(battle) {
+  const u = battle.active;
+  const heroes = battle.alive('hero').filter((x) => !x.summoned);
+  const demons = battle.alive('demon');
+  if (!demons.length) return {};
+  const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex).filter((h) => !battle.burn(h))];
+  const near = (h) => Math.min(...demons.map((d) => distance(d.pos, h)));
+  // Out of the demons' reach where possible, and not far from friends.
+  const comfort = (h) => Math.min(near(h), 4) * 2 - distance(h, u.pos) * 0.1 - exposure(battle, u, h)
+    - Math.min(...heroes.filter((x) => x !== u).map((x) => distance(x.pos, h)), 9);
+  const from = (id, target) => places.filter((h) => !battle.blocked(u, id, target === u ? h : target.pos, h)).sort((a, b) => comfort(b) - comfort(a))[0];
+  const plan = (id, target) => {
+    const at = from(id, target);
+    return at && { ability: id, hex: target === u ? at : target.pos, ...(at === u.pos ? {} : { move: at }) };
+  };
+  const first = (id, targets) => targets.reduce((found, t) => found ?? plan(id, t), undefined);
+  const hurt = heroes.filter((x) => x.hp < x.maxHp / 2).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+  const front = heroes.filter((x) => !x.shield).sort((a, b) => near(a.pos) - near(b.pos)).filter((x) => near(x.pos) <= 3);
+  const weak = [...demons].sort((a, b) => a.hp - b.hp);
+  const act = first('dew', hurt) ?? (battle.wind?.great ? plan('stillpearl', u) : undefined) ?? first('sumeru', front) ?? first('dragonstaff', weak);
+  if (act) return act;
+  const steps = battle.stepsTo(heroes.filter((x) => x !== u).map((x) => x.pos));
+  const best = places.reduce((a, b) => ((steps.get(key(b)) ?? 99) < (steps.get(key(a)) ?? 99) ? b : a));
+  return best === u.pos ? {} : { move: best };
+}
+
+function think(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
@@ -53,8 +95,8 @@ export function chooseTurn(battle) {
   for (const from of places) {
     // Ranged units like to keep their distance; everyone prefers not to walk for nothing.
     const { turn = 0 } = u.side === 'hero' ? battle.ground(from) : {};
-    const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from);
-    for (const id of [...u.abilities, ...[u.blessing, ...POTIONS].filter((x) => x && battle.ready(u, x))]) {
+    const footing = (turn < 0 ? turn : Math.min(turn, u.maxHp - u.hp)) + (ranged ? Math.min(near(from), 4) * 1.5 : 0) - distance(from, u.pos) * 0.1 - battle.burn(from) - exposure(battle, u, from);
+    for (const id of [...u.abilities, ...[u.blessing, ...CONSUMABLES].filter((x) => x && battle.ready(u, x))]) {
       const a = battle.ability(u, id);
       if (a.leap) continue;
       const spots = a.target === 'self' ? [from]
@@ -86,14 +128,14 @@ export function chooseTurn(battle) {
 
   const steps = battle.stepsTo((taunter ? [taunter] : enemies).map((e) => e.pos));
   const far = (h) => steps.get(key(h)) ?? Infinity;
-  const closest = places.reduce((a, b) => (far(b) < far(a) ? b : a));
+  const closest = places.reduce((a, b) => (far(b) + exposure(battle, u, b) / 10 < far(a) + exposure(battle, u, a) / 10 ? b : a));
   return closest === u.pos ? {} : { move: closest };
 }
 
 // Where a computer-played party would walk next: the nearest camp it can reach.
-export function chooseWay(battle) {
+export function chooseWay(battle, skip = []) {
   const steps = battle.stepsTo([battle.active.pos]);
-  const spots = battle.camps.filter((c) => c.state === 'hidden').flatMap((c) => c.units.map(([, pos]) => pos)).filter((h) => steps.has(key(h)));
+  const spots = battle.camps.filter((c) => c.state === 'hidden' && !skip.includes(c.id)).flatMap((c) => c.units.map(([, pos]) => pos)).filter((h) => steps.has(key(h)));
   return spots.reduce((a, b) => (steps.get(key(b)) < steps.get(key(a)) ? b : a));
 }
 

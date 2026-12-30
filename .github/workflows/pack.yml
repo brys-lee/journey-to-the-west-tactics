@@ -1,0 +1,56 @@
+# When pictures or sounds are added or changed, brings what the game downloads up to date: the packed pictures in
+# art/packed/ and the list in sound/list.json. Nobody has to run anything. See docs/ASSETS.md.
+name: Pack pictures and list sounds
+
+on:
+  push:
+    branches: [main]
+    paths: ['art/**', 'sound/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+# One at a time, so that two runs don't both commit.
+concurrency: pack
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Pack what has changed, and commit it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for try in 1 2 3; do
+            # The newest files, in case somebody pushed in the meantime.
+            git fetch --quiet origin "$GITHUB_REF_NAME"
+            git reset --quiet --hard FETCH_HEAD
+            node game/tools/sounds.mjs
+            if ! node --test game/tests/packed.test.mjs; then
+              pip install --quiet pillow==13.0.0 numpy==2.5.3
+              python art/source/pack.py
+              node --test game/tests/packed.test.mjs
+            fi
+            git add --all art/packed art/packed.json sound/list.json
+            if git diff --cached --quiet; then
+              echo 'Everything is up to date.'
+              exit 0
+            fi
+            git commit --quiet --message 'Pack the changed pictures and list the sounds'
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              # A commit made here doesn't update the public game by itself.
+              if [ "$GITHUB_REF_NAME" = main ]; then gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
+              exit 0
+            fi
+          done
+          echo 'Somebody kept pushing. The next change to a picture or sound tries again.'
+          exit 1

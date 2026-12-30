@@ -1,5 +1,8 @@
 // Paints the ground: hex columns of rock at different heights, topped with the floor art.
-import { MAP, HEIGHTS } from '../rules/data.js';
+import { neighbours } from '../rules/hex.js';
+import { LOOK, PLACE } from './place.js';
+
+const { map: MAP, heights: HEIGHTS } = PLACE;
 
 // Distances are in art pixels. A hex top is 64 wide and 40 tall on screen.
 export const ACROSS = 48;
@@ -9,8 +12,16 @@ export const SKIRT = 46; // rock shown under the lowest level, fading into the d
 
 export const CORNERS = [[-16, -20], [16, -20], [32, 0], [16, 20], [-16, 20], [-32, 0]];
 
+// The neighbour across each side of a hex, in the order of its corners.
+export const SIDES = [[-1, -1], [0, -1], [1, 0], [1, 1], [0, 1], [-1, 0]];
+
 export const heightOf = ({ c, r }) => Number(HEIGHTS[r][c]);
 export const centre = (h) => ({ x: ACROSS * (h.c - h.r), y: DOWN * (h.c + h.r) - LEVEL * heightOf(h) });
+// Where one of the six directions points on the screen, in art pixels for each hex.
+export const windOnScreen = (way) => {
+  const { c, r } = neighbours({ c: 0, r: 0 })[way];
+  return { x: ACROSS * (c - r), y: DOWN * (c + r) };
+};
 export const rows = (h) => h.c + h.r; // rows nearer the camera are drawn later
 
 // Every hex, back to front.
@@ -49,40 +60,51 @@ export function trace(g, h, x, y) {
   g.closePath();
 }
 
+// Where the rock of one hex is put together. Made on first use, because the tests have no page to draw on.
+let rock;
+
 // Paints one hex column on a canvas, with the centre of its top at (x, y).
 export function paint(g, h, art, x, y) {
   const wet = MAP[h.r][h.c] === '~';
   const wall = MAP[h.r][h.c] === '#';
   // A chasm is the dark, with the rock of the hexes behind falling away into it.
   if (gone(h)) return;
-  {
-    const drops = faces(h);
-    for (let dx = -32; dx < 32; dx++) {
-      const depth = drops[dx < -16 ? 0 : dx < 16 ? 1 : 2];
-      // Light from the upper left: the left face is brightest and the right face darkest.
-      const face = dx < -16 ? [52, 48, 72] : dx < 16 ? [40, 37, 57] : [27, 25, 40];
-      const top = Math.round(y + edge(dx + 0.5));
-      if (wet) {
-        // Where the stream drops a level or more, it falls.
-        const streak = (dx * 11 + h.c * 7) % 13;
-        for (let d = 5; d < depth; d++) {
-          const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
-          const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
-          g.fillStyle = `rgb(${(foam ? [255, 196, 84] : [196, 66 + (streak & 3) * 12, 22]).map((v) => Math.round(Math.max(5, v * fade))).join()})`;
-          g.fillRect(x + dx, top + d, 1, 1);
-        }
-        continue;
-      }
-      for (let d = 0; d < depth; d++) {
-        const seam = d % LEVEL === 0 ? -12 : 0;
-        const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
-        const chip = grain >= 0 && grain < 2 ? -9 : (dx * 3 + d * 5 + h.c) % 31 === 0 ? 7 : 0;
+  rock ??= Object.assign(document.createElement('canvas'), { width: 64 }).getContext('2d', { willReadFrequently: true });
+  const drops = faces(h);
+  const tall = DOWN + Math.max(1, ...drops);
+  const pixels = rock.createImageData(64, tall);
+  const dot = (dx, dy, colour) => {
+    const i = (dy * 64 + dx + 32) * 4;
+    colour.forEach((v, n) => { pixels.data[i + n] = v; });
+    pixels.data[i + 3] = 255;
+  };
+  for (let dx = -32; dx < 32; dx++) {
+    const depth = drops[dx < -16 ? 0 : dx < 16 ? 1 : 2];
+    // Light from the upper left: the left face is brightest and the right face darkest.
+    const face = LOOK.face[dx < -16 ? 0 : dx < 16 ? 1 : 2];
+    const top = Math.round(edge(dx + 0.5));
+    if (wet) {
+      // Where the stream drops a level or more, it falls.
+      const streak = (dx * 11 + h.c * 7) % 13;
+      for (let d = 5; d < depth; d++) {
         const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
-        g.fillStyle = `rgb(${face.map((v) => Math.round(Math.max(5, (v + seam + chip) * fade))).join()})`;
-        g.fillRect(x + dx, top + d, 1, 1);
+        const foam = (d + Math.abs(streak) * 3) % 11 < 4 && streak % 3 === 0;
+        dot(dx, top + d, (foam ? [255, 196, 84] : [196, 66 + (streak & 3) * 12, 22]).map((v) => Math.round(Math.max(5, v * fade))));
       }
+      continue;
+    }
+    for (let d = 0; d < depth; d++) {
+      const seam = d % LEVEL === 0 ? -12 : 0;
+      const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
+      const chip = grain >= 0 && grain < 2 ? -9 : (dx * 3 + d * 5 + h.c) % 31 === 0 ? 7 : 0;
+      const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
+      dot(dx, top + d, face.map((v, n) => Math.round(Math.max(5, (v + seam + chip) * fade + LOOK.deep[n] * (1 - fade)))));
     }
   }
+  // Drawn in one go, because setting the pixels one at a time held up the start of the game.
+  rock.canvas.height = tall;
+  rock.putImageData(pixels, 0, 0);
+  g.drawImage(rock.canvas, x - 32, y);
   // The floor art is 64 x 32 on top, so it is stretched to 40 tall, one row of pixels at a time.
   const [ax, ay] = art.anchor;
   const sunk = wet ? 5 : 0;
@@ -99,17 +121,36 @@ export function paint(g, h, art, x, y) {
   const lift = heightOf(h) - 3.5;
   outline(CORNERS);
   if (!wet) {
-    g.fillStyle = lift < 0 ? `rgba(4, 5, 14, ${-lift * 0.11})` : `rgba(176, 166, 214, ${lift * 0.045})`;
+    const [red, green, blue, much] = lift < 0 ? LOOK.low : LOOK.high;
+    g.fillStyle = `rgba(${red}, ${green}, ${blue}, ${Math.abs(lift) * much})`;
     g.fill();
   }
   if (wall) {
     g.fillStyle = 'rgba(7, 6, 13, 0.4)';
     g.fill();
   }
+  if (!wet && !wall) {
+    // The higher a hex, the lighter its top, with a soft bright edge wherever the ground drops away.
+    const height = heightOf(h);
+    outline(CORNERS);
+    const [red, green, blue, much] = LOOK.top;
+    g.fillStyle = `rgba(${red}, ${green}, ${blue}, ${Math.min(0.4, Math.max(0, height - 1) * much)})`;
+    g.fill();
+    SIDES.forEach(([c, r], i) => {
+      const next = { c: h.c + c, r: h.r + r };
+      if (gone(next) || heightOf(next) >= height) return;
+      for (let s = 0; s < 7; s++) {
+        const k = 0.98 - s * 0.035;
+        outline([CORNERS[i], CORNERS[(i + 1) % 6]].map(([dx, dy]) => [dx * k, dy * k]));
+        g.strokeStyle = `rgba(${LOOK.edge}, ${0.34 * (1 - s / 7)})`;
+        g.stroke();
+      }
+    });
+  }
   if (!wet) {
     // A lit rim along the back edges, so that hexes and height steps read clearly.
     outline([CORNERS[5], CORNERS[0], CORNERS[1], CORNERS[2]]);
-    g.strokeStyle = 'rgba(150, 140, 190, 0.33)';
+    g.strokeStyle = LOOK.rim;
     g.stroke();
   }
 }

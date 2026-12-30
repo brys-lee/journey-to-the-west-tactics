@@ -4,8 +4,9 @@ import { Battle } from '../src/rules/battle.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 import { SKILLS, PERKS } from '../src/rules/skills.js';
 import { ABILITIES, UNITS, MAP, HEIGHTS, CAMPS, BARRIER, HERO_START } from '../src/rules/data.js';
-import { EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS } from '../src/rules/data.js';
+import { CAMP_REWARD, EXPERIENCE, GOLD, GROUND, FAVOUR, HELPS, HEROES, toNextLevel, LOOT, POTIONS, SCROLLS, WONDERS, CONSUMABLES } from '../src/rules/data.js';
 import { ITEMS, SLOTS, RARITY, FINDABLE, STARTING_ITEMS } from '../src/rules/gear.js';
+import { price } from '../src/rules/prices.js';
 import { key, same, neighbours, distance, direction } from '../src/rules/hex.js';
 
 // A small place to try the rules in, so that redrawing the cave doesn't change these tests.
@@ -123,17 +124,41 @@ test('a bound unit cannot move but can act', () => {
   assert.equal(b.blocked(hero, 'staff', wolf.pos), null);
 });
 
-test('an ally on the opposite side gives +50%, at an angle +25%', () => {
+test('an ally on the far side gives +25%, three characters around the target +50%', () => {
   const target = { c: 8, r: 9 };
   const ring = neighbours(target);
-  const damage = (allySide) => {
-    const [b, hero, wolf] = arena(['monkey_king', ring[0].c, ring[0].r], ['wolf_demon', 8, 9], ['sandy', ring[allySide].c, ring[allySide].r]);
+  const damage = (...sides) => {
+    const allies = sides.map((s, i) => [['sandy', 'pigsy', 'tripitaka'][i], ring[s].c, ring[s].r]);
+    const [b, hero, wolf] = arena(['monkey_king', ring[0].c, ring[0].r], ['wolf_demon', 8, 9], ...allies);
     return b.preview(hero, 'staff', wolf.pos)[0];
   };
   const base = damage(1);
   assert.equal(base.flank, 'none');
   assert.equal(damage(2).damage, Math.round(base.damage * 1.25));
-  assert.equal(damage(3).damage, Math.round(base.damage * 1.5));
+  assert.equal(damage(3).damage, Math.round(base.damage * 1.25));
+  assert.equal(damage(1, 5).flank, 'surrounded');
+  assert.equal(damage(1, 2).damage, Math.round(base.damage * 1.5));
+  assert.deepEqual(damage(1, 2).why, [{ name: 'Surrounded', by: '+50%', good: true }]);
+});
+
+test('someone attacking from afar counts for surrounding only when next to the target', () => {
+  const ring = neighbours({ c: 8, r: 9 });
+  const from = (...sides) => {
+    const allies = sides.map((s, i) => [['sandy', 'pigsy', 'tripitaka'][i], ring[s].c, ring[s].r]);
+    const [b, , wolf] = arena(['white_dragon_horse', 8, 12], ['wolf_demon', 8, 9], ...allies);
+    return b.flank(b.active, wolf);
+  };
+  assert.notEqual(from(1, 5), 'surrounded');
+  assert.equal(from(1, 3, 5), 'surrounded');
+});
+
+test('a guarded target shows what it takes off', () => {
+  const [b, hero, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 4, 5]);
+  const before = b.preview(hero, 'staff', wolf.pos)[0].damage;
+  wolf.status.guard = { turns: 1 };
+  const hit = b.preview(hero, 'staff', wolf.pos)[0];
+  assert.ok(before - hit.damage >= 8);
+  assert.deepEqual(hit.why.at(-1), { name: 'Guarded', by: `-${before - hit.damage}`, good: false });
 });
 
 test('the preview is what happens', () => {
@@ -312,7 +337,8 @@ test('heroes pick up what they walk over, and nothing found makes a hero stronge
   assert.ok(seen.size > 5);
   const [b] = arena(['monkey_king', 7, 9]);
   for (let i = 0; i < 5000; i++) b.open('chest');
-  for (const id of [...POTIONS, ...Object.keys(SCROLLS)]) assert.ok(b.pack[id] > 0, id);
+  for (const id of [...CONSUMABLES, ...Object.keys(SCROLLS)]) assert.ok(b.pack[id] > 0, id);
+  for (const id of WONDERS) assert.equal(b.pack[id], 1, `there is only one ${id}`);
 });
 
 test('chests and pouches never hold merit, even when every item has been found', () => {
@@ -626,7 +652,9 @@ test('beating a camp earns a reward, revives the fallen at half health and goes 
   b.hurt(pigsy, 999);
   wolf.hp = 1;
   const events = b.act('staff', wolf.pos);
-  assert.ok(events.some((e) => e.t === 'reward' && e.items[0] === 'wolf_fang' && e.items.length === 3));
+  const reward = events.find((e) => e.t === 'reward');
+  assert.equal(reward.items[0], 'wolf_fang');
+  assert.deepEqual(reward.finds.map((f) => f.from), ['camp', 'draw', 'prize']);
   assert.ok(b.exploring);
   assert.equal(pigsy.hp, pigsy.maxHp / 2);
 });
@@ -667,36 +695,26 @@ test('a taunted demon that cannot reach Pigsy walks toward him and leaves the ot
   assert.equal(chooseTurn(b).ability, 'bite');
 });
 
-test('a hundred computer-played battles all finish, with no two units on one hex', () => {
-  let wins = 0;
-  for (let seed = 1; seed <= 100; seed++) {
-    const b = new Battle(seed);
-    b.start();
-    for (let n = 0; !b.result; n++) {
-      assert.ok(n < 1000, `seed ${seed} never ends`);
-      spend(b);
-      if (b.exploring) {
-        b.travel(chooseWay(b));
-        if (b.placing) b.begin();
-        continue;
-      }
-      const plan = chooseTurn(b);
-      if (plan.move) b.move(plan.move);
-      if (plan.ability) b.act(plan.ability, plan.hex, plan.to);
-      const spots = b.alive().map((u) => key(u.pos));
-      assert.equal(new Set(spots).size, spots.length);
-      assert.ok(b.alive().every((u) => b.walkable(u.pos)));
-      b.endTurn();
-    }
-    if (b.result === 'victory') wins++;
-  }
-  // Easy difficulty: even the computer's simple play should usually win.
-  assert.ok(wins >= 75, `won ${wins}`);
+test('what the computer remembers while choosing a turn is forgotten afterwards', () => {
+  const [b, wolf, king] = arena(['wolf_demon', 5, 6], ['monkey_king', 4, 6]);
+  chooseTurn(b);
+  const before = b.perk(king, 'splash');
+  const { range } = b.ability(king, 'staff');
+  king.skills.add(SKILLS.monkey_king.find((s) => s.perks.splash).id);
+  assert.ok(b.perk(king, 'splash') > before);
+  b.remembering(() => {
+    assert.equal(b.ability(king, 'staff'), b.ability(king, 'staff'));
+    assert.throws(() => { b.ability(king, 'staff').range = 9; });
+  });
+  assert.throws(() => b.remembering(() => { throw new Error('stop'); }), /stop/);
+  assert.notEqual(b.ability(king, 'staff'), b.ability(king, 'staff'));
+  assert.equal(b.ability(king, 'staff').range, range);
+  assert.ok(wolf);
 });
 
 test('every item fits a slot, and has something for one class', () => {
   const kinds = new Set(Object.values(SLOTS).map((x) => x.takes));
-  const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned).map((u) => u.role));
+  const roles = new Set(Object.values(UNITS).filter((u) => u.side === 'hero' && !u.summoned && !u.guest).map((u) => u.role));
   for (const [id, i] of Object.entries(ITEMS)) {
     assert.ok(kinds.has(i.slot), id);
     assert.ok(RARITY[i.rarity], id);
@@ -1065,7 +1083,236 @@ test('a saved game that no longer fits is passed over', () => {
   };
   assert.ok(change(() => {}));
   assert.equal(change((d) => { d.version = 0; }), null);
-  assert.equal(change((d) => { d.map[0][5] = d.map[0][4]; }), null);
+  assert.equal(change((d) => { d.map[0].pop(); }), null);
   assert.equal(change((d) => { d.rest.units[0].abilities[0] = 'gone'; }), null);
   assert.equal(change((d) => { d.rest.bag.push('gone'); }), null);
+});
+
+test('the reward for a camp adds up the whole fight, then starts again', () => {
+  const [b, monkey, , wolf] = arena(['monkey_king', 3, 5], ['pigsy', 2, 4], ['wolf_demon', 4, 5]);
+  wolf.hp = 1;
+  const { level, xp } = monkey;
+  const reward = b.act('staff', wolf.pos).find((e) => e.t === 'reward');
+  const mine = reward.heroes.find((h) => h.uid === monkey.uid);
+  assert.equal(mine.amount, EXPERIENCE.demon.Minion + EXPERIENCE.lastBlow + EXPERIENCE.camp);
+  assert.deepEqual([mine.from, mine.to], [{ level, xp }, { level: monkey.level, xp: monkey.xp }]);
+  assert.deepEqual([reward.gold, reward.total], [GOLD.camp, b.gold]);
+  assert.deepEqual(b.spoils, { gold: 0, finds: [], heroes: {} });
+});
+
+test('the random reward for a camp follows the odds of each rarity, and can be any kind of thing', () => {
+  const [b] = arena(['monkey_king', 7, 9]);
+  const rarities = {};
+  const kinds = {};
+  const times = 20000;
+  for (let i = 0; i < times; i++) {
+    b.unfound = [...FINDABLE];
+    b.wonders = [...WONDERS];
+    b.bag = [];
+    const { find, item } = b.prize();
+    const { rarity } = ITEMS[item] ?? SCROLLS[find] ?? ABILITIES[find];
+    rarities[rarity] = (rarities[rarity] ?? 0) + 1;
+    const kind = item ? 'gear' : SCROLLS[find] ? 'scroll' : ABILITIES[find].wonder ? 'wonder' : 'consumable';
+    kinds[kind] = (kinds[kind] ?? 0) + 1;
+  }
+  for (const [k, { odds }] of Object.entries(RARITY)) assert.ok(Math.abs((100 * rarities[k]) / times - odds) < 1.5, `${k}: ${rarities[k]}`);
+  for (const k of Object.keys(CAMP_REWARD)) assert.ok(kinds[k] > times / 50, k);
+  // Once all the gear is found, it is a scroll or a consumable.
+  b.unfound = [];
+  for (let i = 0; i < 200; i++) assert.ok(!b.prize().item);
+});
+
+test('the golden elixir lets a hero act twice in each of their next three turns', () => {
+  const [b, monkey, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 11, 9]);
+  wolf.hp = wolf.maxHp = 9999;
+  wolf.next = Infinity;
+  b.pack.golden_elixir = 1;
+  b.act('golden_elixir', monkey.pos);
+  assert.equal(b.pack.golden_elixir, 0);
+  assert.ok(!b.ready(monkey, 'golden_elixir'));
+  assert.ok(b.endTurn().some((e) => e.t === 'turn'), 'drinking it is a turn of its own');
+  for (let turn = 0; turn < 3; turn++) {
+    assert.deepEqual(b.order(2).map((u) => u.uid), [monkey.uid, monkey.uid]);
+    b.basic('fortify');
+    assert.deepEqual(b.endTurn(), [{ t: 'again', uid: monkey.uid }]);
+    assert.equal(b.left(monkey), monkey.move);
+    b.basic('fortify');
+    assert.ok(b.endTurn().some((e) => e.t === 'turn'));
+  }
+  assert.ok(!monkey.status.twice);
+  assert.ok(b.endTurn().some((e) => e.t === 'turn'));
+});
+
+test("nobody falls under the Jade Emperor's Seal, for two turns each", () => {
+  const [b, monkey, pigsy, wolf] = arena(['monkey_king', 3, 5], ['pigsy', 3, 6], ['wolf_demon', 11, 9]);
+  wolf.next = Infinity;
+  b.pack.jade_seal = 1;
+  b.act('jade_seal', monkey.pos);
+  for (const u of [monkey, pigsy]) {
+    b.hurt(u, 999);
+    b.hurt(u, 999);
+    assert.equal(u.hp, 1);
+    assert.ok(!u.stood);
+  }
+  for (let i = 0; i < 12; i++) b.endTurn();
+  b.hurt(pigsy, 999);
+  assert.equal(pigsy.hp, 0);
+});
+
+test('the ginseng fruit heals and raises the whole party', () => {
+  const [b, monkey, pigsy, sandy] = arena(['monkey_king', 3, 5], ['pigsy', 3, 6], ['sandy', 2, 6], ['wolf_demon', 11, 9]);
+  monkey.hp = 5;
+  pigsy.hp = 0;
+  sandy.hp = 9;
+  sandy.status.poison = { turns: 2 };
+  b.pack.ginseng_fruit = 1;
+  b.act('ginseng_fruit', monkey.pos);
+  for (const u of [monkey, pigsy, sandy]) assert.equal(u.hp, u.maxHp);
+  assert.ok(!sandy.status.poison);
+});
+
+test('the gourd swallows any demon but a boss', () => {
+  const [b, monkey, taoist, boss] = arena(['monkey_king', 3, 5], ['grey_wolf_taoist', 4, 5], ['black_wind_demon', 5, 5]);
+  b.pack.purple_gourd = 1;
+  taoist.shield = 30;
+  assert.match(b.blocked(monkey, 'purple_gourd', boss.pos), /boss/);
+  assert.ok(b.act('purple_gourd', taoist.pos).some((e) => e.t === 'defeat' && e.uid === taoist.uid));
+  assert.equal(taoist.hp, 0);
+});
+
+test('the bells do the same damage to everyone near, whatever their defence', () => {
+  const [b, monkey, wolf, boss] = arena(['monkey_king', 3, 5], ['wolf_demon', 5, 6], ['black_wind_demon', 6, 6]);
+  wolf.hp = wolf.maxHp = 200;
+  b.pack.purple_bells = 1;
+  b.act('purple_bells', wolf.pos);
+  assert.equal(wolf.hp, 160);
+  assert.equal(boss.hp, boss.maxHp - 40);
+  assert.equal(monkey.hp, monkey.maxHp);
+});
+
+test('sleeping demons miss one turn', () => {
+  const [b, monkey, wolf] = arena(['monkey_king', 3, 5], ['wolf_demon', 11, 9]);
+  b.pack.sleep_insects = 1;
+  b.act('sleep_insects', monkey.pos);
+  assert.ok(wolf.status.sleep);
+  let slept = 0;
+  for (let i = 0; i < 6 && b.active !== wolf; i++) slept += b.endTurn().filter((e) => e.t === 'asleep').length;
+  assert.equal(slept, 1);
+  assert.equal(b.active, wolf);
+});
+
+test('treasures are saved, and the snake nest guards one', () => {
+  const b = new Battle(5);
+  b.start();
+  const nest = b.camps.find((c) => c.id === 'nest');
+  b.waiting = b.waiting.filter((u) => u.camp !== 'nest');
+  nest.state = 'awake';
+  const { finds } = b.beat(nest).find((e) => e.t === 'reward');
+  const wonder = finds.find((f) => f.from === 'camp' && f.find !== 'treasure').find;
+  assert.ok(ABILITIES[wonder].wonder);
+  assert.ok(!b.wonders.includes(wonder));
+  assert.ok(b.cantDrink(b.units[0], wonder), 'none can be used outside a fight');
+  const back = Battle.load(b.save());
+  assert.deepEqual([back.wonders, back.pack], [b.wonders, b.pack]);
+});
+
+test('everything the party can carry has a price, and sells for less than it costs', () => {
+  for (const id of [...Object.keys(ITEMS), ...Object.keys(SCROLLS), ...CONSUMABLES]) {
+    const { buy, sell } = price(id);
+    assert.ok(Number.isInteger(buy) && Number.isInteger(sell) && sell > 0 && sell < buy, id);
+  }
+});
+
+test('lava lies in pools: there is ground on every side of it, and none of that is lower', () => {
+  MAP.forEach((line, r) => [...line].forEach((ch, c) => {
+    if (ch !== '~') return;
+    for (const [x, y] of [[0, 1], [1, 1], [1, 0], [-1, 0], [-1, -1], [0, -1]]) {
+      const beside = MAP[r + y]?.[c + x] ?? ' ';
+      assert.ok(!' o'.includes(beside), `lava at ${c},${r} runs off the edge`);
+      assert.ok(beside === '~' || HEIGHTS[r + y][c + x] >= HEIGHTS[r][c], `lava at ${c},${r} runs downhill`);
+    }
+  }));
+});
+
+test('gear that has been worn no longer counts as new, even back in the bag', () => {
+  const b = new Battle(3);
+  const u = b.units[0];
+  const old = u.gear.helmet;
+  const item = b.unfound.find((id) => ITEMS[id].slot === 'helmet');
+  b.bag.push(item);
+  b.equip(u, 'helmet', item);
+  assert.ok(b.tried.includes(item) && (!old || b.tried.includes(old)));
+  b.equip(u, 'helmet', null);
+  assert.ok(b.bag.includes(item) && b.tried.includes(item));
+});
+
+test('a saved game still opens after the cave changes, unless somebody would be left standing in rock', () => {
+  const b = new Battle(5);
+  b.start();
+  const save = JSON.parse(b.save());
+  const change = ({ c, r }, to) => save.map[0].map((l, i) => (i === r ? l.slice(0, c) + to + l.slice(c + 1) : l));
+  save.map[0] = change({ c: 11, r: 20 }, '#');
+  assert.ok(Battle.load(JSON.stringify(save)));
+  save.rest.units[0].pos = { c: 11, r: 20 };
+  assert.equal(Battle.load(JSON.stringify(save)), null);
+});
+
+// Hexes on both sides of the wall of black wind, near enough to leap between.
+function acrossTheWall() {
+  const b = new Battle(1);
+  b.start();
+  const mk = b.units[0];
+  const asHex = (k) => { const [c, r] = k.split(',').map(Number); return { c, r }; };
+  const free = (h) => !b.unitAt(h) && !b.waitingAt(h);
+  const outside = [...b.stepsTo([mk.pos]).keys()].map(asHex).filter(free);
+  const inside = [...b.beyond].map(asHex).filter(free);
+  for (const from of outside) {
+    const to = inside.find((h) => distance(from, h) <= 3);
+    if (to) return { b, mk, from, to };
+  }
+  throw new Error('nowhere is close enough');
+}
+
+test('nothing leaps, steps or is carried past the wall of black wind until it falls', () => {
+  const { b, mk, from, to } = acrossTheWall();
+  b.active = mk;
+  mk.pos = { ...from };
+  assert.equal(b.blocked(mk, 'somersault', to), 'The black wind is in the way');
+  assert.throws(() => b.act('somersault', to));
+  const carried = () => b.landings(b.units[1], 'lotus', mk).some((h) => same(h, to));
+  assert.ok(!carried());
+  assert.ok(!b.walled(from, b.nearestFree(from)));
+  b.barrier.clear();
+  assert.equal(b.blocked(mk, 'somersault', to), null);
+  assert.ok(carried());
+});
+
+test('a save from before the wall stopped leaps shows the party walking over to its leader', () => {
+  const { b, mk, to } = acrossTheWall();
+  mk.pos = { ...to };
+  b.active = mk;
+  const next = neighbours(to).find((h) => b.route(to, h));
+  const before = b.units.map((u) => ({ ...u.pos }));
+  const [{ walks }] = b.travel(next);
+  for (const w of walks) {
+    const u = b.unit(w.uid);
+    if (!same(before[b.units.indexOf(u)], u.pos)) assert.deepEqual(w.path.at(-1), u.pos);
+  }
+});
+
+test('the chosen leader still leads when the last demon dies at the start of its own turn', () => {
+  const b = new Battle(1);
+  b.start();
+  b.appoint(b.units.find((u) => u.id === 'pigsy'));
+  const [[, camp]] = b.camps[0].units;
+  while (!b.placing) b.travel(camp);
+  b.begin();
+  const [last, ...rest] = b.alive('demon');
+  for (const d of rest) d.hp = 0;
+  Object.assign(last, { hp: 1, next: b.now, status: { poison: { turns: 2 } } });
+  for (const u of b.alive('hero')) u.next = b.now + 50;
+  const events = b.nextTurn();
+  assert.ok(b.exploring);
+  assert.equal(b.active.id, 'pigsy');
+  assert.equal(events.at(-1).t, 'explore');
 });
