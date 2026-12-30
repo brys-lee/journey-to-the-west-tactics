@@ -33,7 +33,6 @@ function worth(battle, u, id, hex, from) {
     if (hit.heal) v += hit.heal > 12 || t.hp < t.maxHp / 2 ? hit.heal : 0;
     if (hit.shield) v += t.hp < t.maxHp * 0.7 && !t.shield ? 16 : 0;
     for (const e of hit.effects) if (!t.status[e.type]) v += STATUS_VALUE[e.type] ?? 0;
-    if (u.status.taunt && t.side !== u.side && t.uid !== u.status.taunt.by) v *= 0.05;
     total += v;
   }
   // A potion is gone once it is used, so it has to be worth more.
@@ -85,6 +84,8 @@ function think(battle) {
   const u = battle.active;
   const enemies = battle.alive().filter((e) => e.side !== u.side);
   if (!enemies.length) return {};
+  // Whoever taunted it is all a unit thinks about: it hurts them, or else goes as near to them as it can.
+  const taunter = enemies.find((e) => e.uid === u.status.taunt?.by);
   // Nobody chooses to stop in burning coals.
   const places = [u.pos, ...[...battle.moves(u).values()].map((m) => m.hex).filter((h) => !battle.burn(h))];
   const ranged = battle.ability(u, u.abilities[0]).range > 1;
@@ -103,6 +104,7 @@ function think(battle) {
           : battle.alive().map((t) => (t === u ? from : t.pos));
       for (const hex of spots) {
         if (battle.blocked(u, id, hex, from)) continue;
+        if (taunter && !battle.preview(u, id, hex, from).some((h) => h.target === taunter && h.damage !== undefined)) continue;
         if (a.throw && a.target === 'ally') continue;
         if (a.throw) {
           // Only worth it for a computer player when there is something hot to drop them in.
@@ -124,8 +126,7 @@ function think(battle) {
     return plan;
   }
 
-  const quarry = enemies.filter((e) => e.uid === u.status.taunt?.by);
-  const steps = battle.stepsTo((quarry.length ? quarry : enemies).map((e) => e.pos));
+  const steps = battle.stepsTo((taunter ? [taunter] : enemies).map((e) => e.pos));
   const far = (h) => steps.get(key(h)) ?? Infinity;
   const closest = places.reduce((a, b) => (far(b) + exposure(battle, u, b) / 10 < far(a) + exposure(battle, u, a) / 10 ? b : a));
   return closest === u.pos ? {} : { move: closest };

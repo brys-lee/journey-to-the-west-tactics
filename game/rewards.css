@@ -9,12 +9,14 @@
   text-align: center;
   font: calc(19px * var(--text))/1.1 'Jersey 15', var(--serif);
   color: var(--pale);
-  background: var(--lattice) 0 0 / 32px, var(--deep);
+  background: none;
+  backdrop-filter: blur(2px); /* the map shows through, but doesn't mix with the words */
+  text-shadow: 1px 1px 0 #07060d, 0 0 5px #07060d;
   border: 16px solid;
-  border-image: var(--frame) 16 fill / 16px stretch;
+  border-image: var(--glass) 16 fill / 16px stretch;
   image-rendering: pixelated;
 }
-#rewards::backdrop { background: rgb(5 4 9 / .7); }
+#rewards::backdrop { background: rgb(5 4 9 / .25); }
 #rewards :is(h1, p, ul) { margin: 0; padding: 0; font-weight: 400; list-style: none; }
 #rewards :is(b, strong) { font-weight: 400; }
 #rewards h1 { font-size: calc(46px * var(--text)); line-height: 1; color: var(--glow); }
