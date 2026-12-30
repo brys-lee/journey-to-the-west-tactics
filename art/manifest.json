@@ -493,6 +493,41 @@
         "moves": {}
       }
     },
+    "lingji": {
+      "file": "characters/heroes/lingji/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/lingji/down_left.png",
+        "down_right": "characters/heroes/lingji/down_right.png",
+        "up_left": "characters/heroes/lingji/up_left.png",
+        "up_right": "characters/heroes/lingji/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/lingji/sheets/down_left.png",
+          "down_right": "characters/heroes/lingji/sheets/down_right.png",
+          "up_left": "characters/heroes/lingji/sheets/up_left.png",
+          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+        },
+        "moves": {}
+      },
+      "portrait": "portraits/lingji.png"
+    },
     "weasel_scout": {
       "file": "characters/enemies/weasel_scout/down_right.png",
       "size": [
@@ -509,6 +544,7 @@
         "up_left": "characters/enemies/weasel_scout/up_left.png",
         "up_right": "characters/enemies/weasel_scout/up_right.png"
       },
+      "portrait": "portraits/weasel_scout.png",
       "sheets": {
         "size": [
           192,
@@ -543,6 +579,7 @@
         "up_left": "characters/enemies/tiger_soldier/up_left.png",
         "up_right": "characters/enemies/tiger_soldier/up_right.png"
       },
+      "portrait": "portraits/tiger_soldier.png",
       "sheets": {
         "size": [
           192,
@@ -577,6 +614,7 @@
         "up_left": "characters/enemies/tiger_vanguard/up_left.png",
         "up_right": "characters/enemies/tiger_vanguard/up_right.png"
       },
+      "portrait": "portraits/tiger_vanguard.png",
       "sheets": {
         "size": [
           192,
@@ -611,6 +649,7 @@
         "up_left": "characters/enemies/yellow_wind_demon/up_left.png",
         "up_right": "characters/enemies/yellow_wind_demon/up_right.png"
       },
+      "portrait": "portraits/yellow_wind_demon.png",
       "sheets": {
         "size": [
           352,
@@ -625,40 +664,6 @@
           "down_right": "characters/enemies/yellow_wind_demon/sheets/down_right.png",
           "up_left": "characters/enemies/yellow_wind_demon/sheets/up_left.png",
           "up_right": "characters/enemies/yellow_wind_demon/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "lingji": {
-      "file": "characters/heroes/lingji/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/lingji/down_left.png",
-        "down_right": "characters/heroes/lingji/down_right.png",
-        "up_left": "characters/heroes/lingji/up_left.png",
-        "up_right": "characters/heroes/lingji/up_right.png"
-      },
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/lingji/sheets/down_left.png",
-          "down_right": "characters/heroes/lingji/sheets/down_right.png",
-          "up_left": "characters/heroes/lingji/sheets/up_left.png",
-          "up_right": "characters/heroes/lingji/sheets/up_right.png"
         },
         "moves": {}
       }

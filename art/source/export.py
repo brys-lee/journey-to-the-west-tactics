@@ -20,11 +20,13 @@ import effects
 import items
 import pack
 import ridge
+import variants
 from tiles import PROPS, TILES
 
 ART = Path(__file__).resolve().parent.parent
 
 DEFAULT_ANCHOR = (48, 80)  # where the feet are in a 96 x 96 frame
+variants.wear_chosen()
 FRONT = "down_right"  # the view a game that only wants one picture should use
 TILE_ANCHOR = (32, 64)
 LIFT = {"cave_ledge": 16}

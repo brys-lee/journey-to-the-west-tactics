@@ -336,6 +336,15 @@ OPTIONS = {
 }
 
 
+# Brys's picks, counting from 1. export.py puts these on the characters.
+CHOSEN = {'weasel_scout': 3, 'tiger_soldier': 2, 'tiger_vanguard': 3, 'yellow_wind_demon': 3}
+
+
+def wear_chosen():
+    for name, n in CHOSEN.items():
+        cast.CAST[name] = cast_entry(name, n - 1)
+
+
 def cast_entry(name, n):
     """The CAST entry for one option, counting from 0."""
     return {**cast.CAST[name], **OPTIONS[name][n][1], 'side': 'enemies'} if OPTIONS[name][n][1] else cast.CAST[name]
