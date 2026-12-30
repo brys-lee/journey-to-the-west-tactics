@@ -1,10 +1,11 @@
 // Draws the cave and the units, and plays back what happened in the rules as animation.
 import * as Phaser from '../../lib/phaser.esm.min.js';
 import { settings } from './settings.js';
-import { BARRIER, CAMPS, SEE } from '../rules/data.js';
+import { SEE } from '../rules/data.js';
+import { PLACE } from './place.js';
 import { key, same, distance, neighbours } from '../rules/hex.js';
 import { preload, prepare, firstFrame, hexArt, picture } from './assets.js';
-import { HEXES, CORNERS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES } from './terrain.js';
+import { HEXES, CORNERS, DOWN, SKIRT, LEVEL, centre, rows, heightOf, gone, hexAt, paint, trace, SIDES, windOnScreen } from './terrain.js';
 
 const LINE = { move: 0x5faae6, range: 0xdca94a, hit: 0xe0573f, path: 0xe6dfcc, active: 0xf0c95a, ally: 0x5fd884, alarm: 0xe8513c, walk: 0xb47cf0, gain: 0x4fd27a };
 
@@ -41,6 +42,7 @@ export class Board extends Phaser.Scene {
     this.pieces = new Map();
     this.loot = new Map();
     this.wall = [];
+    this.left = []; // empty skins
     this.known = new Set();
   }
 
@@ -50,7 +52,7 @@ export class Board extends Phaser.Scene {
 
   create() {
     prepare(this);
-    const [, throne] = CAMPS.at(-1).units[0];
+    const [, throne] = PLACE.camps.at(-1).units[0];
     // Most of the ground is one big picture under everything.
     const ground = document.createElement('canvas');
     ground.width = RIGHT - LEFT;
@@ -103,6 +105,10 @@ export class Board extends Phaser.Scene {
     this.borders = this.add.graphics().setDepth(40);
     this.marks = this.add.graphics().setDepth(50);
     this.pathMarks = this.add.graphics().setDepth(90);
+    this.windMarks = this.add.graphics().setDepth(4300);
+    this.hold(PLACE.captive);
+    this.sand = this.add.graphics().setDepth(4350);
+    this.grains = Array.from({ length: PLACE.windy ? 90 : 0 }, () => ({ x: Math.random(), y: Math.random(), pace: 0.5 + Math.random(), size: 0.6 + Math.random() }));
     this.unitMark = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setDepth(4900).setVisible(false);
     this.fit();
     this.scale.on('resize', () => this.fit());
@@ -358,7 +364,9 @@ export class Board extends Phaser.Scene {
   // Takes everyone and everything off the board, ready for a new battle.
   clear() {
     for (const p of this.pieces.values()) p.box.destroy();
-    for (const l of this.loot.values()) l.destroy();
+    for (const l of [...this.loot.values(), ...this.left]) l.destroy();
+    this.left = [];
+    this.blowing = null;
     this.pieces.clear();
     this.loot.clear();
     this.known.clear();
@@ -371,7 +379,7 @@ export class Board extends Phaser.Scene {
   }
 
   // The wall of black wind across the way to the throne.
-  raiseWall(hexes = BARRIER) {
+  raiseWall(hexes = PLACE.barrier) {
     for (const w of this.wall) w.destroy();
     this.wall = hexes.flatMap((h, n) => {
       const { x, y } = centre(h);
@@ -386,12 +394,142 @@ export class Board extends Phaser.Scene {
   }
 
   async dropWall() {
-    await this.lookAt(BARRIER[Math.floor(BARRIER.length / 2)]);
+    await this.lookAt(PLACE.barrier[Math.floor(PLACE.barrier.length / 2)]);
     this.cameras.main.shake(400, 0.004);
     this.wall.forEach((w) => this.tweens.killTweensOf(w));
     await this.tween(this.wall, { alpha: 0, y: '-=60', duration: 900, ease: 'Quad.easeIn' });
     for (const w of this.wall) w.destroy();
     this.wall = [];
+  }
+
+  // ---- the wind ----
+
+  // Arrows over the ground for where the next gust would carry each unit. ways: { from, path, edge, drop, way } each.
+  markWind(ways) {
+    const g = this.windMarks.clear();
+    for (const { from, path, edge, drop, way } of ways) {
+      const bad = edge || drop;
+      const go = windOnScreen(way);
+      const points = [from, ...path].map(centre);
+      const last = points.at(-1);
+      if (edge) points.push({ x: last.x + go.x * 0.6, y: last.y + go.y * 0.6 });
+      if (points.length < 2) continue;
+      const [a, b] = points.slice(-2);
+      const turn = Math.atan2(b.y - a.y, b.x - a.x);
+      const head = [2.6, -2.6].map((d) => ({ x: b.x + Math.cos(turn + d) * 13, y: b.y + Math.sin(turn + d) * 13 }));
+      for (const [width, colour, alpha] of [[7, 0x2a1408, 0.55], [3, bad ? 0xff5a3c : 0xffffff, 0.95]]) {
+        g.lineStyle(width, colour, alpha).strokePoints(points);
+        g.strokePoints([head[0], b, head[1]]);
+      }
+    }
+  }
+
+  // Sand drifts across the view the way the wind will blow next, and races past during a gust.
+  update(time, step) {
+    if (!this.blowing || !this.grains.length || !this.seen) return;
+    const { way, force } = this.blowing;
+    const { x, y } = windOnScreen(way);
+    const long = Math.hypot(x, y);
+    const view = this.cameras.main.worldView;
+    const g = this.sand.clear();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wrap = (v) => ((v % 1) + 1) % 1;
+    for (const p of this.grains) {
+      const pace = calm ? 0 : force * p.pace * step * 0.09;
+      p.x = wrap(p.x + (x / long) * pace / view.width);
+      p.y = wrap(p.y + (y / long) * pace / view.height);
+      const [px, py] = [view.x + p.x * view.width, view.y + p.y * view.height];
+      const tail = 5 + force * 4 * p.size;
+      g.lineStyle(p.size, 0xffe9b0, Math.min(0.75, 0.22 + force * 0.05)).lineBetween(px, py, px - (x / long) * tail, py - (y / long) * tail);
+    }
+  }
+
+  async gust(way, great) {
+    this.windMarks.clear();
+    this.blowing = { way, force: great ? 16 : 10 };
+    const view = this.cameras.main.worldView;
+    const haze = this.add.rectangle(view.centerX, view.centerY, view.width * 2, view.height * 2, 0xe2b04a).setAlpha(0).setDepth(4340);
+    this.cameras.main.shake(700, great ? 0.007 : 0.003);
+    await this.tween(haze, { alpha: great ? 0.42 : 0.24, duration: 450 });
+    this.tweens.add({ targets: haze, alpha: 0, delay: 500, duration: 700, onComplete: () => haze.destroy() });
+  }
+
+  // Slides a unit along the ground, too fast to walk.
+  async blow(p, path) {
+    this.lookAt(path.at(-1), true);
+    for (const h of path) {
+      const { x, y } = centre(h);
+      p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
+      await this.tween(p.box, { x, y, duration: 95 });
+      p.box.setDepth(depthOf(h) + 1);
+      p.at = { ...h };
+      this.settle(p);
+    }
+  }
+
+  // Over the side of the ridge and away.
+  async blowOff(p, way) {
+    const { x, y } = windOnScreen(way);
+    p.swallowed = true;
+    p.box.setDepth(y < 0 ? depthOf(p.at) - 5 : 4000);
+    await this.tween(p.box, { x: p.box.x + x * 1.6, y: p.box.y + y * 1.6 - 30, angle: x < 0 ? -150 : 150, duration: 420, ease: 'Quad.easeOut' });
+    await this.tween(p.box, { y: '+=240', alpha: 0, angle: x < 0 ? -330 : 330, duration: 520, ease: 'Quad.easeIn' });
+  }
+
+  // The tiger falls, but only its skin stays down. The tiger itself is on another hex.
+  async shed(p, to, hp) {
+    p.bar.clear();
+    if (p.k.animated) {
+      p.sprite.removeAllListeners('animationcomplete');
+      this.pose(p, 'defeat');
+      await this.wait(700);
+    }
+    const skin = this.add.sprite(p.box.x, p.box.y, p.sprite.texture.key, p.sprite.frame.name).setOrigin(p.sprite.originX, p.sprite.originY)
+      .setScale(p.sprite.scaleX, p.sprite.scaleY).setAlpha(0.8).setTint(0xb8a890).setDepth(depthOf(p.at) + 0.5);
+    this.left.push(skin);
+    p.box.setAlpha(0);
+    await this.wait(500);
+    const { x, y } = centre(to);
+    p.box.setPosition(x, y).setDepth(depthOf(to) + 1);
+    p.at = { ...to };
+    p.hp = hp;
+    p.shield = 0;
+    this.idle(p);
+    this.drawBar(p);
+    await this.lookAt(to);
+    this.settle(p);
+    this.burst(to, 1, 0xe6983e);
+    await this.tween(p.box, { alpha: 1, duration: 200 });
+  }
+
+  // Demons leave one place for another that may be out of sight.
+  async depart(pieces, spots) {
+    await Promise.all(pieces.map(async (p, i) => {
+      await this.wait(i * 140);
+      this.turn(p, false, true);
+      if (p.k.animated) this.pose(p, 'move');
+      await this.tween(p.box, { x: '+=52', y: '-=70', alpha: 0, duration: 900 });
+      const { x, y } = centre(spots[i]);
+      p.at = { ...spots[i] };
+      p.box.setPosition(x, y).setDepth(depthOf(p.at) + 1).setAlpha(1);
+      this.turn(p, true, false);
+      this.idle(p);
+      this.settle(p);
+    }));
+  }
+
+  // Whoever is tied up on this map. It is only a picture, and takes no part.
+  hold(captive) {
+    if (!captive) return;
+    const { x, y } = centre(captive.pos);
+    const k = this.kit[captive.id];
+    const at = this.add.sprite(x, y - 2, k.key, k.animated ? 0 : undefined).setScale(k.scale).setDepth(depthOf(captive.pos) + 1);
+    const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
+    at.setOrigin(anchor[0] / w, anchor[1] / h);
+    if (k.animated) at.play(`${captive.id}-idle${k.sheets ? '-down_left' : ''}`);
+    const rope = this.add.graphics().setDepth(depthOf(captive.pos) + 2);
+    for (const d of [-22, -16, -10]) rope.lineStyle(3, 0x3a2414).lineBetween(x - 9, y + d, x + 9, y + d + 2).lineStyle(1.5, 0xd8b878).lineBetween(x - 9, y + d, x + 9, y + d + 2);
+    this.standing.push({ hex: captive.pos, at }, { hex: captive.pos, at: rope });
   }
 
   // ---- units ----
@@ -450,7 +588,7 @@ export class Board extends Phaser.Scene {
     g.fillStyle(p.u.side === 'hero' ? 0x6fb7a6 : 0xc23b2c).fillRect(-w / 2, p.top, Math.ceil((w * p.hp) / p.u.maxHp), 3);
     if (p.shield) g.fillStyle(0xbfe3f5).fillRect(-w / 2, p.top - 3, Math.min(w, (w * p.shield) / 24), 2);
     // One coloured pip for each status.
-    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, twice: 0xffe08a, undying: 0x7ee0a8 };
+    const colours = { bind: 0xf0c95a, slow: 0x7f9fd8, taunt: 0xe58f86, guard: 0xbfe3f5, frenzy: 0xe0573f, poison: 0x8fc04a, sleep: 0xb9a6e8, blind: 0xe8c060, twice: 0xffe08a, undying: 0x7ee0a8 };
     Object.keys(p.u.status).forEach((s, i) => g.fillStyle(colours[s]).fillRect(-w / 2 + i * 6, p.top + 5, 5, 3));
   }
 

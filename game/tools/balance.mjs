@@ -1,10 +1,14 @@
 // Plays many battles with the computer on both sides and prints how they went.
+// node game/tools/balance.mjs [games] [battle] [camps to walk past, joined by commas]
 // The computer plays the heroes simply, so a person should do better than this.
 import { ABILITIES } from '../src/rules/data.js';
 import { Battle } from '../src/rules/battle.js';
+import { PLACES } from '../src/rules/places.js';
 import { chooseTurn, chooseWay, spend } from '../src/rules/ai.js';
 
 const games = Number(process.argv[2] ?? 300);
+const place = PLACES[process.argv[3] ?? 'black-wind-mountain'];
+const skip = (process.argv[4] ?? '').split(',');
 let wins = 0;
 let turns = 0;
 let heroTurns = 0;
@@ -16,17 +20,18 @@ const lostAt = {};
 let gold = 0;
 const levels = {}; // of each hero as the throne fight starts, or as the battle is lost
 for (let seed = 1; seed <= games; seed++) {
-  const b = new Battle(seed);
+  const b = new Battle(seed, place);
+  b.prepareParty();
   b.start();
   let n = 0;
   let level = null;
-  const heroes = b.units.slice(0, 5);
+  const heroes = b.party;
   while (!b.result && n++ < 2000) {
     if (b.camps.at(-1).state === 'awake') level ??= heroes.map((u) => u.level);
     if (b.active.side === 'hero' && !b.exploring) heroTurns++;
     spend(b);
     if (b.exploring) {
-      b.travel(chooseWay(b));
+      b.travel(chooseWay(b, skip));
       if (b.placing) b.begin();
       continue;
     }

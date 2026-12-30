@@ -1,5 +1,5 @@
 // The small map in the corner: what has been explored, who is where, and what the camera is showing.
-import { MAP } from '../rules/data.js';
+import { LOOK, PLACE } from './place.js';
 import { key } from '../rules/hex.js';
 import { CORNERS, HEXES, centre, heightOf } from './terrain.js';
 import { $ } from './hud.js';
@@ -83,11 +83,11 @@ export class MiniMap {
     const g = this.base.getContext('2d');
     g.clearRect(0, 0, WIDTH, this.base.height);
     for (const h of HEXES) {
-      const ch = MAP[h.r][h.c];
+      const ch = PLACE.map[h.r][h.c];
       if (ch === 'o' || !this.board.known.has(key(h))) continue;
       const { x, y } = centre(h);
       const v = 44 + heightOf(h) * 11;
-      g.fillStyle = GROUND[ch] ?? (ch === '#' ? '#211e2e' : `rgb(${v}, ${v - 4}, ${v + 20})`);
+      g.fillStyle = GROUND[ch] ?? (ch === '#' ? '#211e2e' : LOOK.map(v));
       g.beginPath();
       CORNERS.forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo']((x + dx * 1.05 - LEFT) * SCALE, (y + dy * 1.05 - TOP) * SCALE));
       g.fill();

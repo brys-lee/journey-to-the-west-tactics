@@ -1,5 +1,7 @@
 // Everything about the battle that you might want to tune: heroes, demons, abilities, map, demon camps.
 
+import { layout } from './layout.js';
+
 // Damage = (Strength or Magic) + power - (Defence or Spirit), then flanking or surrounding, high ground and critical hits.
 export const CRIT_MULTIPLIER = 1.5;
 export const FLANK_MULTIPLIER = 1.25;
@@ -20,7 +22,10 @@ export const STATUS = {
   sleep: { name: 'Asleep', desc: 'Misses its next turn' },
   twice: { name: 'Quickened', desc: 'Acts twice each turn' },
   undying: { name: 'Undying', desc: "Can't fall below 1 health" },
+  blind: { name: 'Blinded', desc: 'Only aims at demons within 2 hexes, or beside a friend' },
 };
+
+export const BLIND_SIGHT = 2;
 
 // A radius that takes in the whole cave.
 export const EVERYWHERE = 99;
@@ -212,6 +217,18 @@ export const ABILITIES = {
   venom: { name: 'White Snake Coil', target: 'enemy', range: 3, stat: 'mag', power: 4, effects: [{ type: 'bind', turns: 1 }, { type: 'poison', turns: 2 }], cooldown: 2, anim: 'ability', sfx: 'magic', desc: '' },
   spear: { name: 'Black-Tassel Spear', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
   blackwind: { name: 'Black Wind', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'mag', power: 9, effect: { type: 'slow', turns: 1 }, cooldown: 2, anim: 'ability', sfx: 'wind', desc: '' },
+
+  // Yellow Wind Ridge. gust: calls a great gust. calm: stops the wind.
+  javelin: { name: 'Bone Javelin', target: 'enemy', range: 3, stat: 'str', power: 5, anim: 'attack', sfx: 'hit-light', desc: '' },
+  cleaver: { name: 'Tiger Cleaver', target: 'enemy', range: 1, stat: 'str', power: 7, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  twinsabres: { name: 'Twin Sabres', target: 'enemy', range: 1, stat: 'str', power: 11, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  pounce: { name: 'Tiger Roar', target: 'self', radius: 2, hits: 'enemy', range: 0, stat: 'str', power: 3, effect: { type: 'slow', turns: 1 }, cooldown: 3, anim: 'ability', sfx: 'roar', desc: '' },
+  trident: { name: 'Three-Pronged Trident', target: 'enemy', range: 2, stat: 'str', power: 10, anim: 'attack', sfx: 'hit-heavy', desc: '' },
+  samadhi: { name: 'Samadhi Wind', target: 'self', range: 0, gust: true, cooldown: 4, anim: 'ability', sfx: 'wind', desc: '' },
+  dragonstaff: { name: 'Flying Dragon Staff', target: 'enemy', range: 3, stat: 'mag', power: 5, anim: 'attack', sfx: 'magic', art: 'skythrow', desc: 'A staff that turns into a dragon and bites.', use: 'Nobody needs help.' },
+  dew: { name: 'Sumeru Dew', target: 'ally', range: 3, heal: 16, cooldown: 1, anim: 'ability', sfx: 'heal', art: 'heal', desc: 'Restores health to a hero.', use: 'A hero is below half health.' },
+  stillpearl: { name: 'Wind-Stopping Pearl', target: 'self', range: 0, calm: true, cooldown: 4, anim: 'ability', sfx: 'heaven', art: 'bell', desc: 'Stops the wind for a while.', use: 'A great gust is coming.' },
+  sumeru: { name: 'Sumeru Seal', target: 'ally', range: 3, shield: 18, cooldown: 2, anim: 'ability', sfx: 'heal', art: 'ward', desc: 'Shields a hero.', use: 'A hero stands close to the demons.' },
 };
 
 export const WONDERS = Object.keys(ABILITIES).filter((id) => ABILITIES[id].wonder);
@@ -263,6 +280,19 @@ export const UNITS = {
     abilities: ['fan', 'venom'] },
   'black_wind_demon': { name: 'Black Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 22, def: 14, spi: 12, spd: 11, move: 4, crit: 0.15, mind: 'proud',
     abilities: ['spear', 'blackwind'], enrage: { below: 0.5, summons: ['wolf_demon', 'wolf_demon'] } },
+
+  // Yellow Wind Ridge. skin: the first time it would fall, it leaves an empty skin and gets away with this share of its health.
+  weasel_scout: { name: 'Weasel Scout', role: 'Minion', side: 'demon', hp: 40, str: 20, mag: 6, def: 8, spi: 9, spd: 12, move: 4, crit: 0.1, mind: 'sniper',
+    abilities: ['javelin'] },
+  tiger_soldier: { name: 'Tiger Soldier', role: 'Minion', side: 'demon', hp: 54, str: 23, mag: 5, def: 11, spi: 9, spd: 10, move: 4, crit: 0.1, mind: 'pack',
+    abilities: ['cleaver'] },
+  tiger_vanguard: { name: 'Tiger Vanguard', role: 'Lieutenant', side: 'demon', hp: 105, str: 25, mag: 10, def: 12, spi: 11, spd: 12, move: 5, crit: 0.15, mind: 'pack', skin: 0.5,
+    abilities: ['twinsabres', 'pounce'] },
+  yellow_wind_demon: { name: 'Yellow Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 26, def: 14, spi: 15, spd: 12, move: 4, crit: 0.15, mind: 'proud',
+    abilities: ['trident', 'samadhi'], enrage: { below: 0.5, summons: ['weasel_scout', 'weasel_scout'] } },
+  // guest: fights beside the heroes, but the game decides what it does. It has no gear, levels or items.
+  lingji: { name: 'Bodhisattva Lingji', role: 'Guest', side: 'hero', guest: true, hp: 90, str: 8, mag: 20, def: 12, spi: 16, spd: 10, move: 4, crit: 0.1,
+    abilities: ['dragonstaff', 'dew', 'stillpearl', 'sumeru'] },
 };
 
 // Loot lies on a hex until a hero walks over it. Chests are hidden at random when a battle starts,
@@ -353,6 +383,9 @@ export const GROUND = {
   b: { sight: false },
   f: { sight: false },
   ' ': {},
+  // Yellow Wind Ridge.
+  L: { name: 'Far cliff', desc: "Nobody can climb up there, but you can attack over it." },
+  p: { sight: false },
 };
 
 // The cave as it looks on screen. Each hex is a letter for its ground and a number for its height, and
@@ -396,22 +429,9 @@ const CAVE = [
   '              .1      .1      #2',
 ];
 
-// A place in the drawing: the line, counting from 0, and how many hex columns in (two letters each).
-const places = CAVE.flatMap((line, row) => (line.match(/../g) ?? []).flatMap((cell, col) => (cell.trim() ? [{ cell, col, row }] : [])));
-const firstC = Math.min(...places.map((p) => (p.row + p.col) / 2));
-const firstR = Math.min(...places.map((p) => (p.row - p.col) / 2));
-const spot = (col, row) => ({ c: (row + col) / 2 - firstC, r: (row - col) / 2 - firstR });
-
-// The same cave as rows of { c, r } hexes, which is how the rules see it. See hex.js.
-const across = Math.max(...places.map((p) => spot(p.col, p.row).c)) + 1;
-const down = Math.max(...places.map((p) => spot(p.col, p.row).r)) + 1;
-const layer = (blank, letter) => {
-  const out = Array.from({ length: down }, () => Array(across).fill(blank));
-  for (const p of places) out[spot(p.col, p.row).r][spot(p.col, p.row).c] = p.cell[letter];
-  return out.map((l) => l.join(''));
-};
-export const MAP = layer(' ', 0);
-export const HEIGHTS = layer('0', 1);
+const { map, heights, spot } = layout(CAVE);
+export const MAP = map;
+export const HEIGHTS = heights;
 
 export const HERO_START = {
   monkey_king: spot(7, 27),
@@ -450,3 +470,9 @@ export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), sp
 // The hero whose class an item suits, as in "Pigsy (Tank)".
 export const heroFor = (role) => HEROES.find((id) => UNITS[id].role === role);
 export const suits = (role) => `${UNITS[heroFor(role)].name} (${role})`;
+
+// The wind on Yellow Wind Ridge. every: how much time passes between gusts, where 100 is one turn at speed 10.
+// push and great: how many hexes an ordinary gust and a great one carry anyone without a rock behind them.
+// fall: what clinging to the edge costs whoever is too big to be blown off it. drop: damage for each level fallen.
+// back: what attacks along the wind gain.
+export const WIND = { every: 230, warning: 110, calm: 330, push: 2, great: 4, sting: 10, fall: 20, drop: 8, back: 0.15 };

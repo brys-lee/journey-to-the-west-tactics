@@ -1,0 +1,135 @@
+{
+  "about": "Sample dialogue for Act 2, written by Claude. See docs/ASSETS.md for how to replace it.",
+  "moments": {
+    "opening": ["warning", "ambush", "taken"],
+    "start": ["ridge"],
+    "camp:scouts": ["scouts"],
+    "camp:temple": ["temple"],
+    "camp:tiger": ["tiger"],
+    "camp:cave": ["boss"],
+    "shed": ["skin"],
+    "beaten:tiger": ["tiger_beaten"],
+    "eyes": ["eyes"],
+    "guest": ["lingji"],
+    "muster": ["horn"],
+    "enrage": ["enrage"],
+    "victory": ["victory", "epilogue"],
+    "defeat": ["defeat"]
+  },
+  "scenes": {
+    "warning": {
+      "title": "The Yellow Wind",
+      "above": "Chapter Two",
+      "backdrop": "dawn",
+      "music": "explore",
+      "lines": [
+        { "text": "Three days west of the monastery, the pilgrims stop in a small town. Every shutter on its western side is nailed closed." },
+        { "name": "Old Man", "who": "old_man", "text": "You're not going up the ridge? A demon lives there. When it blows, the wind takes your sight first, and then it takes you." },
+        { "who": "monkey_king", "text": "Wind? Grandfather, I've been cooked in Laozi's furnace for forty-nine days. I can manage a draught." },
+        { "name": "Old Man", "who": "old_man", "text": "My son said the same. He sits indoors now, and asks me what colour the sky is." },
+        { "who": "tripitaka", "text": "We're sorry for your son. Is there nobody who can help?" },
+        { "name": "Old Man", "who": "old_man", "text": "The Bodhisattva Lingji can stop that wind. But there are guards at his temple, and if they fall, the demon will call every soldier it has to its own door." },
+        { "who": "pigsy", "text": "So it's a hard way, or a longer hard way. I vote for lunch." }
+      ]
+    },
+    "ambush": {
+      "backdrop": "mountain",
+      "lines": [
+        { "text": "By noon the sky has turned the colour of old brass. The horse stops, and won't take another step." },
+        { "who": "white_dragon_horse", "text": "I know storms by name. I don't know this one. It smells of fur." },
+        { "who": "tiger_vanguard", "text": "Vanguard to the Great King Yellow Wind! He wants meat for his table, and here is a monk, washed and ready." },
+        { "who": "pigsy", "text": "It's a cat! A big one, with opinions. I'll take the left half." },
+        { "who": "monkey_king", "text": "Then I get the half that talks. Come here, puss!" },
+        { "text": "They chase it over the rocks. It turns, stumbles and falls flat under the first blow." }
+      ]
+    },
+    "taken": {
+      "backdrop": "mountain",
+      "lines": [
+        { "who": "monkey_king", "text": "Ha! One tap! ...Pigsy, why is it so light?" },
+        { "who": "pigsy", "text": "Because there's nobody in it. It's a skin. It's just a skin!" },
+        { "who": "tripitaka", "text": "Monkey! Behind you! Mon..." },
+        { "text": "The real tiger has the monk under one arm and is already high on the ridge. Monkey King leaps after it, and the wind comes down to meet him." },
+        { "who": "monkey_king", "text": "Ow! My eyes! Fiery golden eyes, best in Heaven, and they're full of sand! Who turned off the mountain?" },
+        { "who": "sandy", "text": "Hold still. Don't rub them. We have lost Master, and Master was the one who could heal you." },
+        { "who": "white_dragon_horse", "text": "Then stay near us, and we'll call out where they are. You only need to swing." }
+      ],
+      "goal": "Climb Yellow Wind Ridge and bring Tripitaka back."
+    },
+    "ridge": [
+      { "who": "sandy", "text": "The path splits here. Right goes along the ridge and up to the cave. Left climbs the valley to Lingji's temple." },
+      { "who": "pigsy", "text": "And those soldiers on the far cliff? They're watching us. They can't get here, can they?" },
+      { "who": "sandy", "text": "Not to us. But they could walk to the cave, if somebody called them." },
+      { "who": "monkey_king", "text": "Point me at something and I'll hit it. If it's Pigsy, I'll say sorry." }
+    ],
+    "scouts": [
+      { "who": "weasel_scout", "text": "Four of them! No monk! The monkey is walking into rocks!" },
+      { "who": "monkey_king", "text": "I heard that. Keep talking, little weasel. You're very easy to find." },
+      { "who": "white_dragon_horse", "text": "Look at the sand. It drifts the way the next gust will blow. Get behind a boulder before it does." }
+    ],
+    "temple": [
+      { "who": "tiger_soldier", "text": "Nobody goes in, and the old man doesn't come out. King's orders." },
+      { "who": "pigsy", "text": "You've locked up a Bodhisattva? Oh, that's going to look terrible in your next life." }
+    ],
+    "tiger": [
+      { "who": "tiger_vanguard", "text": "The brothers of the monk! Did you enjoy my old coat?" },
+      { "who": "pigsy", "text": "It didn't fit. I'd like the one you're wearing." },
+      { "who": "monkey_king", "text": "Is that him? Good. Somebody turn me round." }
+    ],
+    "skin": [
+      { "who": "pigsy", "text": "Got him! Got... oh, not again." },
+      { "who": "sandy", "text": "He's still on the ridge. He can't have many skins left." }
+    ],
+    "tiger_beaten": [
+      { "who": "sandy", "text": "No trick this time. He carried a jar on his belt. It's an ointment, and it's marked for the eyes." },
+      { "who": "pigsy", "text": "Of course he did. Would you work for that wind without one?" }
+    ],
+    "eyes": [
+      { "who": "monkey_king", "text": "Cold, cold, cold... oh! I can see! Sky! Rocks! Pigsy! ...Can I have a little less Pigsy?" },
+      { "who": "pigsy", "text": "He's better." }
+    ],
+    "lingji": [
+      { "who": "lingji", "text": "Thank you. I've been listening to those two sharpen the same sword since spring." },
+      { "who": "sandy", "text": "Bodhisattva, the Yellow Wind Demon has our Master." },
+      { "who": "lingji", "text": "I know that demon. It was a golden marten that stole lamp oil from the Buddha's altar. I was told to watch it. I didn't watch closely enough." },
+      { "who": "lingji", "text": "I'll walk with you. I'll mend what I can and hold back the worst of the wind. The hitting, I leave to you." }
+    ],
+    "horn": [
+      { "who": "lingji", "text": "They've seen that I'm free. Those soldiers will be waiting for us at the cave." },
+      { "who": "monkey_king", "text": "More of them? You're a good guest, old man. You brought something." }
+    ],
+    "boss": {
+      "music": "boss",
+      "lines": [
+        { "who": "yellow_wind_demon", "text": "Four little pilgrims, blown all the way up to my door. I only needed the one." },
+        { "who": "tripitaka", "text": "Don't stand in the open! It breathes in before the great wind! Get behind the stones!" },
+        { "who": "monkey_king", "text": "Master! Tied to a post, and still giving lessons! We'll have you down in a moment." },
+        { "who": "yellow_wind_demon", "text": "Will you? Breathe deep, monkey. It's the last air that will be yours." }
+      ]
+    },
+    "enrage": [
+      { "who": "yellow_wind_demon", "text": "Enough! I put out the lamps of the Buddha himself! What are you?" },
+      { "who": "monkey_king", "text": "Harder to blow out!" }
+    ],
+    "victory": {
+      "lines": [
+        { "text": "The wind stops in the middle of a breath. Where the demon stood, a small golden marten blinks in the sunlight." },
+        { "who": "tripitaka", "text": "Don't hurt it. It's only small, and it's frightened now." },
+        { "who": "monkey_king", "text": "Small? It threw me off a mountain! ...Fine. But I'm keeping an eye on it. Both eyes. Look, Master, both of them work!" }
+      ]
+    },
+    "epilogue": {
+      "backdrop": "dawn",
+      "lines": [
+        { "text": "Bodhisattva Lingji carries the marten away to the west in his sleeve, to answer for the lamp oil." },
+        { "who": "tripitaka", "text": "You came for me half blind, Monkey. That was foolish. Thank you." },
+        { "who": "monkey_king", "text": "It wasn't foolish. I had Pigsy to walk in front and fall off things." },
+        { "who": "pigsy", "text": "I'd like it written down in the scriptures that I was pushed." },
+        { "who": "white_dragon_horse", "text": "There's a river ahead. I can hear it. It's wider than any river should be, and nothing on it floats." }
+      ]
+    },
+    "defeat": [
+      { "who": "yellow_wind_demon", "text": "Sweep them off my ridge. And light the stove. The monk has waited long enough." }
+    ]
+  }
+}

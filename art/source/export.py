@@ -3,6 +3,7 @@
     pip install -r art/source/requirements.txt
     python art/source/export.py          # everything, takes a few minutes
     python art/source/export.py items    # only the item pictures
+    python art/source/export.py new      # only characters, tiles and props that aren't in the manifest yet
 """
 import json
 import random
@@ -98,10 +99,11 @@ def draw_sheet(job):
     save_sheet(animate.strip(name, view, rows), path)
 
 
-def animations(manifest):
-    """Sheets for every character: the six usual rows, and one row for each extra move."""
+def animations(manifest, names):
+    """Sheets for these characters: the six usual rows, and one row for each extra move."""
     jobs = []
-    for name, look in cast.CAST.items():
+    for name in names:
+        look = cast.CAST[name]
         size, anchor = animate.frame(name)
         folder = f"characters/{look['side']}/{name}"
         sheets = {"size": list(size), "anchor": list(anchor), "views": {}, "moves": {}}
@@ -161,35 +163,56 @@ def write_manifest(manifest):
     (ART / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def draw_unit(manifest, name):
+    folder, views, pictures = cast.CAST[name]["side"], {}, {}
+    for view in cast.VIEWS:
+        pictures[view] = im = cast.draw(name, view)
+        views[view] = f"characters/{folder}/{name}/{view}.png"
+        save(im, views[view])
+    manifest["units"][name] = {
+        "file": views[FRONT], "size": list(im.size), "anchor": list(unit_anchor(name)), "views": views,
+    }
+    portrait = f"portraits/{name}.png"  # made in Leonardo.ai, not drawn here
+    if (ART / portrait).exists():
+        manifest["units"][name]["portrait"] = portrait
+    return pictures
+
+
+def draw_scenery(manifest, group, name):
+    draw, kind = {"tiles": TILES, "props": PROPS}[group][name]
+    im = draw()
+    file = f"{group}/{name}.png"
+    save(im, file)
+    manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(TILE_ANCHOR),
+                             "kind": kind, "lift": LIFT.get(name, 0)}
+    return im
+
+
 def main():
     manifest = {"units": {}, "tiles": {}, "props": {}, "effects": {}, "projectiles": {}, "statuses": {}}
-    pictures = {"units": {}, "tiles": {}, "props": {}}
-    for name, look in cast.CAST.items():
-        views = {}
-        pictures["units"][name] = {}
-        for view in cast.VIEWS:
-            pictures["units"][name][view] = im = cast.draw(name, view)
-            views[view] = f"characters/{look['side']}/{name}/{view}.png"
-            save(im, views[view])
-        manifest["units"][name] = {
-            "file": views[FRONT], "size": list(im.size), "anchor": list(unit_anchor(name)), "views": views,
-        }
-        portrait = f"portraits/{name}.png"  # made in Leonardo.ai, not drawn here
-        if (ART / portrait).exists():
-            manifest["units"][name]["portrait"] = portrait
+    pictures = {"units": {name: draw_unit(manifest, name) for name in cast.CAST}}
     for group, items in (("tiles", TILES), ("props", PROPS)):
-        for name, (draw, kind) in items.items():
-            pictures[group][name] = im = draw()
-            file = f"{group}/{name}.png"
-            save(im, file)
-            manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(TILE_ANCHOR),
-                                     "kind": kind, "lift": LIFT.get(name, 0)}
-    animations(manifest)
+        pictures[group] = {name: draw_scenery(manifest, group, name) for name in items}
+    animations(manifest, cast.CAST)
     all_effects(manifest)
     item_pictures(manifest)
     write_manifest(manifest)
     pack.main()
     save(sample_scene(**pictures), "previews/cave_scene.png")
+
+
+def only_new():
+    manifest = json.loads((ART / "manifest.json").read_text())
+    names = [name for name in cast.CAST if name not in manifest["units"]]
+    for name in names:
+        draw_unit(manifest, name)
+    for group, items in (("tiles", TILES), ("props", PROPS)):
+        for name in items:
+            if name not in manifest[group]:
+                draw_scenery(manifest, group, name)
+    animations(manifest, names)
+    write_manifest(manifest)
+    pack.main()
 
 
 def only_items():
@@ -199,4 +222,4 @@ def only_items():
 
 
 if __name__ == "__main__":
-    only_items() if sys.argv[1:] == ["items"] else main()
+    {"items": only_items, "new": only_new}.get("".join(sys.argv[1:]), main)()

@@ -492,6 +492,176 @@
         },
         "moves": {}
       }
+    },
+    "weasel_scout": {
+      "file": "characters/enemies/weasel_scout/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/weasel_scout/down_left.png",
+        "down_right": "characters/enemies/weasel_scout/down_right.png",
+        "up_left": "characters/enemies/weasel_scout/up_left.png",
+        "up_right": "characters/enemies/weasel_scout/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/weasel_scout/sheets/down_left.png",
+          "down_right": "characters/enemies/weasel_scout/sheets/down_right.png",
+          "up_left": "characters/enemies/weasel_scout/sheets/up_left.png",
+          "up_right": "characters/enemies/weasel_scout/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_soldier": {
+      "file": "characters/enemies/tiger_soldier/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_soldier/down_left.png",
+        "down_right": "characters/enemies/tiger_soldier/down_right.png",
+        "up_left": "characters/enemies/tiger_soldier/up_left.png",
+        "up_right": "characters/enemies/tiger_soldier/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_soldier/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_vanguard": {
+      "file": "characters/enemies/tiger_vanguard/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_vanguard/down_left.png",
+        "down_right": "characters/enemies/tiger_vanguard/down_right.png",
+        "up_left": "characters/enemies/tiger_vanguard/up_left.png",
+        "up_right": "characters/enemies/tiger_vanguard/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_vanguard/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_vanguard/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_vanguard/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_vanguard/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "yellow_wind_demon": {
+      "file": "characters/enemies/yellow_wind_demon/down_right.png",
+      "size": [
+        192,
+        176
+      ],
+      "anchor": [
+        96,
+        150
+      ],
+      "views": {
+        "down_left": "characters/enemies/yellow_wind_demon/down_left.png",
+        "down_right": "characters/enemies/yellow_wind_demon/down_right.png",
+        "up_left": "characters/enemies/yellow_wind_demon/up_left.png",
+        "up_right": "characters/enemies/yellow_wind_demon/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          352,
+          256
+        ],
+        "anchor": [
+          176,
+          200
+        ],
+        "views": {
+          "down_left": "characters/enemies/yellow_wind_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/yellow_wind_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/yellow_wind_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/yellow_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "lingji": {
+      "file": "characters/heroes/lingji/down_right.png",
+      "size": [
+        96,
+        96
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "views": {
+        "down_left": "characters/heroes/lingji/down_left.png",
+        "down_right": "characters/heroes/lingji/down_right.png",
+        "up_left": "characters/heroes/lingji/up_left.png",
+        "up_right": "characters/heroes/lingji/up_right.png"
+      },
+      "sheets": {
+        "size": [
+          192,
+          144
+        ],
+        "anchor": [
+          96,
+          108
+        ],
+        "views": {
+          "down_left": "characters/heroes/lingji/sheets/down_left.png",
+          "down_right": "characters/heroes/lingji/sheets/down_right.png",
+          "up_left": "characters/heroes/lingji/sheets/up_left.png",
+          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+        },
+        "moves": {}
+      }
     }
   },
   "tiles": {
@@ -689,6 +859,136 @@
       ],
       "kind": "pit",
       "lift": 0
+    },
+    "ridge_floor_1": {
+      "file": "tiles/ridge_floor_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_floor_2": {
+      "file": "tiles/ridge_floor_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_floor_3": {
+      "file": "tiles/ridge_floor_3.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_floor_4": {
+      "file": "tiles/ridge_floor_4.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_floor_5": {
+      "file": "tiles/ridge_floor_5.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_sand": {
+      "file": "tiles/ridge_sand.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_rubble": {
+      "file": "tiles/ridge_rubble.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "rough",
+      "lift": 0
+    },
+    "ridge_spring": {
+      "file": "tiles/ridge_spring.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_bridge": {
+      "file": "tiles/ridge_bridge.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "ridge_paving": {
+      "file": "tiles/ridge_paving.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
     }
   },
   "props": {
@@ -837,6 +1137,71 @@
     },
     "cave_furnace": {
       "file": "props/cave_furnace.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_boulder_1": {
+      "file": "props/ridge_boulder_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_boulder_2": {
+      "file": "props/ridge_boulder_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_boulder_3": {
+      "file": "props/ridge_boulder_3.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_pillar": {
+      "file": "props/ridge_pillar.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "ridge_post": {
+      "file": "props/ridge_post.png",
       "size": [
         64,
         96

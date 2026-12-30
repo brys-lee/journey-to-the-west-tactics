@@ -1,7 +1,9 @@
-// The saved game: one per browser, replaced as the player goes along.
+// The saved game: one for each battle in this browser, replaced as the player goes along.
 import { Battle } from '../rules/battle.js';
+import { PLACE, storeOf } from './place.js';
 
-const STORE = 'jttw-save';
+const STORE = storeOf(PLACE.id);
+const PARTY = 'jttw-party'; // what the party carries from one battle to the next
 
 // When the game was last saved, or null. blocked: the browser won't keep anything.
 export const saving = { at: null, blocked: false };
@@ -22,7 +24,7 @@ export function keep(battle) {
 export function saved() {
   try {
     const found = JSON.parse(localStorage.getItem(STORE));
-    const battle = found && Battle.load(found.battle);
+    const battle = found && Battle.load(found.battle, PLACE);
     return battle ? { at: found.at, battle } : null;
   } catch {
     return null;
@@ -34,6 +36,25 @@ export function forget() {
   try {
     localStorage.removeItem(STORE);
   } catch { /* then nothing was kept either */ }
+}
+
+// Keeps the party for the battle after this one.
+export function pass(battle) {
+  try {
+    localStorage.setItem(PARTY, battle.carry());
+  } catch { /* the next battle starts with a fresh party */ }
+}
+
+// Gives a new battle the party from the last one, or one as strong as it should be by now.
+export function gather(battle) {
+  if (!PLACE.level) return;
+  try {
+    const party = localStorage.getItem(PARTY);
+    if (party) return battle.bring(party);
+  } catch (err) {
+    console.warn('The party from the last battle could not be read:', err);
+  }
+  battle.prepareParty();
 }
 
 export const when = (at) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
