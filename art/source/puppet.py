@@ -20,9 +20,19 @@ import cast
 HERE = Path(__file__).parent
 PICTURED = {"monkey_king", "pigsy"}  # characters made from a picture instead of drawn in cast.py
 FINE = 4  # working pixels to each finished one
-FRAME, ANCHOR = (352, 288), (176, 226)
-STILL, STILL_ANCHOR = (200, 208), (100, 192)
 SCALE = 0.66  # how large a finished pixel is on the map, next to the drawn characters' pixels
+COLOURS = 72
+
+
+def room(half, height, foot):
+    """A frame and its anchor, given in the size they need at 0.66."""
+    k = 0.66 / SCALE
+    x, y = math.ceil(half * k), math.ceil(foot * k)
+    return (x * 2, y + math.ceil((height - foot) * k)), (x, y)
+
+
+FRAME, ANCHOR = room(176, 288, 226)
+STILL, STILL_ANCHOR = room(100, 208, 192)
 LINE = (12, 8, 18)
 FUR, FUR_DARK = (164, 84, 18), (92, 38, 20)
 STEEL = [(214, 220, 226), (196, 202, 210), (146, 152, 164), (92, 96, 112), (56, 60, 74)]
@@ -165,8 +175,9 @@ def rake(shape):
     bar(x - 6, 130, x + 6, 690, [(150, 62, 40), (108, 36, 30), (66, 18, 24)])
     for y in (420, 455, 575, 610):
         bar(x - 8, y, x + 8, y + 7, [GOLD[1]])
-    for k in range(9):  # teeth
-        q = x - 72 + 18 * k
+    teeth = 9 if 18 / PIG.unit / SCALE > 1.6 else 7  # each needs a dark pixel beside it
+    for k in range(teeth):
+        q = x - 72 + 144 / (teeth - 1) * k
         d.polygon([(q - 8, 142), (q + 8, 142), (q + 6, 188), (q, 206), (q - 6, 188)], fill=line)
         d.polygon([(q - 4, 142), (q + 4, 142), (q + 2, 190), (q - 2, 190)], fill=(214, 220, 226, 255))
     bar(x - 78, 118, x + 78, 140, STEEL[1:4])
@@ -446,6 +457,8 @@ def compose(name, v, pose, size, anchor):
         for s in (-1, 1):
             put(key, body @ shift(s * 82 * many, 14) @ turn(s * 12 * many, *NECK) @ bigger, False)
     put(key, head, False)
+    if v == "f" and SCALE > 1.2:
+        face(name, im, lambda x, y: shift(anchor[0] * FINE, anchor[1] * FINE) @ np.diag([SHRINK, SHRINK, 1]) @ shift(-F[0], -F[1]) @ head @ (x, y, 1), me.bigger * SHRINK / FINE)
     if v == "f" and pose.get("over"):
         arm(2, palm + U(*free))
         if "food" in pose:
@@ -456,14 +469,61 @@ def compose(name, v, pose, size, anchor):
     return pixels(im, palette(name))
 
 
+SNOUT, ROSE, SKIN, WHITE = (232, 98, 118), (150, 50, 80), (251, 158, 164), (250, 246, 236)
+EYE, BROW, MOUTH = (236, 150, 24), (72, 22, 22), (150, 74, 50)
+FACE = {"pigsy": [SNOUT, ROSE, SKIN, WHITE], "monkey_king": [EYE, BROW, MOUTH]}
+
+
+def face(name, im, where, r):
+    """Large pixels lose a face, so its features are set down again, each on whole finished pixels.
+    where: from the picture to the working canvas. r: finished pixels to one of the picture's."""
+    d = ImageDraw.Draw(im)
+    n = lambda size, least=1: max(least, round(size * r))  # noqa: E731
+
+    def block(x, y, w, h, colour, dx=0, dy=0):
+        """w by h finished pixels round a place in the picture, moved by dx and dy finished pixels."""
+        px, py, _ = where(x, y)
+        x0, y0 = round(px / FINE - w / 2) + dx, round(py / FINE - h / 2) + dy
+        d.rectangle((x0 * FINE, y0 * FINE, (x0 + w) * FINE - 1, (y0 + h) * FINE - 1), fill=(*colour, 255))
+
+    if name == "pigsy":
+        block(324, 296, n(118), n(66), SKIN)
+        w, h = n(64, 5), n(46, 3)
+        block(341, 304, w + 2, h + 2, ROSE)
+        block(341, 304, w, h, SNOUT)
+        block(341, 304, w, 1, SKIN, dy=-(h // 2))
+        for s in (-1, 1):
+            block(341, 304, n(7), n(15), ROSE, dx=s * max(1, round(w * .2)))
+        for x, s in ((289, 1), (367, -1)):
+            wide = n(18)
+            block(x, 276 if r > .1 else 266, wide, n(17, 2 if r > .1 else 1), LINE)
+            if wide > 1:
+                block(x, 276, 1, 1, WHITE, dy=-1 if n(17) > 2 else 0)
+            if r > .1:
+                block(x, 252, 1, 1, LINE, dx=-s)
+                block(x, 252, max(1, n(18, 2) - 1), 1, LINE, dy=1)
+        for x, s in ((276, -1), (391, 1)):
+            block(x, 312, 1, n(18, 2), WHITE)
+            block(x, 312, 1, 1, LINE, dy=n(18, 2) // 2 + 1)
+    else:
+        block(263, 188, n(16), n(14), GOLD[0])
+        for x in (246, 276):
+            wide = n(15)
+            block(x, 218, wide + (x < 260), 1, BROW)
+            block(x, 226, wide, n(9), EYE)
+            if wide > 1:
+                block(x, 226, 1, n(9), BROW, dx=wide - wide // 2 - 1)
+        block(266, 250, n(24, 2), 1, MOUTH)
+
+
 @functools.lru_cache(None)
 def palette(name):
     """The few colours the finished frames may use."""
     P = parts(name)
     every = np.concatenate([np.array(p).reshape(-1, 4) for p in P.values()])
     every = every[every[:, 3] > 0][:, :3]
-    q = Image.fromarray(every[:: max(1, len(every) // 160000)][None]).quantize(72, method=Image.MEDIANCUT)
-    return np.vstack([np.array(q.getpalette()[:72 * 3]).reshape(-1, 3), [LINE, (118, 104, 96), (236, 222, 186), *GOLD, *STEEL]])
+    q = Image.fromarray(every[:: max(1, len(every) // 160000)][None]).quantize(COLOURS, method=Image.MEDIANCUT, kmeans=3)
+    return np.vstack([np.array(q.getpalette()[:COLOURS * 3]).reshape(-1, 3), [LINE, (118, 104, 96), (236, 222, 186), *GOLD, *STEEL, *(FACE[name] if SCALE > 1.2 else [])]])
 
 
 def pixels(im, colours):
