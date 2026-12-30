@@ -454,17 +454,32 @@ export class Board extends Phaser.Scene {
     this.tweens.add({ targets: haze, alpha: 0, delay: 500, duration: 700, onComplete: () => haze.destroy() });
   }
 
-  // Slides a unit along the ground, too fast to walk.
+  // Slides a unit along the ground, leaning with the wind. A faded copy stays a moment where it stood, to show how far it went.
   async blow(p, path) {
     this.lookAt(path.at(-1), true);
+    const from = this.add.sprite(p.box.x, p.box.y, p.sprite.texture.key, p.sprite.frame.name).setOrigin(p.sprite.originX, p.sprite.originY)
+      .setScale(p.sprite.scaleX, p.sprite.scaleY).setTint(0xffe9b0).setAlpha(0.6).setDepth(depthOf(p.at) + 0.5);
+    this.tweens.add({ targets: from, alpha: 0, delay: 700, duration: 700, onComplete: () => from.destroy() });
+    const lean = Math.sign(centre(path.at(-1)).x - p.box.x) * 14;
     for (const h of path) {
       const { x, y } = centre(h);
       p.box.setDepth(Math.max(p.box.depth, depthOf(h) + 1));
-      await this.tween(p.box, { x, y, duration: 95 });
+      await this.tween(p.box, { x, y, angle: lean, duration: 190 });
       p.box.setDepth(depthOf(h) + 1);
       p.at = { ...h };
       this.settle(p);
     }
+    this.float(p, `Blown ${path.length} ${path.length === 1 ? 'hex' : 'hexes'}`, '#fff4dc');
+    await this.tween(p.box, { angle: 0, duration: 120 });
+  }
+
+  // Swept over the edge, but climbs back up.
+  async cling(p, way) {
+    const { x, y } = windOnScreen(way);
+    const home = { x: p.box.x, y: p.box.y };
+    await this.tween(p.box, { x: home.x + x * 0.7, y: home.y + y * 0.7 + 14, angle: x < 0 ? -35 : 35, duration: 260, ease: 'Quad.easeOut' });
+    await this.wait(250);
+    await this.tween(p.box, { ...home, angle: 0, duration: 320 });
   }
 
   // Over the side of the ridge and away.

@@ -545,6 +545,18 @@ class Game {
     hud.hint(this.advice(), hover && board.onPage(hover));
   }
 
+  // What a gust did, in words.
+  swept(events) {
+    const names = (type) => events.filter((e) => e.t === type).map((e) => this.battle.unit(e.uid));
+    const moved = names('blown');
+    if (!moved.length && !names('edge').length) return 'The wind blows, but everyone is behind a rock.';
+    const heroes = moved.filter((u) => u.side === 'hero').map((u) => u.name);
+    const demons = moved.length - heroes.length;
+    const all = [...heroes, ...(demons ? [`${demons} ${demons === 1 ? 'demon' : 'demons'}`] : [])];
+    const gone = events.filter((e) => e.t === 'edge' && e.gone).length;
+    return [all.length && `The wind moved ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}.`, gone && `${gone} blown off the ridge.`].filter(Boolean).join(' ');
+  }
+
   // Where the next gust would carry everyone, with the hero who is about to walk already at the end of the path.
   showWind(path) {
     const { battle, board } = this;
@@ -639,6 +651,7 @@ class Game {
   async play(events) {
     const { board, battle, sound, hud } = this;
     const piece = (uid) => board.pieces.get(uid);
+    const slides = []; // units the wind is still moving
     const risen = []; // heroes who have reached a new level
     for (const e of events) {
       await this.unpaused();
@@ -786,18 +799,21 @@ class Game {
         await this.story.at('wall-falls');
       } else if (e.t === 'gust') {
         sound.play('wind');
-        hud.hint(e.great ? 'The great gust!' : 'The wind blows!');
+        hud.hint(this.swept(events));
         this.gale = e.way;
-        await board.gust(e.way, e.great);
+        await Promise.all([board.gust(e.way, e.great), hud.banner(e.great ? 'The great gust!' : 'The wind blows!', '', 900)]);
       } else if (e.t === 'blown') {
-        await board.blow(p, e.path);
+        // Everyone slides at nearly the same time, unless something else happens to one of them first.
+        const sliding = board.blow(p, e.path);
+        slides.push(sliding);
+        await (events[events.indexOf(e) + 1]?.t === 'blown' ? board.wait(160) : Promise.all(slides.splice(0)));
       } else if (e.t === 'edge') {
         if (e.gone) {
           board.float(p, 'Blown away', '#ffe08a', true);
           await board.blowOff(p, this.gale);
         } else {
-          board.float(p, 'Holds on', '#ffe08a');
-          await board.wait(300);
+          board.float(p, 'Holds on to the edge', '#ff9b7a', true);
+          await board.cling(p, this.gale);
         }
       } else if (e.t === 'wind') {
         board.blowing = { way: e.way, force: 1.2 };
