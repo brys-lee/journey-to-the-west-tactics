@@ -1428,12 +1428,16 @@ export class Battle {
       u.str = d.str + CAMP_GROWTH.power * beaten;
       u.mag = d.mag + CAMP_GROWTH.power * beaten;
     }
-    const items = camp.found ? [camp.found] : [];
-    this.bag.push(...items);
+    // The piece this camp guards. One that has already turned up elsewhere is swapped for a new find.
+    const own = !camp.found ? null
+      : this.unfound.includes(camp.found) ? this.take(camp.found)
+        : FINDABLE.includes(camp.found) ? this.unfound.length ? this.draw() : null
+          : (this.bag.push(camp.found), camp.found);
+    const items = own ? [own] : [];
     for (let i = 0; i < CAMP_FINDS && this.unfound.length; i++) items.push(this.draw());
     const prize = this.prize();
     const guarded = camp.wonder && this.wonders.length ? [{ from: 'camp', find: this.drawWonder() }] : [];
-    const finds = [...items.map((item) => ({ from: item === camp.found ? 'camp' : 'draw', find: 'treasure', item })), ...guarded, { from: 'prize', ...prize }];
+    const finds = [...items.map((item) => ({ from: item === own ? 'camp' : 'draw', find: 'treasure', item })), ...guarded, { from: 'prize', ...prize }];
     if (prize.item) items.push(prize.item);
     const events = [];
     if (this.exploring) events.push(...this.regroup());

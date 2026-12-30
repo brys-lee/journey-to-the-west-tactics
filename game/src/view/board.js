@@ -24,6 +24,7 @@ const span = (h) => {
 };
 
 // The fog over one hex: thick in the middle, and thinning to nothing just past the middle of the hexes around it.
+const DOOR = { x: -15, y: -27 }; // Lingji's feet behind the temple door, from the middle of its hex (house3d.spot)
 const PUFF = { x: 74, y: 54 };
 function puff() {
   const c = Object.assign(document.createElement('canvas'), { width: PUFF.x * 2, height: PUFF.y * 2 });
@@ -631,25 +632,25 @@ export class Board extends Phaser.Scene {
       const { key: name, image, anchor } = picture(this, id, 'rock');
       return this.add.image(x, y, name).setOrigin(anchor[0] / image.width, anchor[1] / image.height).setDepth(depthOf(hex) + above);
     };
-    this.jail = [part('ridge_temple', 0)];
+    this.jail = [part('ridge_temple_inside', 0), part('ridge_temple', 0.2)];
     if (locked) {
       const k = this.kit[guest.id];
       const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
-      const inside = this.add.sprite(x, y - 17, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.92).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
+      const inside = this.add.sprite(x + DOOR.x, y + DOOR.y, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.85).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
       if (k.animated) inside.play(`${guest.id}-idle${k.sheets ? '-down_left' : ''}`);
-      this.jail.push(inside, part('ridge_temple_bars', 0.2));
+      this.jail.push(inside, part('ridge_temple_bars', 0.3));
     }
     this.standing.push(...this.jail.map((at) => ({ hex, at })));
   }
 
   // The bars fall away from the door.
   async release() {
-    const [, inside, bars] = this.jail ?? [];
+    const [, , inside, bars] = this.jail ?? [];
     if (!bars) return;
     await this.lookAt(PLACE.guest.prison);
     this.cameras.main.shake(180, 0.004);
     await this.tween(bars, { y: bars.y + 16, angle: 9, alpha: 0, duration: 520, ease: 'Quad.easeIn' });
-    await this.tween(inside, { y: inside.y + 22, alpha: 0, duration: 380 });
+    await this.tween(inside, { x: inside.x + 6, y: inside.y + 12, alpha: 0, duration: 380 });
     this.imprison(false);
     this.shade();
   }

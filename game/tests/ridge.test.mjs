@@ -207,3 +207,14 @@ test('the traps: each hurts heroes and demons who stop there, never blocks the w
     }
   }
 });
+
+test('no piece of gear turns up twice on the ridge, even one that a camp guards', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const b = new Battle(seed, RIDGE);
+    for (const camp of b.camps.filter((c) => c.found)) {
+      for (const u of b.waiting.filter((w) => w.camp === camp.id)) u.hp = 0;
+      b.beat(camp);
+    }
+    assert.equal(new Set(b.bag).size, b.bag.length, `seed ${seed}: ${b.bag}`);
+  }
+});
