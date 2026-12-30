@@ -255,6 +255,7 @@ export class Board extends Phaser.Scene {
     const keep = (v, a, b, size) => (b - a <= size ? (a + b) / 2 : Math.min(b - size / 2, Math.max(a + size / 2, v)));
     this.eye = { x: keep(x, LEFT - 60, RIGHT + 60, this.seen.width), y: keep(y, TOP - 70, BOTTOM + 20, this.seen.height) };
     this.cameras.main.centerOn(this.eye.x, this.eye.y + this.seen.shift);
+    this.keepReasons();
     this.changed?.();
   }
 
@@ -402,9 +403,20 @@ export class Board extends Phaser.Scene {
           fontFamily: "'Jersey 15', sans-serif", fontSize: `${18 * settings.text}px`, color: good ? '#7dffa0' : '#ff7a66', stroke: '#07060d', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(4950).setResolution(4);
         t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-        return t;
+        return Object.assign(t, { home: t.y, below: (why.length - 1 - i) * 15 * settings.text, lines: why.length });
       }) : [];
     });
+    this.keepReasons();
+  }
+
+  // Keeps those words below the bar at the top. A boss is so tall that they would be behind it otherwise.
+  keepReasons() {
+    if (!this.reasons.length) return;
+    const { zoom } = this.cameras.main;
+    const k = zoom / (window.devicePixelRatio || 1);
+    const bar = document.querySelector('#order').getBoundingClientRect().bottom + 6;
+    const top = this.eye.y + this.seen.shift - this.cameras.main.height / zoom / 2 + bar / k;
+    for (const t of this.reasons) t.y = Math.max(t.home, top + t.lines * 15 * settings.text + 5 - t.below);
   }
 
   markPath(path) {
