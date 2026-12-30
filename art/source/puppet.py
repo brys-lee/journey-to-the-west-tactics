@@ -184,7 +184,7 @@ def people_parts(me, a, solid):
     """The pieces of a picture from people.py."""
     shape, y = a.shape[:2], np.mgrid[:a.shape[0], :a.shape[1]][0]
     pale = (a.mean(2) > 175) & (np.ptp(a, axis=2) < 14)  # the last of the ground along the edges
-    solid = solid & ~(pale & ndimage.binary_dilation(~solid, iterations=4))
+    solid = solid & ~(pale & ndimage.binary_dilation(~solid, iterations=14 if hasattr(me, "clean") else 4))
     mask = {k: inside(shape, v) for k, v in me.cut.items()}
     pole = inside(shape, me.pole) if hasattr(me, "pole") else np.zeros(shape, bool)
     out = {}
@@ -212,9 +212,9 @@ def people_parts(me, a, solid):
     for leg in ("leg1", "leg2"):
         out[leg][mask[leg] & mask["skirt"] & (y < me.legs)] = (*me.under, 255)
     if hasattr(me, "loose"):
-        out["cape"] = piece(inside(shape, me.loose), *[mask[k] for k in ("head", "arm1", "torso", "pad1")])
+        out["cape"] = piece(inside(shape, me.loose), wide, *mask.values())
     if hasattr(me, "tail"):
-        out["tail"] = piece(inside(shape, me.tail))
+        out["tail"] = piece(inside(shape, me.tail), wide)
     # From behind: no face, no buckle, and the robe or mane over the body.
     x = np.mgrid[:shape[0], :shape[1]][1].astype(float)
     head = out["head"].copy()
@@ -362,8 +362,9 @@ def cloak(me, shape):
     collar = np.zeros((*shape, 4), np.uint8)
     q = ((x - centre) / b.collar[0]) ** 2 + ((y - b.collar[2]) / b.collar[1]) ** 2
     m = q < 1
-    collar[m] = (*me.cloth[1], 255)
-    collar[m & (np.sin(x * .12 + y * .16) - (y - b.collar[2]) * .05 > -.1)] = (*me.cloth[3], 255)
+    dark, light = getattr(me, "ruff", (me.cloth[1], me.cloth[3]))
+    collar[m] = (*dark, 255)
+    collar[m & (np.sin(x * .12 + y * .16) - (y - b.collar[2]) * .05 > -.1)] = (*light, 255)
     collar[m & ~ndimage.binary_erosion(m, iterations=4)] = (*LINE, 255)
     out["collar_back"] = collar
     return out
