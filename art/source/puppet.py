@@ -134,6 +134,7 @@ def parts(name):
     label, _ = ndimage.label(pale)
     edge = np.unique(np.r_[label[0], label[-1], label[:, 0], label[:, -1]])
     big = np.flatnonzero(np.bincount(label.ravel()) > 50)
+    big = [] if hasattr(WHO[name], "whole") else big
     solid = ~np.isin(label, [v for v in {*edge, *big} if v])
     solid &= ~((a.mean(2) > 120) & (np.ptp(a, axis=2) < 16) & ndimage.binary_dilation(~solid, iterations=2))
     out, me = {}, WHO[name]
@@ -197,7 +198,7 @@ def people_parts(me, a, solid):
 
     wide = ndimage.binary_dilation(pole, iterations=3)
     for key, m in mask.items():
-        over = {"arm1": [wide, ndimage.binary_dilation(mask.get("hand1", pole), iterations=2)], "arm2": [ndimage.binary_dilation(mask["hand2"], iterations=2)] if "hand2" in mask else []}.get(key, [])
+        over = {"arm1": [wide, ndimage.binary_dilation(mask.get("hand1", pole), iterations=2)], "arm2": [ndimage.binary_dilation(mask["hand2"], iterations=2)] if "hand2" in mask else [], "torso": [wide], "skirt": [wide]}.get(key, [])
         out[key] = piece(m, *over)
     if hasattr(me, "pole") or hasattr(me, "mend"):
         im = Image.new("RGBA", shape[::-1])
@@ -205,13 +206,7 @@ def people_parts(me, a, solid):
             me.mend(ImageDraw.Draw(im), me)
         if hasattr(me, "pole"):
             q = piece(pole, ndimage.binary_dilation(mask["hand1"], iterations=2) & pole) if not hasattr(me, "mend") else piece(pole & (y < me.grip[1] - 95 + 15))
-            if hasattr(me, "mend"):
-                foot = piece(pole & (y > 546)) if me is PEOPLE["sandy"] else None
-                im.alpha_composite(Image.fromarray(q))
-                if foot is not None:
-                    im.alpha_composite(Image.fromarray(foot))
-            else:
-                im = Image.fromarray(q)
+            im.alpha_composite(Image.fromarray(q))
         out["staff"] = np.array(im)
     out["torso"][mask["torso"] & mask["head"]] = (*me.under, 255)
     for leg in ("leg1", "leg2"):

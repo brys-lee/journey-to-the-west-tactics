@@ -1,135 +1,5 @@
 {
   "units": {
-    "sandy": {
-      "file": "characters/heroes/sandy/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/sandy/down_left.png",
-        "down_right": "characters/heroes/sandy/down_right.png",
-        "up_left": "characters/heroes/sandy/up_left.png",
-        "up_right": "characters/heroes/sandy/up_right.png"
-      },
-      "portrait": "portraits/sandy.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/sandy/sheets/down_left.png",
-          "down_right": "characters/heroes/sandy/sheets/down_right.png",
-          "up_left": "characters/heroes/sandy/sheets/up_left.png",
-          "up_right": "characters/heroes/sandy/sheets/up_right.png"
-        },
-        "moves": {
-          "skullstorm": {
-            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
-          },
-          "whirlpool": {
-            "down_left": "characters/heroes/sandy/sheets/whirlpool_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/whirlpool_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/whirlpool_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/whirlpool_up_right.png"
-          },
-          "chant": {
-            "down_left": "characters/heroes/sandy/sheets/chant_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/chant_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/chant_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/chant_up_right.png"
-          },
-          "curtain": {
-            "down_left": "characters/heroes/sandy/sheets/curtain_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/curtain_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/curtain_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/curtain_up_right.png"
-          }
-        }
-      }
-    },
-    "grey_wolf_taoist": {
-      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
-        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
-        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
-        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
-      },
-      "portrait": "portraits/grey_wolf_taoist.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
-          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
-          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
-          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "white_snake_scholar": {
-      "file": "characters/enemies/white_snake_scholar/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
-        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
-        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
-        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
-      },
-      "portrait": "portraits/white_snake_scholar.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
-          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
-          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
-          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
     "lingji": {
       "file": "characters/heroes/lingji/down_right.png",
       "size": [
@@ -671,6 +541,139 @@
           "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
           "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
           "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "sandy": {
+      "file": "characters/heroes/sandy/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/heroes/sandy/down_left.png",
+        "down_right": "characters/heroes/sandy/down_right.png",
+        "up_left": "characters/heroes/sandy/up_left.png",
+        "up_right": "characters/heroes/sandy/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/sandy.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/heroes/sandy/sheets/down_left.png",
+          "down_right": "characters/heroes/sandy/sheets/down_right.png",
+          "up_left": "characters/heroes/sandy/sheets/up_left.png",
+          "up_right": "characters/heroes/sandy/sheets/up_right.png"
+        },
+        "moves": {
+          "skullstorm": {
+            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
+          },
+          "whirlpool": {
+            "down_left": "characters/heroes/sandy/sheets/whirlpool_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/whirlpool_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/whirlpool_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/whirlpool_up_right.png"
+          },
+          "chant": {
+            "down_left": "characters/heroes/sandy/sheets/chant_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/chant_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/chant_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/chant_up_right.png"
+          },
+          "curtain": {
+            "down_left": "characters/heroes/sandy/sheets/curtain_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/curtain_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/curtain_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/curtain_up_right.png"
+          }
+        }
+      }
+    },
+    "grey_wolf_taoist": {
+      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
+        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
+        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
+        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/grey_wolf_taoist.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
+          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
+          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
+          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "white_snake_scholar": {
+      "file": "characters/enemies/white_snake_scholar/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
+        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
+        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
+        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/white_snake_scholar.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
+          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
+          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
+          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
         },
         "moves": {}
       }
