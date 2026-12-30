@@ -1,6 +1,10 @@
 [
   "music/battle.mp3",
   "music/boss.mp3",
+  "music/gao_village.mp3",
+  "music/yellow_wind_battle.mp3",
+  "music/yellow_wind_boss.mp3",
+  "music/yellow_wind_explore.mp3",
   "sfx/abilities/bell.mp3",
   "sfx/abilities/binding.mp3",
   "sfx/abilities/blackwind.mp3",

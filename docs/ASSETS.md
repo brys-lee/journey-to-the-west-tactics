@@ -197,7 +197,7 @@ The game only asks for the sounds in `sound/list.json`. **You don't need to edit
 
 Everything is MP3. Only use sound that is free to share, and keep a list of where each file came from in `sound/SOURCES.md`.
 
-- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once.
+- **Music**, `sound/music/<name>.mp3`: `explore`, `battle` and `boss` loop. `victory` and `defeat` play once. Each town and act also has its own, named after the place: `gao_village`, `yellow_wind_explore`, `yellow_wind_battle` and `yellow_wind_boss`, all looping.
 - **Ability sounds**, `sound/sfx/abilities/<ability id>.mp3`. Each one plays in place of the shared effect below. Potions borrow the sound of the ability whose art they use.
 - **Effects**, `sound/sfx/<name>.mp3`, under about 1.5 seconds:
 
