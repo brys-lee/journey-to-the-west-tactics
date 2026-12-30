@@ -8,11 +8,12 @@ import { loadSounds } from './view/assets.js';
 import { Board, Phaser } from './view/board.js';
 import { HEXES, centre } from './view/terrain.js';
 import { Hud } from './view/hud.js';
+import { openDev } from './view/dev.js';
 import { Encyclopedia } from './view/encyclopedia.js';
 import { MiniMap } from './view/minimap.js';
 import { Party } from './view/party.js';
 import { Rewards } from './view/rewards.js';
-import { NEXT, PLACE, WORD } from './view/place.js';
+import { ASKED, NEXT, PLACE, WORD } from './view/place.js';
 import { forget, gather, keep, pass, saved } from './view/save.js';
 import { Settings, actionFor, keyName, settings } from './view/settings.js';
 import { Story } from './view/story.js';
@@ -54,6 +55,7 @@ class Game {
     });
     this.rewards = new Rewards(board, this.sound);
     this.encyclopedia = new Encyclopedia();
+    this.dev = openDev(this); // null for ordinary players
     // Pointing at a face in the turn order shows which unit on the board it is.
     const order = document.querySelector('#order');
     order.onpointerover = (e) => this.point(Number(e.target.closest('li')?.dataset.uid) || null);
@@ -120,7 +122,10 @@ class Game {
     const old = saved();
     // The first scene's backdrop goes ahead of the sounds, which are many. A saved game doesn't open with a scene.
     (old ? Promise.resolve() : this.story.fetchBackdrop('opening')).then(() => loadSounds(this.board));
-    let back = old && await this.hud.showSaved(old) ? old.battle : null;
+    // In developer mode the page opens on the list of places to jump to, unless the address says which battle.
+    const jumped = this.dev?.jumped;
+    if (this.dev && !ASKED) await this.dev.open();
+    let back = old && (jumped || await this.hud.showSaved(old)) ? old.battle : null;
     if (!back) {
       await this.story.at('opening');
       await this.hud.showHelp(true);
@@ -128,6 +133,7 @@ class Game {
     for (;;) {
       const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
       this.battle = back ?? new Battle(seed, PLACE);
+      this.dev?.protect(this.battle);
       if (!back) gather(this.battle);
       this.map.battle = this.battle;
       this.bounds = null;
@@ -229,7 +235,7 @@ class Game {
     this.led = true;
     await this.board.lookAt(this.battle.active.pos, true);
     await this.playerTurn();
-    await this.play(this.battle.begin());
+    if (this.battle.placing) await this.play(this.battle.begin()); // developer mode can end the battle before it begins
   }
 
   // ---- the player's turn ----
@@ -393,7 +399,7 @@ class Game {
   }
 
   get dialogOpen() {
-    return this.hud.panelOpen || this.rewards.isOpen || this.party.isOpen || this.encyclopedia.isOpen || this.settings.isOpen;
+    return this.hud.panelOpen || this.rewards.isOpen || this.party.isOpen || this.encyclopedia.isOpen || this.settings.isOpen || !!this.dev?.isOpen;
   }
 
   press(e) {
@@ -645,7 +651,7 @@ class Game {
 
   // Waits while the player has a page open, so that nothing happens behind it.
   async unpaused() {
-    for (let page; (page = document.querySelector('#panel[open], #party[open], #encyclopedia[open], #settings[open]'));) {
+    for (let page; (page = document.querySelector('#panel[open], #party[open], #encyclopedia[open], #settings[open], #dev[open]'));) {
       await new Promise((done) => page.addEventListener('close', done, { once: true }));
     }
   }

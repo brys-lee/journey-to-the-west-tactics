@@ -1,17 +1,17 @@
 // The saved game: one for each battle in this browser, replaced as the player goes along.
 import { Battle } from '../rules/battle.js';
-import { PLACE, storeOf } from './place.js';
+import { DEV, PLACE, storeOf } from './place.js';
 
 const STORE = storeOf(PLACE.id);
-const PARTY = 'jttw-party'; // what the party carries from one battle to the next
+const PARTY = DEV ? 'jttw-dev-party' : 'jttw-party'; // what the party carries from one battle to the next
 
 // When the game was last saved, or null. blocked: the browser won't keep anything.
 export const saving = { at: null, blocked: false };
 
-export function keep(battle) {
+export function keep(battle, place = PLACE) {
   try {
     saving.at = Date.now();
-    localStorage.setItem(STORE, JSON.stringify({ at: saving.at, battle: battle.save() }));
+    localStorage.setItem(storeOf(place.id), JSON.stringify({ at: saving.at, battle: battle.save() }));
     saving.blocked = false;
   } catch (err) {
     console.warn('The game could not be saved:', err);
@@ -31,10 +31,10 @@ export function saved() {
   }
 }
 
-export function forget() {
+export function forget(place = PLACE) {
   saving.at = null;
   try {
-    localStorage.removeItem(STORE);
+    localStorage.removeItem(storeOf(place.id));
   } catch { /* then nothing was kept either */ }
 }
 
@@ -43,6 +43,12 @@ export function pass(battle) {
   try {
     localStorage.setItem(PARTY, battle.carry());
   } catch { /* the next battle starts with a fresh party */ }
+}
+
+export function dropParty() {
+  try {
+    localStorage.removeItem(PARTY);
+  } catch { /* then nothing was kept either */ }
 }
 
 // Gives a new battle the party from the last one, or one as strong as it should be by now.
