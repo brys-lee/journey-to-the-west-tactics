@@ -225,6 +225,8 @@ def people_parts(me, a, solid):
     for low, colour in zip((-9, .42, .68, 1.02), me.fur):
         head[m & ~kept & (lit > low), :3] = colour
     head[m & ~ndimage.binary_erosion(m, iterations=5), :3] = LINE
+    for points, colour in getattr(me, "crown", []):  # a bald head or a headband, seen from behind
+        head[inside(shape, points) & ndimage.binary_erosion(m, iterations=5), :3] = colour
     if hasattr(me, "touch"):
         for key, part in (("head", out["head"]), ("head_back", head)):
             im = Image.fromarray(part)
@@ -314,9 +316,9 @@ def back(name, front, shape):
             hair[tone > low] = colour
         skull = m & ~ear
         head[skull, :3] = hair[skull]
-        band = skull & (abs(y - (196 + ((x - 244) / 56) ** 2 * 10)) < 7)
-        head[band, :3] = np.where((np.sin(x * .09) > .2)[..., None], (240, 190, 70), (176, 108, 24))[band]
-        head[skull & (abs(abs(y - (196 + ((x - 244) / 56) ** 2 * 10)) - 8) < 2.2), :3] = LINE
+        band = skull & (abs(y - (196 + ((x - 244) / 56) ** 2 * 10)) < 9)
+        head[band, :3] = np.where((np.sin(x * .09) > .2)[..., None], GOLD[0], GOLD[1])[band]
+        head[skull & (abs(abs(y - (196 + ((x - 244) / 56) ** 2 * 10)) - 11) < 2.6), :3] = LINE
         rim = m & ~ndimage.binary_erosion(m, iterations=4)
         head[rim, :3] = LINE
     else:
@@ -613,12 +615,16 @@ PIG_FACE = [  # one letter for each finished pixel
     "   ssddSSSSdd  ",
     "      dRRRRd   ",
 ]
-FACE = {"pigsy": [*PIG_TONES.values()], "monkey_king": [EYE, BROW, MOUTH]}
+STONE = (84, 20, 30)
+FACE = {"pigsy": [*PIG_TONES.values()], "monkey_king": [EYE, BROW, MOUTH, STONE]}
 
 
 def face(name, im, where, r):
     """Large pixels lose a face, so its features are set down again, each on whole finished pixels.
     where: from the picture to the working canvas. r: finished pixels to one of the picture's."""
+    (x0, y0, _), (x1, y1, _) = where(0, 0), where(1, 0)
+    if name != "pigsy" and abs(math.atan2(y1 - y0, x1 - x0)) > .5:
+        return  # whole pixels can't tilt, so a head that lies down keeps what the picture shows
     d = ImageDraw.Draw(im)
     n = lambda size, least=1: max(least, round(size * r))  # noqa: E731
 
@@ -643,7 +649,13 @@ def face(name, im, where, r):
         for spot in getattr(WHO[name], "face", []):
             block(*spot)
     else:
-        block(263, 188, n(16), n(14), GOLD[0])
+        # The gold headband, with a dark stone in the middle.
+        for x, w in ((218, 7), (244, 6), (281, 4)):
+            block(x, 172, w, 1, GOLD[0])
+            block(x, 172, w, 1, GOLD[1], dy=1)
+            block(x, 172, w, 1, LINE, dy=2)
+        block(262, 176, 4, 4, GOLD[0])
+        block(262, 176, 2, 2, STONE)
         for x in (246, 276):
             wide = n(15)
             block(x, 218, wide + (x < 260), 1, BROW)
