@@ -108,7 +108,7 @@ def animations(manifest, names):
     jobs = []
     for name in names:
         look = cast.CAST[name]
-        size, anchor = (puppet.FRAME, puppet.ANCHOR) if name in puppet.PICTURED else animate.frame(name)
+        size, anchor = puppet.frame(name) if name in puppet.PICTURED else animate.frame(name)
         folder = f"characters/{look['side']}/{name}"
         sheets = {"size": list(size), "anchor": list(anchor), "views": {}, "moves": {}}
         for view in cast.VIEWS:
@@ -177,7 +177,7 @@ def draw_unit(manifest, name):
         "file": views[FRONT], "size": list(im.size), "anchor": list(unit_anchor(name)), "views": views,
     }
     if name in puppet.PICTURED:  # finer pixels than the rest, so the game draws it smaller
-        manifest["units"][name].update(anchor=list(puppet.STILL_ANCHOR), scale=puppet.SCALE)
+        manifest["units"][name].update(anchor=list(puppet.still_frame(name)[1]), scale=puppet.SCALE)
     portrait = f"portraits/{name}.png"  # made in Leonardo.ai, not drawn here
     if (ART / portrait).exists():
         manifest["units"][name]["portrait"] = portrait

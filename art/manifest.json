@@ -1,544 +1,81 @@
 {
   "units": {
-    "tripitaka": {
-      "file": "characters/heroes/tripitaka/down_right.png",
+    "pigsy": {
+      "file": "characters/heroes/pigsy/down_right.png",
       "size": [
-        96,
+        100,
+        104
+      ],
+      "anchor": [
+        50,
         96
       ],
-      "anchor": [
-        48,
-        80
-      ],
       "views": {
-        "down_left": "characters/heroes/tripitaka/down_left.png",
-        "down_right": "characters/heroes/tripitaka/down_right.png",
-        "up_left": "characters/heroes/tripitaka/up_left.png",
-        "up_right": "characters/heroes/tripitaka/up_right.png"
+        "down_left": "characters/heroes/pigsy/down_left.png",
+        "down_right": "characters/heroes/pigsy/down_right.png",
+        "up_left": "characters/heroes/pigsy/up_left.png",
+        "up_right": "characters/heroes/pigsy/up_right.png"
       },
-      "portrait": "portraits/tripitaka.png",
+      "scale": 1.33,
+      "portrait": "portraits/pigsy.png",
       "sheets": {
         "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/tripitaka/sheets/down_left.png",
-          "down_right": "characters/heroes/tripitaka/sheets/down_right.png",
-          "up_left": "characters/heroes/tripitaka/sheets/up_left.png",
-          "up_right": "characters/heroes/tripitaka/sheets/up_right.png"
-        },
-        "moves": {
-          "mantra": {
-            "down_left": "characters/heroes/tripitaka/sheets/mantra_down_left.png",
-            "down_right": "characters/heroes/tripitaka/sheets/mantra_down_right.png",
-            "up_left": "characters/heroes/tripitaka/sheets/mantra_up_left.png",
-            "up_right": "characters/heroes/tripitaka/sheets/mantra_up_right.png"
-          },
-          "bell": {
-            "down_left": "characters/heroes/tripitaka/sheets/bell_down_left.png",
-            "down_right": "characters/heroes/tripitaka/sheets/bell_down_right.png",
-            "up_left": "characters/heroes/tripitaka/sheets/bell_up_left.png",
-            "up_right": "characters/heroes/tripitaka/sheets/bell_up_right.png"
-          },
-          "mercy": {
-            "down_left": "characters/heroes/tripitaka/sheets/mercy_down_left.png",
-            "down_right": "characters/heroes/tripitaka/sheets/mercy_down_right.png",
-            "up_left": "characters/heroes/tripitaka/sheets/mercy_up_left.png",
-            "up_right": "characters/heroes/tripitaka/sheets/mercy_up_right.png"
-          }
-        }
-      }
-    },
-    "white_dragon_horse": {
-      "file": "characters/heroes/white_dragon_horse/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/white_dragon_horse/down_left.png",
-        "down_right": "characters/heroes/white_dragon_horse/down_right.png",
-        "up_left": "characters/heroes/white_dragon_horse/up_left.png",
-        "up_right": "characters/heroes/white_dragon_horse/up_right.png"
-      },
-      "portrait": "portraits/white_dragon_horse.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/white_dragon_horse/sheets/down_left.png",
-          "down_right": "characters/heroes/white_dragon_horse/sheets/down_right.png",
-          "up_left": "characters/heroes/white_dragon_horse/sheets/up_left.png",
-          "up_right": "characters/heroes/white_dragon_horse/sheets/up_right.png"
-        },
-        "moves": {
-          "current": {
-            "down_left": "characters/heroes/white_dragon_horse/sheets/current_down_left.png",
-            "down_right": "characters/heroes/white_dragon_horse/sheets/current_down_right.png",
-            "up_left": "characters/heroes/white_dragon_horse/sheets/current_up_left.png",
-            "up_right": "characters/heroes/white_dragon_horse/sheets/current_up_right.png"
-          },
-          "tidalwave": {
-            "down_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_left.png",
-            "down_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_right.png",
-            "up_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_left.png",
-            "up_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_right.png"
-          },
-          "dragonleap": {
-            "down_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_left.png",
-            "down_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_right.png",
-            "up_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_left.png",
-            "up_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_right.png"
-          },
-          "mist": {
-            "down_left": "characters/heroes/white_dragon_horse/sheets/mist_down_left.png",
-            "down_right": "characters/heroes/white_dragon_horse/sheets/mist_down_right.png",
-            "up_left": "characters/heroes/white_dragon_horse/sheets/mist_up_left.png",
-            "up_right": "characters/heroes/white_dragon_horse/sheets/mist_up_right.png"
-          },
-          "flood": {
-            "down_left": "characters/heroes/white_dragon_horse/sheets/flood_down_left.png",
-            "down_right": "characters/heroes/white_dragon_horse/sheets/flood_down_right.png",
-            "up_left": "characters/heroes/white_dragon_horse/sheets/flood_up_left.png",
-            "up_right": "characters/heroes/white_dragon_horse/sheets/flood_up_right.png"
-          }
-        }
-      }
-    },
-    "sandy": {
-      "file": "characters/heroes/sandy/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/sandy/down_left.png",
-        "down_right": "characters/heroes/sandy/down_right.png",
-        "up_left": "characters/heroes/sandy/up_left.png",
-        "up_right": "characters/heroes/sandy/up_right.png"
-      },
-      "portrait": "portraits/sandy.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/heroes/sandy/sheets/down_left.png",
-          "down_right": "characters/heroes/sandy/sheets/down_right.png",
-          "up_left": "characters/heroes/sandy/sheets/up_left.png",
-          "up_right": "characters/heroes/sandy/sheets/up_right.png"
-        },
-        "moves": {
-          "skullstorm": {
-            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
-          },
-          "whirlpool": {
-            "down_left": "characters/heroes/sandy/sheets/whirlpool_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/whirlpool_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/whirlpool_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/whirlpool_up_right.png"
-          },
-          "chant": {
-            "down_left": "characters/heroes/sandy/sheets/chant_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/chant_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/chant_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/chant_up_right.png"
-          },
-          "curtain": {
-            "down_left": "characters/heroes/sandy/sheets/curtain_down_left.png",
-            "down_right": "characters/heroes/sandy/sheets/curtain_down_right.png",
-            "up_left": "characters/heroes/sandy/sheets/curtain_up_left.png",
-            "up_right": "characters/heroes/sandy/sheets/curtain_up_right.png"
-          }
-        }
-      }
-    },
-    "wolf_demon": {
-      "file": "characters/enemies/wolf_demon/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/wolf_demon/down_left.png",
-        "down_right": "characters/enemies/wolf_demon/down_right.png",
-        "up_left": "characters/enemies/wolf_demon/up_left.png",
-        "up_right": "characters/enemies/wolf_demon/up_right.png"
-      },
-      "portrait": "portraits/wolf_demon.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/wolf_demon/sheets/down_left.png",
-          "down_right": "characters/enemies/wolf_demon/sheets/down_right.png",
-          "up_left": "characters/enemies/wolf_demon/sheets/up_left.png",
-          "up_right": "characters/enemies/wolf_demon/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "snake_demon": {
-      "file": "characters/enemies/snake_demon/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/snake_demon/down_left.png",
-        "down_right": "characters/enemies/snake_demon/down_right.png",
-        "up_left": "characters/enemies/snake_demon/up_left.png",
-        "up_right": "characters/enemies/snake_demon/up_right.png"
-      },
-      "portrait": "portraits/snake_demon.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/snake_demon/sheets/down_left.png",
-          "down_right": "characters/enemies/snake_demon/sheets/down_right.png",
-          "up_left": "characters/enemies/snake_demon/sheets/up_left.png",
-          "up_right": "characters/enemies/snake_demon/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "grey_wolf_taoist": {
-      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
-        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
-        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
-        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
-      },
-      "portrait": "portraits/grey_wolf_taoist.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
-          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
-          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
-          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "white_snake_scholar": {
-      "file": "characters/enemies/white_snake_scholar/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
-        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
-        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
-        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
-      },
-      "portrait": "portraits/white_snake_scholar.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
-          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
-          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
-          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "black_wind_demon": {
-      "file": "characters/enemies/black_wind_demon/down_right.png",
-      "size": [
-        192,
-        176
-      ],
-      "anchor": [
-        96,
-        150
-      ],
-      "views": {
-        "down_left": "characters/enemies/black_wind_demon/down_left.png",
-        "down_right": "characters/enemies/black_wind_demon/down_right.png",
-        "up_left": "characters/enemies/black_wind_demon/up_left.png",
-        "up_right": "characters/enemies/black_wind_demon/up_right.png"
-      },
-      "portrait": "portraits/black_wind_demon.png",
-      "sheets": {
-        "size": [
-          352,
-          256
-        ],
-        "anchor": [
           176,
-          200
-        ],
-        "views": {
-          "down_left": "characters/enemies/black_wind_demon/sheets/down_left.png",
-          "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
-          "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
-          "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "lingji": {
-      "file": "characters/heroes/lingji/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/heroes/lingji/down_left.png",
-        "down_right": "characters/heroes/lingji/down_right.png",
-        "up_left": "characters/heroes/lingji/up_left.png",
-        "up_right": "characters/heroes/lingji/up_right.png"
-      },
-      "sheets": {
-        "size": [
-          192,
           144
         ],
         "anchor": [
-          96,
-          108
+          88,
+          113
         ],
         "views": {
-          "down_left": "characters/heroes/lingji/sheets/down_left.png",
-          "down_right": "characters/heroes/lingji/sheets/down_right.png",
-          "up_left": "characters/heroes/lingji/sheets/up_left.png",
-          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
+          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
+          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
+          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
         },
-        "moves": {}
-      },
-      "portrait": "portraits/lingji.png"
-    },
-    "weasel_scout": {
-      "file": "characters/enemies/weasel_scout/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/weasel_scout/down_left.png",
-        "down_right": "characters/enemies/weasel_scout/down_right.png",
-        "up_left": "characters/enemies/weasel_scout/up_left.png",
-        "up_right": "characters/enemies/weasel_scout/up_right.png"
-      },
-      "portrait": "portraits/weasel_scout.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/weasel_scout/sheets/down_left.png",
-          "down_right": "characters/enemies/weasel_scout/sheets/down_right.png",
-          "up_left": "characters/enemies/weasel_scout/sheets/up_left.png",
-          "up_right": "characters/enemies/weasel_scout/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "tiger_soldier": {
-      "file": "characters/enemies/tiger_soldier/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/tiger_soldier/down_left.png",
-        "down_right": "characters/enemies/tiger_soldier/down_right.png",
-        "up_left": "characters/enemies/tiger_soldier/up_left.png",
-        "up_right": "characters/enemies/tiger_soldier/up_right.png"
-      },
-      "portrait": "portraits/tiger_soldier.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/tiger_soldier/sheets/down_left.png",
-          "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
-          "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
-          "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "tiger_vanguard": {
-      "file": "characters/enemies/tiger_vanguard/down_right.png",
-      "size": [
-        96,
-        96
-      ],
-      "anchor": [
-        48,
-        80
-      ],
-      "views": {
-        "down_left": "characters/enemies/tiger_vanguard/down_left.png",
-        "down_right": "characters/enemies/tiger_vanguard/down_right.png",
-        "up_left": "characters/enemies/tiger_vanguard/up_left.png",
-        "up_right": "characters/enemies/tiger_vanguard/up_right.png"
-      },
-      "portrait": "portraits/tiger_vanguard.png",
-      "sheets": {
-        "size": [
-          192,
-          144
-        ],
-        "anchor": [
-          96,
-          108
-        ],
-        "views": {
-          "down_left": "characters/enemies/tiger_vanguard/sheets/down_left.png",
-          "down_right": "characters/enemies/tiger_vanguard/sheets/down_right.png",
-          "up_left": "characters/enemies/tiger_vanguard/sheets/up_left.png",
-          "up_right": "characters/enemies/tiger_vanguard/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "yellow_wind_demon": {
-      "file": "characters/enemies/yellow_wind_demon/down_right.png",
-      "size": [
-        192,
-        176
-      ],
-      "anchor": [
-        96,
-        150
-      ],
-      "views": {
-        "down_left": "characters/enemies/yellow_wind_demon/down_left.png",
-        "down_right": "characters/enemies/yellow_wind_demon/down_right.png",
-        "up_left": "characters/enemies/yellow_wind_demon/up_left.png",
-        "up_right": "characters/enemies/yellow_wind_demon/up_right.png"
-      },
-      "portrait": "portraits/yellow_wind_demon.png",
-      "sheets": {
-        "size": [
-          352,
-          256
-        ],
-        "anchor": [
-          176,
-          200
-        ],
-        "views": {
-          "down_left": "characters/enemies/yellow_wind_demon/sheets/down_left.png",
-          "down_right": "characters/enemies/yellow_wind_demon/sheets/down_right.png",
-          "up_left": "characters/enemies/yellow_wind_demon/sheets/up_left.png",
-          "up_right": "characters/enemies/yellow_wind_demon/sheets/up_right.png"
-        },
-        "moves": {}
+        "moves": {
+          "charge": {
+            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          },
+          "feast": {
+            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
+          },
+          "barge": {
+            "down_left": "characters/heroes/pigsy/sheets/barge_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/barge_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/barge_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/barge_up_right.png"
+          },
+          "stamp": {
+            "down_left": "characters/heroes/pigsy/sheets/stamp_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/stamp_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/stamp_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/stamp_up_right.png"
+          },
+          "march": {
+            "down_left": "characters/heroes/pigsy/sheets/march_down_left.png",
+            "down_right": "characters/heroes/pigsy/sheets/march_down_right.png",
+            "up_left": "characters/heroes/pigsy/sheets/march_up_left.png",
+            "up_right": "characters/heroes/pigsy/sheets/march_up_right.png"
+          }
+        }
       }
     },
     "monkey_king": {
       "file": "characters/heroes/monkey_king/down_right.png",
       "size": [
-        200,
-        208
+        100,
+        104
       ],
       "anchor": [
-        100,
-        192
+        50,
+        96
       ],
       "views": {
         "down_left": "characters/heroes/monkey_king/down_left.png",
@@ -546,16 +83,16 @@
         "up_left": "characters/heroes/monkey_king/up_left.png",
         "up_right": "characters/heroes/monkey_king/up_right.png"
       },
-      "scale": 0.66,
+      "scale": 1.33,
       "portrait": "portraits/monkey_king.png",
       "sheets": {
         "size": [
-          352,
-          288
+          176,
+          144
         ],
         "anchor": [
-          176,
-          226
+          88,
+          113
         ],
         "views": {
           "down_left": "characters/heroes/monkey_king/sheets/down_left.png",
@@ -603,71 +140,547 @@
         }
       }
     },
-    "pigsy": {
-      "file": "characters/heroes/pigsy/down_right.png",
+    "tripitaka": {
+      "file": "characters/heroes/tripitaka/down_right.png",
       "size": [
-        200,
-        208
+        100,
+        104
       ],
       "anchor": [
-        100,
-        192
+        50,
+        96
       ],
       "views": {
-        "down_left": "characters/heroes/pigsy/down_left.png",
-        "down_right": "characters/heroes/pigsy/down_right.png",
-        "up_left": "characters/heroes/pigsy/up_left.png",
-        "up_right": "characters/heroes/pigsy/up_right.png"
+        "down_left": "characters/heroes/tripitaka/down_left.png",
+        "down_right": "characters/heroes/tripitaka/down_right.png",
+        "up_left": "characters/heroes/tripitaka/up_left.png",
+        "up_right": "characters/heroes/tripitaka/up_right.png"
       },
-      "scale": 0.66,
-      "portrait": "portraits/pigsy.png",
+      "scale": 1.33,
+      "portrait": "portraits/tripitaka.png",
       "sheets": {
         "size": [
-          352,
-          288
+          176,
+          144
         ],
         "anchor": [
-          176,
-          226
+          88,
+          113
         ],
         "views": {
-          "down_left": "characters/heroes/pigsy/sheets/down_left.png",
-          "down_right": "characters/heroes/pigsy/sheets/down_right.png",
-          "up_left": "characters/heroes/pigsy/sheets/up_left.png",
-          "up_right": "characters/heroes/pigsy/sheets/up_right.png"
+          "down_left": "characters/heroes/tripitaka/sheets/down_left.png",
+          "down_right": "characters/heroes/tripitaka/sheets/down_right.png",
+          "up_left": "characters/heroes/tripitaka/sheets/up_left.png",
+          "up_right": "characters/heroes/tripitaka/sheets/up_right.png"
         },
         "moves": {
-          "charge": {
-            "down_left": "characters/heroes/pigsy/sheets/charge_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/charge_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/charge_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/charge_up_right.png"
+          "mantra": {
+            "down_left": "characters/heroes/tripitaka/sheets/mantra_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/mantra_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/mantra_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/mantra_up_right.png"
           },
-          "feast": {
-            "down_left": "characters/heroes/pigsy/sheets/feast_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/feast_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/feast_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/feast_up_right.png"
+          "bell": {
+            "down_left": "characters/heroes/tripitaka/sheets/bell_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/bell_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/bell_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/bell_up_right.png"
           },
-          "barge": {
-            "down_left": "characters/heroes/pigsy/sheets/barge_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/barge_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/barge_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/barge_up_right.png"
-          },
-          "stamp": {
-            "down_left": "characters/heroes/pigsy/sheets/stamp_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/stamp_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/stamp_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/stamp_up_right.png"
-          },
-          "march": {
-            "down_left": "characters/heroes/pigsy/sheets/march_down_left.png",
-            "down_right": "characters/heroes/pigsy/sheets/march_down_right.png",
-            "up_left": "characters/heroes/pigsy/sheets/march_up_left.png",
-            "up_right": "characters/heroes/pigsy/sheets/march_up_right.png"
+          "mercy": {
+            "down_left": "characters/heroes/tripitaka/sheets/mercy_down_left.png",
+            "down_right": "characters/heroes/tripitaka/sheets/mercy_down_right.png",
+            "up_left": "characters/heroes/tripitaka/sheets/mercy_up_left.png",
+            "up_right": "characters/heroes/tripitaka/sheets/mercy_up_right.png"
           }
         }
+      }
+    },
+    "white_dragon_horse": {
+      "file": "characters/heroes/white_dragon_horse/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/heroes/white_dragon_horse/down_left.png",
+        "down_right": "characters/heroes/white_dragon_horse/down_right.png",
+        "up_left": "characters/heroes/white_dragon_horse/up_left.png",
+        "up_right": "characters/heroes/white_dragon_horse/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/white_dragon_horse.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/heroes/white_dragon_horse/sheets/down_left.png",
+          "down_right": "characters/heroes/white_dragon_horse/sheets/down_right.png",
+          "up_left": "characters/heroes/white_dragon_horse/sheets/up_left.png",
+          "up_right": "characters/heroes/white_dragon_horse/sheets/up_right.png"
+        },
+        "moves": {
+          "current": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/current_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/current_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/current_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/current_up_right.png"
+          },
+          "tidalwave": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/tidalwave_up_right.png"
+          },
+          "dragonleap": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/dragonleap_up_right.png"
+          },
+          "mist": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/mist_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/mist_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/mist_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/mist_up_right.png"
+          },
+          "flood": {
+            "down_left": "characters/heroes/white_dragon_horse/sheets/flood_down_left.png",
+            "down_right": "characters/heroes/white_dragon_horse/sheets/flood_down_right.png",
+            "up_left": "characters/heroes/white_dragon_horse/sheets/flood_up_left.png",
+            "up_right": "characters/heroes/white_dragon_horse/sheets/flood_up_right.png"
+          }
+        }
+      }
+    },
+    "sandy": {
+      "file": "characters/heroes/sandy/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/heroes/sandy/down_left.png",
+        "down_right": "characters/heroes/sandy/down_right.png",
+        "up_left": "characters/heroes/sandy/up_left.png",
+        "up_right": "characters/heroes/sandy/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/sandy.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/heroes/sandy/sheets/down_left.png",
+          "down_right": "characters/heroes/sandy/sheets/down_right.png",
+          "up_left": "characters/heroes/sandy/sheets/up_left.png",
+          "up_right": "characters/heroes/sandy/sheets/up_right.png"
+        },
+        "moves": {
+          "skullstorm": {
+            "down_left": "characters/heroes/sandy/sheets/skullstorm_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/skullstorm_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/skullstorm_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/skullstorm_up_right.png"
+          },
+          "whirlpool": {
+            "down_left": "characters/heroes/sandy/sheets/whirlpool_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/whirlpool_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/whirlpool_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/whirlpool_up_right.png"
+          },
+          "chant": {
+            "down_left": "characters/heroes/sandy/sheets/chant_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/chant_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/chant_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/chant_up_right.png"
+          },
+          "curtain": {
+            "down_left": "characters/heroes/sandy/sheets/curtain_down_left.png",
+            "down_right": "characters/heroes/sandy/sheets/curtain_down_right.png",
+            "up_left": "characters/heroes/sandy/sheets/curtain_up_left.png",
+            "up_right": "characters/heroes/sandy/sheets/curtain_up_right.png"
+          }
+        }
+      }
+    },
+    "wolf_demon": {
+      "file": "characters/enemies/wolf_demon/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/wolf_demon/down_left.png",
+        "down_right": "characters/enemies/wolf_demon/down_right.png",
+        "up_left": "characters/enemies/wolf_demon/up_left.png",
+        "up_right": "characters/enemies/wolf_demon/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/wolf_demon.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/wolf_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/wolf_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/wolf_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/wolf_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "snake_demon": {
+      "file": "characters/enemies/snake_demon/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/snake_demon/down_left.png",
+        "down_right": "characters/enemies/snake_demon/down_right.png",
+        "up_left": "characters/enemies/snake_demon/up_left.png",
+        "up_right": "characters/enemies/snake_demon/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/snake_demon.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/snake_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/snake_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/snake_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/snake_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "grey_wolf_taoist": {
+      "file": "characters/enemies/grey_wolf_taoist/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/grey_wolf_taoist/down_left.png",
+        "down_right": "characters/enemies/grey_wolf_taoist/down_right.png",
+        "up_left": "characters/enemies/grey_wolf_taoist/up_left.png",
+        "up_right": "characters/enemies/grey_wolf_taoist/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/grey_wolf_taoist.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/grey_wolf_taoist/sheets/down_left.png",
+          "down_right": "characters/enemies/grey_wolf_taoist/sheets/down_right.png",
+          "up_left": "characters/enemies/grey_wolf_taoist/sheets/up_left.png",
+          "up_right": "characters/enemies/grey_wolf_taoist/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "white_snake_scholar": {
+      "file": "characters/enemies/white_snake_scholar/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/white_snake_scholar/down_left.png",
+        "down_right": "characters/enemies/white_snake_scholar/down_right.png",
+        "up_left": "characters/enemies/white_snake_scholar/up_left.png",
+        "up_right": "characters/enemies/white_snake_scholar/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/white_snake_scholar.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/white_snake_scholar/sheets/down_left.png",
+          "down_right": "characters/enemies/white_snake_scholar/sheets/down_right.png",
+          "up_left": "characters/enemies/white_snake_scholar/sheets/up_left.png",
+          "up_right": "characters/enemies/white_snake_scholar/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "weasel_scout": {
+      "file": "characters/enemies/weasel_scout/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/weasel_scout/down_left.png",
+        "down_right": "characters/enemies/weasel_scout/down_right.png",
+        "up_left": "characters/enemies/weasel_scout/up_left.png",
+        "up_right": "characters/enemies/weasel_scout/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/weasel_scout.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/weasel_scout/sheets/down_left.png",
+          "down_right": "characters/enemies/weasel_scout/sheets/down_right.png",
+          "up_left": "characters/enemies/weasel_scout/sheets/up_left.png",
+          "up_right": "characters/enemies/weasel_scout/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_vanguard": {
+      "file": "characters/enemies/tiger_vanguard/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_vanguard/down_left.png",
+        "down_right": "characters/enemies/tiger_vanguard/down_right.png",
+        "up_left": "characters/enemies/tiger_vanguard/up_left.png",
+        "up_right": "characters/enemies/tiger_vanguard/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/tiger_vanguard.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_vanguard/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_vanguard/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_vanguard/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_vanguard/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "yellow_wind_demon": {
+      "file": "characters/enemies/yellow_wind_demon/down_right.png",
+      "size": [
+        146,
+        134
+      ],
+      "anchor": [
+        73,
+        118
+      ],
+      "views": {
+        "down_left": "characters/enemies/yellow_wind_demon/down_left.png",
+        "down_right": "characters/enemies/yellow_wind_demon/down_right.png",
+        "up_left": "characters/enemies/yellow_wind_demon/up_left.png",
+        "up_right": "characters/enemies/yellow_wind_demon/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/yellow_wind_demon.png",
+      "sheets": {
+        "size": [
+          266,
+          194
+        ],
+        "anchor": [
+          133,
+          151
+        ],
+        "views": {
+          "down_left": "characters/enemies/yellow_wind_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/yellow_wind_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/yellow_wind_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/yellow_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "lingji": {
+      "file": "characters/heroes/lingji/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/heroes/lingji/down_left.png",
+        "down_right": "characters/heroes/lingji/down_right.png",
+        "up_left": "characters/heroes/lingji/up_left.png",
+        "up_right": "characters/heroes/lingji/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/lingji.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/heroes/lingji/sheets/down_left.png",
+          "down_right": "characters/heroes/lingji/sheets/down_right.png",
+          "up_left": "characters/heroes/lingji/sheets/up_left.png",
+          "up_right": "characters/heroes/lingji/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "black_wind_demon": {
+      "file": "characters/enemies/black_wind_demon/down_right.png",
+      "size": [
+        146,
+        134
+      ],
+      "anchor": [
+        73,
+        118
+      ],
+      "views": {
+        "down_left": "characters/enemies/black_wind_demon/down_left.png",
+        "down_right": "characters/enemies/black_wind_demon/down_right.png",
+        "up_left": "characters/enemies/black_wind_demon/up_left.png",
+        "up_right": "characters/enemies/black_wind_demon/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/black_wind_demon.png",
+      "sheets": {
+        "size": [
+          266,
+          194
+        ],
+        "anchor": [
+          133,
+          151
+        ],
+        "views": {
+          "down_left": "characters/enemies/black_wind_demon/sheets/down_left.png",
+          "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
+          "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
+          "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_soldier": {
+      "file": "characters/enemies/tiger_soldier/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_soldier/down_left.png",
+        "down_right": "characters/enemies/tiger_soldier/down_right.png",
+        "up_left": "characters/enemies/tiger_soldier/up_left.png",
+        "up_right": "characters/enemies/tiger_soldier/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/tiger_soldier.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_soldier/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
+        },
+        "moves": {}
       }
     }
   },

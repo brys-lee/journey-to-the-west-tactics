@@ -651,7 +651,8 @@ export class Board extends Phaser.Scene {
     if (locked) {
       const k = this.kit[guest.id];
       const [w, h, anchor] = k.sheets ? [...k.sheets.size, k.sheets.anchor] : [...k.size, k.anchor];
-      const inside = this.add.sprite(x + DOOR.x, y + DOOR.y, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.85).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
+      // Small enough for the light above the shoulders to show in the doorway.
+      const inside = this.add.sprite(x + DOOR.x, y + DOOR.y, k.key, k.animated ? 0 : undefined).setScale(k.scale * 0.55).setOrigin(anchor[0] / w, anchor[1] / h).setDepth(depthOf(hex) + 0.1);
       if (k.animated) inside.play(`${guest.id}-idle${k.sheets ? '-down_left' : ''}`);
       this.jail.push(inside, part('ridge_temple_bars', 0.3));
     }
