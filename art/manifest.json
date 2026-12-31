@@ -503,42 +503,6 @@
         "moves": {}
       }
     },
-    "tiger_soldier": {
-      "file": "characters/enemies/tiger_soldier/down_right.png",
-      "size": [
-        100,
-        104
-      ],
-      "anchor": [
-        50,
-        96
-      ],
-      "views": {
-        "down_left": "characters/enemies/tiger_soldier/down_left.png",
-        "down_right": "characters/enemies/tiger_soldier/down_right.png",
-        "up_left": "characters/enemies/tiger_soldier/up_left.png",
-        "up_right": "characters/enemies/tiger_soldier/up_right.png"
-      },
-      "scale": 1.33,
-      "portrait": "portraits/tiger_soldier.png",
-      "sheets": {
-        "size": [
-          176,
-          144
-        ],
-        "anchor": [
-          88,
-          113
-        ],
-        "views": {
-          "down_left": "characters/enemies/tiger_soldier/sheets/down_left.png",
-          "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
-          "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
-          "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
     "tiger_vanguard": {
       "file": "characters/enemies/tiger_vanguard/down_right.png",
       "size": [
@@ -679,6 +643,42 @@
           "down_right": "characters/enemies/black_wind_demon/sheets/down_right.png",
           "up_left": "characters/enemies/black_wind_demon/sheets/up_left.png",
           "up_right": "characters/enemies/black_wind_demon/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_soldier": {
+      "file": "characters/enemies/tiger_soldier/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_soldier/down_left.png",
+        "down_right": "characters/enemies/tiger_soldier/down_right.png",
+        "up_left": "characters/enemies/tiger_soldier/up_left.png",
+        "up_right": "characters/enemies/tiger_soldier/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/tiger_soldier.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_soldier/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
         },
         "moves": {}
       }
