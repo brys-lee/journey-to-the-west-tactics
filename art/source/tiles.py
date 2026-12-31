@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
+import bone
 import ridge
 import temple
 from pixel import SS, Sprite, ramp
@@ -188,6 +189,7 @@ TILES = {
     "cave_wind_vent": (temple.wind_vent, "hazard"),
     "cave_chasm": (chasm, "pit"),
     **ridge.TILES,
+    **bone.TILES,
 }
 
 PROPS = {
@@ -204,4 +206,5 @@ PROPS = {
     "cave_brazier": (temple.lantern, "blocked"),
     "cave_furnace": (temple.furnace, "blocked"),
     **ridge.PROPS,
+    **bone.PROPS,
 }

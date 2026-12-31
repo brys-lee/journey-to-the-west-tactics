@@ -290,6 +290,15 @@ export const UNITS = {
     abilities: ['twinsabres', 'pounce'] },
   yellow_wind_demon: { name: 'Yellow Wind Demon', role: 'Boss', side: 'demon', boss: true, hp: 300, str: 27, mag: 26, def: 14, spi: 15, spd: 12, move: 4, crit: 0.15, mind: 'proud',
     abilities: ['trident', 'samadhi'], enrage: { below: 0.5, summons: ['weasel_scout', 'weasel_scout'] } },
+  // White Tiger Ridge. A sample: stats are a first guess, and the special rules in the Act 3 write-up aren't built.
+  skeleton_soldier: { name: 'Skeleton Soldier', role: 'Minion', side: 'demon', hp: 52, str: 26, mag: 4, def: 13, spi: 7, spd: 9, move: 4, crit: 0.1, mind: 'pack', abilities: ['cleaver'] },
+  skeleton_archer: { name: 'Skeleton Archer', role: 'Minion', side: 'demon', hp: 40, str: 24, mag: 4, def: 8, spi: 8, spd: 11, move: 4, crit: 0.15, mind: 'sniper', abilities: ['javelin'] },
+  hungry_ghost: { name: 'Hungry Ghost', role: 'Minion', side: 'demon', hp: 46, str: 8, mag: 25, def: 7, spi: 14, spd: 12, move: 5, crit: 0.1, mind: 'cunning', abilities: ['spit'] },
+  bone_general: { name: 'Bone General', role: 'Lieutenant', side: 'demon', hp: 130, str: 28, mag: 8, def: 16, spi: 11, spd: 8, move: 4, crit: 0.15, mind: 'pack', abilities: ['twinsabres', 'pounce'] },
+  white_bone_demon: { name: 'White Bone Demon', role: 'Boss', side: 'demon', boss: true, hp: 330, str: 22, mag: 30, def: 13, spi: 17, spd: 13, move: 5, crit: 0.15, mind: 'proud', abilities: ['trident', 'venom'] },
+  village_girl: { name: 'Village Girl', role: 'Disguise', side: 'demon', hp: 60, str: 8, mag: 20, def: 8, spi: 12, spd: 12, move: 4, crit: 0.1, mind: 'cunning', abilities: ['fan'] },
+  old_mother: { name: 'Old Mother', role: 'Disguise', side: 'demon', hp: 60, str: 8, mag: 22, def: 8, spi: 12, spd: 10, move: 3, crit: 0.1, mind: 'cunning', abilities: ['fan'] },
+  old_father: { name: 'Old Father', role: 'Disguise', side: 'demon', hp: 60, str: 8, mag: 24, def: 9, spi: 13, spd: 9, move: 3, crit: 0.1, mind: 'cunning', abilities: ['fan'] },
   // guest: fights beside the heroes, but the game decides what it does. It has no gear, levels or items.
   lingji: { name: 'Bodhisattva Lingji', role: 'Guest', side: 'hero', guest: true, hp: 90, str: 8, mag: 20, def: 12, spi: 16, spd: 10, move: 4, crit: 0.1,
     abilities: ['dragonstaff', 'dew', 'stillpearl', 'sumeru'] },
@@ -390,6 +399,15 @@ export const GROUND = {
   T: { sight: false },
   q: { walk: true, cost: 2, burn: 8, inflict: { type: 'slow', turns: 2 }, name: 'Quicksand', into: 'in the quicksand', desc: 'Whoever stops here or starts a turn here sinks: 8 damage, and half speed for 2 turns. Heroes and demons alike.' },
   k: { walk: true, burn: 16, name: 'Cactus', into: 'on the cactus', desc: 'Pricks whoever stops here or starts a turn here for 16 damage, heroes and demons alike.' },
+  // White Tiger Ridge. A sample: these say what they will do, but the rules for x, r and g aren't built yet.
+  d: { sight: false },
+  R: { sight: false },
+  G: { sight: false },
+  n: { sight: false },
+  S: { sight: false },
+  x: { walk: true, name: 'Brittle bone', desc: 'Cracks under the first one to stop here. It breaks under the second.' },
+  r: { walk: true, name: 'Red spider lilies', desc: 'Whoever stands here deals 25% more damage, and can\'t be healed.' },
+  g: { walk: true, name: 'Grave mist', desc: 'Whoever stands here can only be aimed at from the next hex.' },
   s: { walk: true, burn: 4, inflict: { type: 'poison', turns: 3 }, name: 'Scorpion nest', into: 'in the scorpion nest', desc: 'Whoever stops here or starts a turn here is stung: 4 damage, and poison for 3 turns. Heroes and demons alike.' },
 };
 

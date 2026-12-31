@@ -60,6 +60,25 @@ export function trace(g, h, x, y) {
   g.closePath();
 }
 
+// Bones packed into a cliff, seen end on: how brightly one shows at a point, or 0. The same cliff always has the same bones.
+function buried(x, y) {
+  const row = Math.floor(y / 9);
+  const wide = 14;
+  const cell = Math.floor((x + (row & 1) * 7) / wide);
+  const roll = Math.abs(Math.sin(cell * 127.1 + row * 311.7) * 43758.5453) % 1;
+  if (roll > 0.42) return 0;
+  const u = x + (row & 1) * 7 - cell * wide - 7;
+  const v = y - row * 9 - 4;
+  if (roll < 0.12) { // a skull
+    if (v < 3 ? Math.hypot(u, v * 1.1) > 4.2 : Math.abs(u) > 2) return 0;
+    return Math.abs(Math.abs(u) - 2) < 1 && v >= -1 && v <= 0 ? 0.15 : v < -1 ? 1.25 : 0.95;
+  }
+  const lean = (roll - 0.27) * 3; // a long bone with a knob at each end
+  const off = Math.abs(v - u * lean);
+  if (Math.abs(u) > 6 || off > (Math.abs(u) > 4 ? 2 : 1)) return 0;
+  return v - u * lean < 0 ? 1.15 : 0.8;
+}
+
 // Where the rock of one hex is put together. Made on first use, because the tests have no page to draw on.
 let rock;
 
@@ -98,7 +117,8 @@ export function paint(g, h, art, x, y) {
       const grain = (dx * 7 + Math.floor(d / 5) * 13 + h.c * 5 + h.r * 3) % 23;
       const chip = grain >= 0 && grain < 2 ? -9 : (dx * 3 + d * 5 + h.c) % 31 === 0 ? 7 : 0;
       const fade = Math.max(0, 1 - Math.max(0, d - LEVEL * heightOf(h)) / 40);
-      dot(dx, top + d, face.map((v, n) => Math.round(Math.max(5, (v + seam + chip) * fade + LOOK.deep[n] * (1 - fade)))));
+      const old = LOOK.buried && buried(dx + 48 * (h.c - h.r), d - LEVEL * heightOf(h));
+      dot(dx, top + d, (old ? LOOK.buried.map((v, n) => (v * old + face[n]) / 2) : face).map((v, n) => Math.round(Math.max(5, (v + (old ? 0 : seam + chip)) * fade + LOOK.deep[n] * (1 - fade)))));
     }
   }
   // Drawn in one go, because setting the pixels one at a time held up the start of the game.

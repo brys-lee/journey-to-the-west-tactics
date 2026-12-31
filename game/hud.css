@@ -282,3 +282,7 @@
 #goals { isolation: isolate; }
 body[data-place="ridge"] #goals::before { background: radial-gradient(ellipse at 25% 40%, rgb(38 21 10 / .88) 30%, transparent 70%); }
 body[data-place="ridge"] { background: linear-gradient(#d9b165, #b98a45 45%, #7d5930); }
+
+/* White Tiger Ridge stands in cold green night. */
+body[data-place="bones"] #goals::before { background: radial-gradient(ellipse at 25% 40%, rgb(3 14 18 / .9) 30%, transparent 70%); }
+body[data-place="bones"] { background: linear-gradient(#0a2229, #15464b 45%, #081a20); }

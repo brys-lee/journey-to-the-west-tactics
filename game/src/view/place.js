@@ -56,6 +56,19 @@ const LOOKS = {
     map: (v) => `rgb(${v + 62}, ${v + 34}, ${v - 8})`,
   },
 };
+LOOKS.bones = {
+  range: 0xffb03a,
+  music: 'white_bone',
+  buried: [186, 194, 174], // old bones show in the cliffs
+  face: [[66, 90, 90], [47, 68, 71], [29, 46, 52]], deep: [14, 42, 48],
+  low: [4, 16, 22, 0.06], high: [214, 240, 228, 0.03], top: [222, 246, 232, 0.02], edge: '226, 255, 240', rim: 'rgba(190, 230, 214, 0.22)',
+  plain: ['bone_floor_1', 'bone_floor_2', 'bone_floor_3', 'bone_floor_4', 'bone_floor_5'],
+  decorated: ['bone_remains'],
+  special: { ',': ['bone_rubble', 'rubble'], m: ['ridge_spring', 'moss'], x: ['bone_brittle', 'bridge'], r: ['bone_lilies', 'moss'], g: ['bone_mist', 'vent'] },
+  props: { g: ['bone_mist_glow'], d: ['bone_tree'], R: ['bone_ribs'], G: ['bone_grave'], n: ['bone_lantern'], S: ['bone_skull'] },
+  boss: ['bone_dais'],
+  map: (v) => `rgb(${v + 20}, ${v + 38}, ${v + 34})`,
+};
 export const LOOK = LOOKS[PLACE.look];
 
 const beaten = (battle, id) => battle.camps.find((c) => c.id === id).state === 'beaten';
@@ -111,5 +124,10 @@ const WORDS = {
     defeat: 'The Yellow Wind Demon still has Tripitaka. Stay behind the rocks when the wind blows, or look for help up the valley on the left.',
     enrage: 'It howls, and more weasels come running',
   },
+};
+WORDS['white-tiger-ridge'] = {
+  ...WORDS['black-wind-mountain'],
+  exploring: 'Climbing the bones',
+  goals: (battle) => [['Defeat the White Bone Demon', battle.result === 'victory']],
 };
 export const WORD = WORDS[PLACE.id];

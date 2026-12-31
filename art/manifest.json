@@ -1048,6 +1048,149 @@
       ],
       "kind": "hazard",
       "lift": 0
+    },
+    "bone_floor_1": {
+      "file": "tiles/bone_floor_1.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_floor_2": {
+      "file": "tiles/bone_floor_2.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_floor_3": {
+      "file": "tiles/bone_floor_3.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_floor_4": {
+      "file": "tiles/bone_floor_4.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_floor_5": {
+      "file": "tiles/bone_floor_5.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_remains": {
+      "file": "tiles/bone_remains.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_rubble": {
+      "file": "tiles/bone_rubble.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "rough",
+      "lift": 0
+    },
+    "bone_brittle": {
+      "file": "tiles/bone_brittle.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "hazard",
+      "lift": 0
+    },
+    "bone_lilies": {
+      "file": "tiles/bone_lilies.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_mist": {
+      "file": "tiles/bone_mist.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_dais": {
+      "file": "tiles/bone_dais.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
     }
   },
   "props": {
@@ -1307,6 +1450,84 @@
       "anchor": [
         132,
         176
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "bone_mist_glow": {
+      "file": "props/bone_mist_glow.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "floor",
+      "lift": 0
+    },
+    "bone_lantern": {
+      "file": "props/bone_lantern.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "bone_ribs": {
+      "file": "props/bone_ribs.png",
+      "size": [
+        112,
+        128
+      ],
+      "anchor": [
+        56,
+        100
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "bone_tree": {
+      "file": "props/bone_tree.png",
+      "size": [
+        96,
+        128
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "bone_grave": {
+      "file": "props/bone_grave.png",
+      "size": [
+        64,
+        96
+      ],
+      "anchor": [
+        32,
+        64
+      ],
+      "kind": "blocked",
+      "lift": 0
+    },
+    "bone_skull": {
+      "file": "props/bone_skull.png",
+      "size": [
+        200,
+        190
+      ],
+      "anchor": [
+        100,
+        160
       ],
       "kind": "blocked",
       "lift": 0

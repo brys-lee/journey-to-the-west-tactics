@@ -96,7 +96,7 @@ function horse(g, k, p) {
 
 export function unitSheet(id) {
   const size = frameSize(id);
-  const k = LOOKS[id];
+  const k = (LOOKS[id] ?? LOOKS.wolf_demon);
   const sheet = document.createElement('canvas');
   sheet.width = size * FRAMES;
   sheet.height = size * ROWS.length;

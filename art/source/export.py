@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 
 import animate
+import bone
 import cast
 import effects
 import items
@@ -189,7 +190,7 @@ def draw_scenery(manifest, group, name):
     im = draw()
     file = f"{group}/{name}.png"
     save(im, file)
-    manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list(ridge.ANCHORS.get(name, TILE_ANCHOR)),
+    manifest[group][name] = {"file": file, "size": list(im.size), "anchor": list({**ridge.ANCHORS, **bone.ANCHORS}.get(name, TILE_ANCHOR)),
                              "kind": kind, "lift": LIFT.get(name, 0)}
     return im
 
