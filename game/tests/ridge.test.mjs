@@ -229,3 +229,19 @@ test('chests keep clear of traps, so that none looks as if it lies in one', () =
     }
   }
 });
+
+test('every map: no single hex is the only way on, so one fighter can never plug the road to a camp', () => {
+  for (const place of Object.values(PLACES)) {
+    const b = new Battle(1, { ...place, barrier: [] });
+    const start = Object.values(place.start)[0];
+    const goals = place.camps.filter((c) => !c.far).map((c) => c.units[0][1]);
+    const ends = new Set([start, ...goals].map(key));
+    const open = [...b.stepsTo([start]).keys()];
+    for (const plug of open.filter((k) => !ends.has(k))) {
+      const seen = new Set([key(start), plug]);
+      const queue = [start];
+      while (queue.length) for (const n of b.stepsFrom(queue.pop())) if (!seen.has(key(n))) seen.add(key(n)), queue.push(n);
+      for (const g of goals) assert.ok(seen.has(key(g)), `${place.id}: ${plug} is the only way to ${key(g)}`);
+    }
+  }
+});
