@@ -398,41 +398,42 @@ export const GROUND = {
 // (two lines away) and the four diagonal ones. Blank space is empty darkness.
 // # cave wall   ^ stalagmite   I pillar   b brazier   f furnace   and the ground listed above
 // Healing lotuses (m) lie where a fight happens, one for each camp. A test checks it.
+// Leave at least two hexes on every way through, and mostly three or more, so that nobody plugs it. A test checks for single ones.
 const CAVE = [
   '                                                        #7',
   '                                              #8  #7  #8  #8  #9',
   '                                            #7  #7  .6  .6  #9  #8  #8  #7',
   '                                          #8  .6  .6  .7  f7  .6  #8  #7  #8',
-  '                                        #8  .6  ^6  b7  .7  .7  b6  .6  .6',
-  '                                      #7  .6  m6  .6  .7  .7  .6  .6  .6',
-  '                                        .6  .6  .6  .7  l7  l7  v6  I6  .6',
+  '                                        #8  .6  .6  b7  .7  .7  b6  .6  .6',
+  '                                      #7  .6  m6  .6  .7  .7  .6  .6  .6  .6',
+  '                                        .6  .6  .6  .7  l7  l7  v6  .6  .6',
   '                                          .6  I6  .6  .7  .7  .6  .6  .6',
-  '                                #6  #7      .6  .6  .6  .6  .6  .6  .6',
-  '                                  #7  .5      .6  .6  l6  l6  l6  .6',
-  '                            #6  .5  b5  .5  .5  .6                  .6',
-  '                          #6  .5  .5  .5  .5  .6  .6          .3  .5      #6',
-  '                    #5  #7  .5  .5  .5  l5  .5  .6          .3      .5  #5  #5',
-  '          #7  #6  #6  #7  .5  .5  ^5  .5  .5  ,5  .5  .3  .3  .3  .3  .4  .3  #5',
-  '        #6  #7  .4  .4      .5  .5  .5  l5  ^5  .5  b3  .3  .3  .3  ,3  ^3  .3',
-  '          .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  .3',
+  '                                #6  #7      .6  .6  .6  .6  .6  .6  .6  .6',
+  '                              .5  #7  .5      .6  .6  l6  l6  l6  .6  .6',
+  '                            #6  .5  b5  .5  .5  .6  .6  .6  .6  .6  .6  .6',
+  '                          #6  .5  .5  .5  .5  .6  .6          .3  .5  .5  #6',
+  '                    #5  #7  .5  .5  .5  l5  .5  .6      .3  .3  .4  .5  .4  #5',
+  '          #7  #6  #6  #7  .5  .5  .5  .5  .5  ,5  .5  .3  .3  .3  .3  .4  .3  #5',
+  '        #6  #7  .4  .4  .4  .5  .5  .5  l5  ^5  .5  b3  .3  .3  .3  ,3  .3  .3',
+  '      .5  .4  .4  .4  .4  v4  .5  .5  .5  .5  .5  v3  .3  o3  .3  o3  .3  .3  .4',
   '    #7  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  o3  o3  .3  .3  .4  #7',
-  '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  ^3  o3  =3  o3  .3  .3  .4  #6',
-  '        .5  .4  .4  ^4  .4  .4          .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
-  '      .4  .4  ,4  .4  .4  .4              .4  .3  m3  ,3  o3  .3  o3  v3  .3  .3',
-  '            .4  .4  .4  .4  .4                  .3  .3  .3  l3  .3  ^3  .3',
-  '          .4  .4  .4  .4          #3              .3  .3  .3  .3  .3  .3  .3',
-  '            .4                  #3  .1  .1  .1  m1  v2  .3  l3  .3      .2  .2      #3',
-  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2              .2  .2  .2  .2  #3',
-  '    #3  .1  .1  .1  .1  .1  .1  ~1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
-  '  #2      .1  .1  .1  ,1  .1  ~1  .1  .1  .1  .2  .1  ,1  .1      .2  .2  l2  .2  .2',
-  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  ^1  .1  .1  .1  m2  .2  ,2  l2  b3  .2  #5',
-  '      .1  .1  .1  .1  .1  .1  =1  .1  ,1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .3  .3  .2',
-  '    .1  .1  .1  .1  .1  .1  .1  ~1  .1  .1  l2  .1  .1  .1  .1  .2  ^2  .2  ^2  .3  .2',
-  '      .1  .1  ^1  .1  .1  .1  m1  ~1  .1  ^2  .2  ,1  .1  ^1  .1  .2  .2  .2  .2',
-  '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1      .2  .2  .2',
-  '      .1  .1  .1  .1  .1  .1  ~1  .1  .1  .1  .1  .1  .1',
-  '                .1  .1  .1  #2  #2              .1',
-  '              .1      .1      #2',
+  '      .5  .5  .4  .4  .4  .4  .4  .5  .5  .5  .4  .3  .3  o3  =3  o3  .3  .3  .4  #6',
+  '    .4  .5  .4  .4  .4  .4  .4  .5  .5  .4  .5  .3  .3  .3  o3  o3  .3  .3  I3  .3',
+  '      .4  .4  ,4  .4  .4  .4  .4  .4  .4  .4  .3  m3  ,3  o3  .3  o3  v3  .3  .3',
+  '        .4  .4  .4  .4  .4  .4                  .3  .3  .3  l3  .3  ^3  .3      .3',
+  '          .4  .4  .4  .4          #3  .1          .3  .3  .3  .3  .3  .3  .3',
+  '            .4                  #3  .1  .1  .1  m1  v2  .3  l3  .3      .2  .2  .2  #3',
+  '          .2              .1  #2  ~1  .1  I1  .1  .1  .2  .2      .2  .2  .2  .2  .2  #3',
+  '    #3  .1  .1  .1  .1  .1  .1  =1  ~1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .2  .2',
+  '  #2  .1  .1  .1  .1  ,1  .1  =1  .1  .1  .1  .2  .1  ,1  .1  .2  .2  .2  l2  .2  .2  .2',
+  '    .1  .1  .1  ^1  .1  .1  .1  .1  .1  .1  .1  .1  .1  .1  .1  m2  .2  ,2  l2  b3  .2  #5',
+  '  .1  .1  .1  .1  .1  .1  .1  =1  .1  ,1  .1  .1  .1  .1  .1  .2  .2  .2  .2  .3  .3  .2',
+  '    .1  .1  .1  .1  .1  .1  .1  ~1  .1  .1  l2  .1  .1  .1  .1  .2  ^2  .2  .2  .3  .2',
+  '  .1  .1  .1  ^1  .1  .1  .1  m1  ~1  .1  .2  .2  ,1  .1  .1  .1  .2  .2  .2  .2  .3',
+  '    .1  .1  b1  .1  .1  .1  .1  =1  .1  .1  .2  .1  .1  v1  .1  .2  .2  .2  .2  .2',
+  '      .1  .1  .1  .1  .1  .1  =1  .1  .1  .1  .1  .1  .1  .1  .1  .2  .2  .2  .2',
+  '        .1      .1  .1  .1  #2  .1  .1  .1  .1  .1  .1  .1',
+  '              .1  .1  .1  .1  #2              .1  .1',
 ];
 
 const { map, heights, spot } = layout(CAVE);
@@ -464,14 +465,14 @@ export const CAMP_REWARD = { gear: 50, scroll: 20, consumable: 30, wonder: 25 };
 export const CAMP_GROWTH = { hp: 0.25, power: 4 }; // added for each camp already beaten
 export const CAMPS = [
   { id: 'gate', name: 'The gate guards', found: 'wolf_fang', units: [['wolf_demon', spot(19, 25)], ['wolf_demon', spot(20, 28)], ['wolf_demon', spot(19, 31)], ['snake_demon', spot(23, 27)]] },
-  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', wonder: true, optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(36, 24)]] },
-  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(33, 21)]] },
+  { id: 'nest', name: 'The snake nest', found: 'snakeskin_boots', wonder: true, optional: true, units: [['snake_demon', spot(39, 25)], ['snake_demon', spot(37, 27)], ['wolf_demon', spot(38, 24)]] },
+  { id: 'taoist', name: 'The Grey Wolf Taoist', found: 'elixir_gourd', seal: true, units: [['grey_wolf_taoist', spot(31, 21)], ['wolf_demon', spot(28, 20)], ['wolf_demon', spot(28, 22)], ['snake_demon', spot(32, 20)]] },
   { id: 'scholar', name: 'The White Snake Scholar', found: 'scholars_fan', seal: true, units: [['white_snake_scholar', spot(19, 13)], ['snake_demon', spot(21, 11)], ['wolf_demon', spot(18, 16)], ['wolf_demon', spot(21, 15)]] },
   { id: 'throne', name: 'The Black Wind Demon', boss: true, units: [['black_wind_demon', spot(29, 5)], ['wolf_demon', spot(26, 8)], ['wolf_demon', spot(32, 8)], ['snake_demon', spot(27, 7)], ['snake_demon', spot(31, 7)]] },
 ];
 
 // A wall of black wind stands on these hexes until every leader with a seal is beaten.
-export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(33, 9), spot(34, 10)];
+export const BARRIER = [spot(22, 8), spot(23, 9), spot(23, 11), spot(24, 12), spot(25, 11), spot(32, 10), spot(33, 9), spot(34, 10), spot(35, 9), spot(36, 10)];
 
 // The hero whose class an item suits, as in "Pigsy (Tank)".
 export const heroFor = (role) => HEROES.find((id) => UNITS[id].role === role);
