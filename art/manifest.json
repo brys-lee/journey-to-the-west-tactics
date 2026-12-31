@@ -682,6 +682,150 @@
         },
         "moves": {}
       }
+    },
+    "white_bone_demon": {
+      "file": "characters/enemies/white_bone_demon/down_left.png",
+      "size": [
+        86,
+        98
+      ],
+      "anchor": [
+        43,
+        94
+      ],
+      "views": {
+        "down_left": "characters/enemies/white_bone_demon/down_left.png",
+        "up_left": "characters/enemies/white_bone_demon/up_left.png",
+        "down_right": "characters/enemies/white_bone_demon/down_right.png",
+        "up_right": "characters/enemies/white_bone_demon/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "bone_general": {
+      "file": "characters/enemies/bone_general/down_left.png",
+      "size": [
+        84,
+        90
+      ],
+      "anchor": [
+        42,
+        86
+      ],
+      "views": {
+        "down_left": "characters/enemies/bone_general/down_left.png",
+        "up_left": "characters/enemies/bone_general/up_left.png",
+        "down_right": "characters/enemies/bone_general/down_right.png",
+        "up_right": "characters/enemies/bone_general/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "skeleton_soldier": {
+      "file": "characters/enemies/skeleton_soldier/down_left.png",
+      "size": [
+        58,
+        66
+      ],
+      "anchor": [
+        29,
+        62
+      ],
+      "views": {
+        "down_left": "characters/enemies/skeleton_soldier/down_left.png",
+        "up_left": "characters/enemies/skeleton_soldier/up_left.png",
+        "down_right": "characters/enemies/skeleton_soldier/down_right.png",
+        "up_right": "characters/enemies/skeleton_soldier/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "skeleton_archer": {
+      "file": "characters/enemies/skeleton_archer/down_left.png",
+      "size": [
+        72,
+        66
+      ],
+      "anchor": [
+        36,
+        62
+      ],
+      "views": {
+        "down_left": "characters/enemies/skeleton_archer/down_left.png",
+        "up_left": "characters/enemies/skeleton_archer/up_left.png",
+        "down_right": "characters/enemies/skeleton_archer/down_right.png",
+        "up_right": "characters/enemies/skeleton_archer/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "village_girl": {
+      "file": "characters/enemies/village_girl/down_left.png",
+      "size": [
+        46,
+        64
+      ],
+      "anchor": [
+        23,
+        60
+      ],
+      "views": {
+        "down_left": "characters/enemies/village_girl/down_left.png",
+        "up_left": "characters/enemies/village_girl/up_left.png",
+        "down_right": "characters/enemies/village_girl/down_right.png",
+        "up_right": "characters/enemies/village_girl/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "old_mother": {
+      "file": "characters/enemies/old_mother/down_left.png",
+      "size": [
+        44,
+        58
+      ],
+      "anchor": [
+        22,
+        54
+      ],
+      "views": {
+        "down_left": "characters/enemies/old_mother/down_left.png",
+        "up_left": "characters/enemies/old_mother/up_left.png",
+        "down_right": "characters/enemies/old_mother/down_right.png",
+        "up_right": "characters/enemies/old_mother/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "old_father": {
+      "file": "characters/enemies/old_father/down_left.png",
+      "size": [
+        56,
+        64
+      ],
+      "anchor": [
+        28,
+        60
+      ],
+      "views": {
+        "down_left": "characters/enemies/old_father/down_left.png",
+        "up_left": "characters/enemies/old_father/up_left.png",
+        "down_right": "characters/enemies/old_father/down_right.png",
+        "up_right": "characters/enemies/old_father/up_right.png"
+      },
+      "scale": 1.33
+    },
+    "hungry_ghost": {
+      "file": "characters/enemies/hungry_ghost/down_left.png",
+      "size": [
+        60,
+        64
+      ],
+      "anchor": [
+        30,
+        60
+      ],
+      "views": {
+        "down_left": "characters/enemies/hungry_ghost/down_left.png",
+        "up_left": "characters/enemies/hungry_ghost/up_left.png",
+        "down_right": "characters/enemies/hungry_ghost/down_right.png",
+        "up_right": "characters/enemies/hungry_ghost/up_right.png"
+      },
+      "scale": 1.33
     }
   },
   "tiles": {
@@ -1526,8 +1670,8 @@
         190
       ],
       "anchor": [
-        100,
-        160
+        92,
+        164
       ],
       "kind": "blocked",
       "lift": 0

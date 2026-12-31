@@ -207,32 +207,37 @@ def grave():
 
 
 def skull():
-    """The giant's skull, over the White Bone Demon's seat."""
+    """The giant's skull on the summit, from a painted picture, with red light in its eyes."""
+    from pathlib import Path
+
+    from PIL import Image
+    a = np.array(Image.open(Path(__file__).parent / "pictures" / "giant_skull.png").convert("RGB").crop((92, 80, 474, 568))).astype(int)
+    h, w = 176, 138
+    ys, xs = ((np.arange(h) + 0.5) * a.shape[0] / h).astype(int), ((np.arange(w) + 0.5) * a.shape[1] / w).astype(int)
+    a = a[ys][:, xs]
+    solid = ~((a[..., 0] > 190) & (a[..., 1] < 120))
+    light = a[..., 1] / 255
+    y, x = np.mgrid[0:h, 0:w]
+    n = Noise(12)
+    round_ = 0.20 * np.hypot((x - 58) / 90, (y - 44) / 110) + 0.20 * (n.rough(x / 16, y / 13) - 0.5)
+    tone = np.where(light > 0.85, 0.92 - round_, 0.50 - round_ * 0.9)
+    top = colours(BONE, np.clip(tone, 0, 1))
+    top[light < 0.45] = GAP[0]
+    for ex, ey, r in ((14, 75, 4.5), (60, 80, 6.5)):  # eyes
+        d = np.hypot(x - ex, y - ey)
+        for tone_, k in ((1, 1.7), (2, 1.0), (4, 0.45)):
+            top[(d < r * k) & (light < 0.45)] = LILY[tone_]
+    out = np.zeros((190, 200, 4), np.uint8)
+    yy, xx = np.mgrid[0:190, 0:200]
+    out[((xx - 96) / 70) ** 2 + ((yy - 168) / 22) ** 2 <= 1] = (3, 12, 16, 140)
+    part = out[6:6 + h, 34:34 + w]
+    part[solid, :3], part[solid, 3] = top[solid], 255
+    im = Image.fromarray(out)
     p = Sprite(200, 190)
-    dark = GAP
-    for s in (-1, 1):  # horns
-        p.limb([(100 + s * 52, 70, 13), (100 + s * 78, 52, 10), (100 + s * 88, 26, 6), (100 + s * 78, 6, 1.5)], BONE, bias=-1)
-    p.blob([(100, 12), (62, 20), (40, 48), (38, 84), (50, 108), (64, 120), (66, 150), (134, 150), (136, 120), (150, 108), (162, 84), (160, 48), (138, 20)], BONE, 46)
-    for s in (-1, 1):
-        q = lambda x: 100 + s * x
-        p.blob([(q(8), 82), (q(18), 66), (q(38), 62), (q(50), 74), (q(46), 94), (q(28), 101), (q(12), 95)], dark, 8, flat=0)
-        p.blob([(q(20), 86), (q(27), 78), (q(35), 81), (q(33), 89), (q(25), 92)], LILY, 4, flat=2, line=False)
-        p.blob([(q(25), 85), (q(29), 82), (q(31), 85), (q(28), 88)], LILY, 2, flat=4, line=False)
-        p.limb([(q(6), 74, 3), (q(24), 58, 5), (q(48), 62, 4)], BONE, bias=1)  # brow
-        p.limb([(q(40), 104, 5), (q(56), 98, 5), (q(58), 84, 3)], BONE)  # cheek
-    p.blob([(100, 96), (91, 112), (96, 116), (100, 112), (104, 116), (109, 112)], dark, 4, flat=0, smooth=False)
-    p.blob([(68, 134), (132, 134), (136, 172), (100, 178), (64, 172)], dark, 5, flat=0, smooth=False)  # the way in
-    for i in range(7):
-        x = 72 + i * 9.3
-        p.blob([(x - 4, 124), (x + 4, 124), (x + 3.4, 138 + 5 * (i in (0, 6)) - 3 * (i == 3)), (x, 143 + 7 * (i in (1, 5)) - 4 * (i == 3)), (x - 3.4, 138)], BONE, 4, smooth=False, bias=1)
-    for a in ([(100, 13), (94, 28), (102, 38), (96, 54)], [(150, 60), (140, 50), (143, 40)], [(58, 40), (66, 48), (62, 58)]):
-        p.stroke(a, BONE, 1)
-        p.shift([(x + 1, y) for x, y in a], 1)
-    for s in (-1, 1):
-        for x, y, k in ((62, 168, 1.1), (76, 176, 0.9), (52, 178, 0.9)):
-            small_skull(p, 100 + s * x, y, k)
-        p.limb([(100 + s * 40, 178, 3), (100 + s * 66, 183, 3)], BONE)
-    return tall(p, (100, 164), 84)
+    for x0, y0, k in ((44, 178, 1.1), (30, 174, 0.8), (118, 180, 1.0), (134, 174, 1.1), (148, 177, 0.8), (60, 184, 0.8)):
+        small_skull(p, x0, y0, k)
+    im.alpha_composite(p.image())
+    return im
 
 
 TILES = {
@@ -252,4 +257,4 @@ PROPS = {
     "bone_grave": (grave, "blocked"),
     "bone_skull": (skull, "blocked"),
 }
-ANCHORS = {"bone_ribs": (56, 100), "bone_tree": (48, 104), "bone_skull": (100, 160)}
+ANCHORS = {"bone_ribs": (56, 100), "bone_tree": (48, 104), "bone_skull": (92, 164)}

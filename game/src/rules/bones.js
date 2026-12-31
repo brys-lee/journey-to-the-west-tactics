@@ -41,6 +41,9 @@ export const BONES_PLACE = {
   start: { monkey_king: spot(10, 20), pigsy: spot(12, 20), sandy: spot(9, 21), white_dragon_horse: spot(13, 21), tripitaka: spot(11, 21) },
   barrier: [],
   camps: [
-    { id: 'demon', name: 'The White Bone Demon', boss: true, units: [['white_bone_demon', spot(17, 3)]] },
+    { id: 'lilies', name: 'The Village Girl', units: [['village_girl', spot(17, 13)]] },
+    { id: 'graves', name: 'The misty graveyard', optional: true, units: [['hungry_ghost', spot(10, 12)], ['skeleton_archer', spot(2, 12)], ['skeleton_soldier', spot(11, 15)]] },
+    { id: 'bridge', name: 'The Bone General', units: [['bone_general', spot(15, 7)], ['skeleton_soldier', spot(11, 7)], ['skeleton_archer', spot(22, 6)], ['old_mother', spot(16, 8)]] },
+    { id: 'demon', name: 'The White Bone Demon', boss: true, units: [['white_bone_demon', spot(15, 3)], ['old_father', spot(20, 4)]] },
   ],
 };
