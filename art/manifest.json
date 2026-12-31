@@ -503,42 +503,6 @@
         "moves": {}
       }
     },
-    "weasel_scout": {
-      "file": "characters/enemies/weasel_scout/down_right.png",
-      "size": [
-        100,
-        104
-      ],
-      "anchor": [
-        50,
-        96
-      ],
-      "views": {
-        "down_left": "characters/enemies/weasel_scout/down_left.png",
-        "down_right": "characters/enemies/weasel_scout/down_right.png",
-        "up_left": "characters/enemies/weasel_scout/up_left.png",
-        "up_right": "characters/enemies/weasel_scout/up_right.png"
-      },
-      "scale": 1.33,
-      "portrait": "portraits/weasel_scout.png",
-      "sheets": {
-        "size": [
-          176,
-          144
-        ],
-        "anchor": [
-          88,
-          113
-        ],
-        "views": {
-          "down_left": "characters/enemies/weasel_scout/sheets/down_left.png",
-          "down_right": "characters/enemies/weasel_scout/sheets/down_right.png",
-          "up_left": "characters/enemies/weasel_scout/sheets/up_left.png",
-          "up_right": "characters/enemies/weasel_scout/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
     "tiger_soldier": {
       "file": "characters/enemies/tiger_soldier/down_right.png",
       "size": [
@@ -571,42 +535,6 @@
           "down_right": "characters/enemies/tiger_soldier/sheets/down_right.png",
           "up_left": "characters/enemies/tiger_soldier/sheets/up_left.png",
           "up_right": "characters/enemies/tiger_soldier/sheets/up_right.png"
-        },
-        "moves": {}
-      }
-    },
-    "tiger_vanguard": {
-      "file": "characters/enemies/tiger_vanguard/down_right.png",
-      "size": [
-        100,
-        104
-      ],
-      "anchor": [
-        50,
-        96
-      ],
-      "views": {
-        "down_left": "characters/enemies/tiger_vanguard/down_left.png",
-        "down_right": "characters/enemies/tiger_vanguard/down_right.png",
-        "up_left": "characters/enemies/tiger_vanguard/up_left.png",
-        "up_right": "characters/enemies/tiger_vanguard/up_right.png"
-      },
-      "scale": 1.33,
-      "portrait": "portraits/tiger_vanguard.png",
-      "sheets": {
-        "size": [
-          176,
-          144
-        ],
-        "anchor": [
-          88,
-          113
-        ],
-        "views": {
-          "down_left": "characters/enemies/tiger_vanguard/sheets/down_left.png",
-          "down_right": "characters/enemies/tiger_vanguard/sheets/down_right.png",
-          "up_left": "characters/enemies/tiger_vanguard/sheets/up_left.png",
-          "up_right": "characters/enemies/tiger_vanguard/sheets/up_right.png"
         },
         "moves": {}
       }
@@ -679,6 +607,78 @@
           "down_right": "characters/heroes/lingji/sheets/down_right.png",
           "up_left": "characters/heroes/lingji/sheets/up_left.png",
           "up_right": "characters/heroes/lingji/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "weasel_scout": {
+      "file": "characters/enemies/weasel_scout/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/weasel_scout/down_left.png",
+        "down_right": "characters/enemies/weasel_scout/down_right.png",
+        "up_left": "characters/enemies/weasel_scout/up_left.png",
+        "up_right": "characters/enemies/weasel_scout/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/weasel_scout.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/weasel_scout/sheets/down_left.png",
+          "down_right": "characters/enemies/weasel_scout/sheets/down_right.png",
+          "up_left": "characters/enemies/weasel_scout/sheets/up_left.png",
+          "up_right": "characters/enemies/weasel_scout/sheets/up_right.png"
+        },
+        "moves": {}
+      }
+    },
+    "tiger_vanguard": {
+      "file": "characters/enemies/tiger_vanguard/down_right.png",
+      "size": [
+        100,
+        104
+      ],
+      "anchor": [
+        50,
+        96
+      ],
+      "views": {
+        "down_left": "characters/enemies/tiger_vanguard/down_left.png",
+        "down_right": "characters/enemies/tiger_vanguard/down_right.png",
+        "up_left": "characters/enemies/tiger_vanguard/up_left.png",
+        "up_right": "characters/enemies/tiger_vanguard/up_right.png"
+      },
+      "scale": 1.33,
+      "portrait": "portraits/tiger_vanguard.png",
+      "sheets": {
+        "size": [
+          176,
+          144
+        ],
+        "anchor": [
+          88,
+          113
+        ],
+        "views": {
+          "down_left": "characters/enemies/tiger_vanguard/sheets/down_left.png",
+          "down_right": "characters/enemies/tiger_vanguard/sheets/down_right.png",
+          "up_left": "characters/enemies/tiger_vanguard/sheets/up_left.png",
+          "up_right": "characters/enemies/tiger_vanguard/sheets/up_right.png"
         },
         "moves": {}
       }

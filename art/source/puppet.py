@@ -246,6 +246,8 @@ def people_parts(me, a, solid):
             for low, colour in zip((-9, -.8, -.2, .5), me.plain):
                 p[q & (f > low), :3] = colour
             p[q & ~ndimage.binary_erosion(q, iterations=4), :3] = LINE
+        for points, colour in getattr(me, "cover", []):
+            p[inside(shape, points) & (p[..., 3] > 0), :3] = colour
         out[key + "_back"] = p
     if hasattr(me, "back"):
         out.update(cloak(me, shape))
